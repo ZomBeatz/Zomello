@@ -16,14 +16,15 @@ import { openCardMenu } from "./ContextMenu";
 import { clearHoverLinks, hoverLinks, useLinkHover } from "../linkHover";
 import { openLinked } from "./LinkedSheet";
 import { tickItem, toggleDone } from "../blocked";
+import { tr, trx } from "../i18n";
 
 /** Tag shown on a card while a connected card is hovered: how it relates to the hovered card. */
 const REL_LABEL = {
-  parent: "Parent",
-  child: "Sub-task",
-  blocker: "Blocks it",
-  blocked: "Blocked by it",
-  related: "Related",
+  parent: tr("Parent"),
+  child: tr("Sub-task"),
+  blocker: tr("Blocks it"),
+  blocked: tr("Blocked by it"),
+  related: tr("Related"),
 } as const;
 
 /** Boards made before "Pictures" was an option don't have it: off. */
@@ -44,8 +45,8 @@ function relativeDue(c: Card): string {
   if (c.progress === "completed") return "done";
   if (d === 0) return "today";
   if (d === 1) return "tomorrow";
-  if (d === -1) return "1 day late";
-  return d < 0 ? `${-d} days late` : `in ${d} days`;
+  if (d === -1) return tr("1 day late");
+  return d < 0 ? tr("{n} days late", { n: -d }) : tr("in {d} days", { d });
 }
 
 export const CardTile = memo(function CardTile({
@@ -74,7 +75,7 @@ export const CardTile = memo(function CardTile({
   const linkedTitles = useStore((s) =>
     board.display.badges.links === "full"
       ? card.links
-          .map((l) => s.data.cards[l.cardId] && `${l.type === "blocks" ? "Blocks" : l.type === "blockedBy" ? "Blocked by" : "Related"}: ${s.data.cards[l.cardId].title}`)
+          .map((l) => s.data.cards[l.cardId] && `${l.type === "blocks" ? tr("Blocks") : l.type === "blockedBy" ? tr("Blocked by") : tr("Related")}: ${s.data.cards[l.cardId].title}`)
           .filter(Boolean)
           .join("\n")
       : "",
@@ -193,7 +194,7 @@ export const CardTile = memo(function CardTile({
       <div className="card-title-row">
         <button
           className="progress-toggle"
-          title={done ? "Mark not complete" : "Mark complete"}
+          title={done ? tr("Mark not complete") : tr("Mark complete")}
           onPointerDown={stop}
           onClick={(e) => {
             e.stopPropagation();
@@ -236,8 +237,8 @@ export const CardTile = memo(function CardTile({
               <ItemLabelDots boardId={card.boardId} item={i} />
             </li>
           ))}
-          {shownItems.length > maxItems && <li className="muted small">+{shownItems.length - maxItems} more</li>}
-          {hiddenDone > 0 && <li className="muted small tile-done-note">✓ {hiddenDone} done</li>}
+          {shownItems.length > maxItems && <li className="muted small">{trx("+{n} more", { n: shownItems.length - maxItems })}</li>}
+          {hiddenDone > 0 && <li className="muted small tile-done-note">{trx("✓ {hiddenDone} done", { hiddenDone })}</li>}
         </ul>
       )}
       {mode.links === "full" && linkedTitles && (
@@ -256,7 +257,7 @@ export const CardTile = memo(function CardTile({
               <Paperclip size={11} /> {a.name}
             </span>
           ))}
-          {card.attachments.length > 3 && <span className="muted">+{card.attachments.length - 3} more</span>}
+          {card.attachments.length > 3 && <span className="muted">{trx("+{n} more", { n: card.attachments.length - 3 })}</span>}
         </div>
       )}
       {mode.images === "full" && pictures.length > 0 && (
@@ -277,9 +278,9 @@ export const CardTile = memo(function CardTile({
 
       <div className="card-badges">
         {blocked && (
-          <button className="badge rel blocked" title={`Waiting on:\n${blockers}`} {...linkedProps}>
+          <button className="badge rel blocked" title={tr("Waiting on:\n{blockers}", { blockers })} {...linkedProps}>
             <Ban size={12} />
-            <span className="rel-text">{blockers.includes("\n") ? `Blocked by ${blockers.split("\n").length}` : `Blocked by ${blockers}`}</span>
+            <span className="rel-text">{blockers.includes("\n") ? tr("Blocked by {nCount}", { nCount: blockers.split("\n").length }) : tr("Blocked by {blockers}", { blockers })}</span>
           </button>
         )}
         {mode.priority === "full" && <PriorityBadge priority={card.priority} board={board} showLow />}
@@ -289,32 +290,32 @@ export const CardTile = memo(function CardTile({
           </span>
         )}
         {waitingPlace > 0 && (
-          <span className="badge waiting-badge" title="Auto-assign gives it to the next person with room">
-            <Hourglass size={12} /> Waiting for someone (#{waitingPlace})
+          <span className="badge waiting-badge" title={tr("Auto-assign gives it to the next person with room")}>
+            <Hourglass size={12} />{" "}{trx("Waiting for someone (#{waitingPlace})", { waitingPlace })}
           </span>
         )}
         {card.effort && card.effort > 1 && (
-          <span className="badge subtle" title="Effort">
-            {card.effort} pts
+          <span className="badge subtle" title={tr("Effort")}>
+            {trx("{effort} pts", { effort: card.effort })}
           </span>
         )}
         {bucketName && <span className="badge subtle">{bucketName}</span>}
         {card.skipRules && (
-          <span className="badge icon-only" title="Skips bucket rules" aria-label="Skips bucket rules">
+          <span className="badge icon-only" title={tr("Skips bucket rules")} aria-label={tr("Skips bucket rules")}>
             <ZapOff size={12} />
           </span>
         )}
         {mode.dates !== "off" && card.dueDate && (
           <span className={`badge due-${due}`}>
             <Calendar size={12} />
-            {card.startDate ? `${prettyDateTime(card.startDate, card.startTime)} to ` : ""}
+            {card.startDate ? tr("{start} to ", { start: prettyDateTime(card.startDate, card.startTime) }) : ""}
             {prettyDateTime(card.dueDate, card.dueTime)}
             {mode.dates === "full" && <span className="rel"> · {relativeDue(card)}</span>}
           </span>
         )}
         {mode.dates === "full" && !card.dueDate && card.startDate && (
           <span className="badge">
-            <Calendar size={12} /> starts {prettyDateTime(card.startDate, card.startTime)}
+            <Calendar size={12} />{" "}{trx("starts {prettyDateTime}", { prettyDateTime: prettyDateTime(card.startDate, card.startTime) })}
           </span>
         )}
         {card.recurrence && (
@@ -324,38 +325,38 @@ export const CardTile = memo(function CardTile({
           </span>
         )}
         {mode.time !== "off" && (tracked > 0 || running || (mode.time === "full" && card.estimate)) && (
-          <span className={`badge ${running ? "timer-running" : ""}`} title="Time tracked">
+          <span className={`badge ${running ? "timer-running" : ""}`} title={tr("Time tracked")}>
             <Timer size={12} />
             {formatDuration(tracked)}
             {mode.time === "full" && card.estimate ? ` / ${formatDuration(card.estimate * 60_000)}` : ""}
           </span>
         )}
         {mode.links !== "off" && parentTitles && (
-          <button className="badge rel rel-parent" title={`Sub-task of:\n${parentTitles}`} {...linkedProps}>
+          <button className="badge rel rel-parent" title={tr("Sub-task of:\n{parentTitles}", { parentTitles })} {...linkedProps}>
             <CornerDownRight size={12} />
-            <span className="rel-text">{parentTitles.includes("\n") ? `Part of ${parentTitles.split("\n").length} tasks` : parentTitles}</span>
+            <span className="rel-text">{parentTitles.includes("\n") ? tr("Part of {nCount} tasks", { nCount: parentTitles.split("\n").length }) : parentTitles}</span>
           </button>
         )}
         {mode.links !== "off" && subIds.length > 0 && (
-          <button className="badge rel rel-child" title={`${subIds.length} sub-task${subIds.length === 1 ? "" : "s"}, ${subDone} done`} {...linkedProps}>
+          <button className="badge rel rel-child" title={(subIds.length === 1 ? tr("1 sub-task, {subDone} done", { subDone }) : tr("{subIdsCount} sub-tasks, {subDone} done", { subIdsCount: subIds.length, subDone }))} {...linkedProps}>
             <ListTree size={12} />
             {subDone}/{subIds.length}
           </button>
         )}
         {mode.links === "icon" && relCount("blocks") > 0 && (
-          <button className="badge rel rel-blocked" title="Blocks other tasks" {...linkedProps}>
+          <button className="badge rel rel-blocked" title={tr("Blocks other tasks")} {...linkedProps}>
             <Octagon size={12} />
-            Blocks {relCount("blocks")}
+            {trx("Blocks {relCount}", { relCount: relCount("blocks") })}
           </button>
         )}
         {mode.links === "icon" && relCount("relates") > 0 && (
-          <button className="badge rel rel-related" title="Related tasks" {...linkedProps}>
+          <button className="badge rel rel-related" title={tr("Related tasks")} {...linkedProps}>
             <Link2 size={12} />
             {relCount("relates")}
           </button>
         )}
         {mode.description === "icon" && card.description && (
-          <span className="badge icon-only" title="Has description">
+          <span className="badge icon-only" title={tr("Has description")}>
             <AlignLeft size={12} />
           </span>
         )}
@@ -372,7 +373,7 @@ export const CardTile = memo(function CardTile({
           </span>
         )}
         {mode.images === "icon" && pictures.length > 0 && (
-          <span className="badge" title="Pictures">
+          <span className="badge" title={tr("Pictures")}>
             <ImageIcon size={12} />
             {pictures.length}
           </span>

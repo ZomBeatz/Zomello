@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { openWhatsNew } from "./WhatsNew";
-import { format } from "date-fns";
+
 import { Accessibility, Archive, Bell, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
 import { sendFeedback } from "../feedback";
 import { clearLog, readLog } from "../logs";
@@ -25,14 +25,15 @@ import { LogoMark } from "./Logo";
 import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
 import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
+import { tr, trx, format, LANGUAGES, languageSetting, setLanguage } from "../i18n";
 
 const A11Y_OPTIONS: { key: keyof A11ySettings; name: string; hint: string }[] = [
-  { key: "highContrast", name: "High contrast", hint: "Stronger borders and text; turns off card fading" },
-  { key: "reduceMotion", name: "Reduce motion", hint: "No animations (also follows your system setting)" },
-  { key: "strongFocus", name: "Strong focus outline", hint: "Thick ring around whatever the keyboard is on" },
-  { key: "largerTargets", name: "Larger click targets", hint: "Bigger buttons, checkboxes and menu items" },
-  { key: "readableSpacing", name: "Readable spacing", hint: "Extra letter, word and line spacing" },
-  { key: "underlineLinks", name: "Underline links", hint: "Make every link stand out without color" },
+  { key: "highContrast", name: tr("High contrast"), hint: tr("Stronger borders and text; turns off card fading") },
+  { key: "reduceMotion", name: tr("Reduce motion"), hint: tr("No animations (also follows your system setting)") },
+  { key: "strongFocus", name: tr("Strong focus outline"), hint: tr("Thick ring around whatever the keyboard is on") },
+  { key: "largerTargets", name: tr("Larger click targets"), hint: tr("Bigger buttons, checkboxes and menu items") },
+  { key: "readableSpacing", name: tr("Readable spacing"), hint: tr("Extra letter, word and line spacing") },
+  { key: "underlineLinks", name: tr("Underline links"), hint: tr("Make every link stand out without color") },
 ];
 
 const ACCENTS = ["#2580c3", "#ec6a3f", ...PALETTE.filter((c) => c !== "#0ea5e9")];
@@ -60,11 +61,11 @@ export function SettingsPage() {
     try {
       const json = JSON.stringify(useStore.getState().data, null, 2);
       const path = await exportFile(json, `zomello-export-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`, (share) =>
-        useStore.getState().toast("Your export is ready.", { action: { label: "Share", run: share } }),
+        useStore.getState().toast(tr("Your export is ready."), { action: { label: tr("Share"), run: share } }),
       );
-      if (path) setMsg({ text: `Exported to ${path}` });
+      if (path) setMsg({ text: tr("Exported to {path}", { path }) });
     } catch (e) {
-      setMsg({ text: `Export failed: ${e}`, error: true });
+      setMsg({ text: tr("Export failed: {e}", { e }), error: true });
     }
   };
 
@@ -72,12 +73,12 @@ export function SettingsPage() {
     try {
       const data = normalize(JSON.parse(json));
       const n = Object.keys(data.cards).length;
-      if (!(await ask(`Replace ALL current data with ${source} (${Object.keys(data.boards).length} boards, ${n} cards)? You can undo this with Ctrl+Z.`, { okText: "Replace", danger: true })))
+      if (!(await ask(tr("Replace ALL current data with {source} ({nCount} boards, {n} cards)? You can undo this with Ctrl+Z.", { source, nCount: Object.keys(data.boards).length, n }), { okText: tr("Replace"), danger: true })))
         return;
       replaceData(data);
-      setMsg({ text: `Loaded ${source}.` });
+      setMsg({ text: tr("Loaded {source}.", { source }) });
     } catch (e) {
-      setMsg({ text: `Could not import: ${e}`, error: true });
+      setMsg({ text: tr("Could not import: {e}", { e }), error: true });
     }
   };
 
@@ -88,9 +89,9 @@ export function SettingsPage() {
     for (const b of Object.values(d.boards)) if (b.background.type === "image") refs.add(b.background.value);
     try {
       const n = await cleanupStoredFiles(refs);
-      setMsg({ text: n ? `Removed ${n} unused file${n === 1 ? "" : "s"}.` : "No unused files found." });
+      setMsg({ text: n ? (n === 1 ? tr("Removed 1 unused file.") : tr("Removed {n} unused files.", { n })) : tr("No unused files found.") });
     } catch (e) {
-      setMsg({ text: `Cleanup failed: ${e}`, error: true });
+      setMsg({ text: tr("Cleanup failed: {e}", { e }), error: true });
     }
   };
 
@@ -102,22 +103,22 @@ export function SettingsPage() {
 
   return (
     <div className="page settings">
-      <h1>Settings</h1>
-      <nav className="settings-nav" aria-label="Settings sections">
+      <h1>{tr("Settings")}</h1>
+      <nav className="settings-nav" aria-label={tr("Settings sections")}>
         {[
-          ...(isServer ? [["account", "Account"]] : []),
-          ["appearance", "Appearance"],
-          ["features", "Features"],
-          ["accessibility", "Accessibility"],
-          ["people", "People"],
-          ["reminders", "Reminders"],
-          ["templates", "Templates"],
-          ...(!isServer && !isRemote ? [["servers", "Servers"]] : []),
-          ...(isDesktopApp ? [["desktop", "Desktop app"], ["devices", "Phones & tablets"]] : []),
-          ["data", "Data & backups"],
-          ["about", "About"],
+          ...(isServer ? [["account", tr("Account")]] : []),
+          ["appearance", tr("Appearance")],
+          ["features", tr("Features")],
+          ["accessibility", tr("Accessibility")],
+          ["people", tr("People")],
+          ["reminders", tr("Reminders")],
+          ["templates", tr("Templates")],
+          ...(!isServer && !isRemote ? [["servers", tr("Servers")]] : []),
+          ...(isDesktopApp ? [["desktop", tr("Desktop app")], ["devices", tr("Phones & tablets")]] : []),
+          ["data", tr("Data & backups")],
+          ["about", tr("About")],
           // Phones and tablets have no keyboard to use them with.
-          ...(isPhoneOrTablet ? [] : [["shortcuts", "Shortcuts"]]),
+          ...(isPhoneOrTablet ? [] : [["shortcuts", tr("Shortcuts")]]),
         ].map(([id, name]) => (
           <button key={id} onClick={() => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
             {name}
@@ -128,82 +129,93 @@ export function SettingsPage() {
       {isServer && <AccountPanel />}
 
       <section className="panel" id="set-appearance">
-        <h3>Appearance</h3>
+        <h3>{tr("Appearance")}</h3>
         <div className="field-row">
-          <label>Theme</label>
+          <label htmlFor="set-language">{tr("Language")}</label>
+          <select id="set-language" value={languageSetting()} onChange={(e) => setLanguage(e.target.value as Parameters<typeof setLanguage>[0])}>
+            <option value="system">{tr("Same as this device")}</option>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field-row">
+          <label>{tr("Theme")}</label>
           <div className="seg">
             {(["system", "light", "dark"] as const).map((t) => (
               <button key={t} className={settings.theme === t ? "active" : ""} onClick={() => updateSettings({ theme: t })}>
-                {t[0].toUpperCase() + t.slice(1)}
+                {{ system: tr("System"), light: tr("Light"), dark: tr("Dark") }[t]}
               </button>
             ))}
           </div>
         </div>
         {settings.unlockedStyles.length > 0 && (
           <div className="field-row">
-            <label>Style</label>
+            <label>{tr("Style")}</label>
             <div className="seg">
               <button className={settings.style === "classic" ? "active" : ""} onClick={() => updateSettings({ style: "classic" })}>
-                Classic
+                {tr("Classic")}
               </button>
               {settings.unlockedStyles.includes("bassdrop") && (
                 <button className={settings.style === "bassdrop" ? "active" : ""} onClick={() => updateSettings({ style: "bassdrop" })}>
-                  🎧 Bass Drop
+                  {tr("🎧 Bass Drop")}
                 </button>
               )}
               {settings.unlockedStyles.includes("partycat") && (
                 <button className={settings.style === "partycat" ? "active" : ""} onClick={() => updateSettings({ style: "partycat" })}>
-                  🐱 Party Cat
+                  {tr("🐱 Party Cat")}
                 </button>
               )}
               {settings.unlockedStyles.includes("undead") && (
                 <button className={settings.style === "undead" ? "active" : ""} onClick={() => updateSettings({ style: "undead" })}>
-                  🧟 Undead
+                  {tr("🧟 Undead")}
                 </button>
               )}
             </div>
             <button
               className="btn ghost sm"
-              title="Put the found styles back into hiding (they can be found again)"
+              title={tr("Put the found styles back into hiding (they can be found again)")}
               onClick={async () => {
-                if (!(await ask("Hide the styles you've found? Zomello goes back to classic, and they can be found again the same way.", { okText: "Hide them" })))
+                if (!(await ask(tr("Hide the styles you've found? Zomello goes back to classic, and they can be found again the same way."), { okText: tr("Hide them") })))
                   return;
                 updateSettings({ unlockedStyles: [], style: "classic", appIcon: "classic" });
-                useStore.getState().toast("Hidden again.");
+                useStore.getState().toast(tr("Hidden again."));
               }}
             >
-              Hide found styles
+              {tr("Hide found styles")}
             </button>
           </div>
         )}
         {settings.unlockedStyles.some((s) => s !== "undead") && inTauri && (
           <div className="field-row">
-            <label>App icon</label>
+            <label>{tr("App icon")}</label>
             <div className="seg">
               {/* Undead has no app icon (yet). */}
               {(["classic", ...settings.unlockedStyles.filter((s) => s !== "undead")] as AppStyle[]).map((s) => (
                 <button key={s} className={(settings.appIcon ?? "classic") === s ? "active" : ""} onClick={() => updateSettings({ appIcon: s })}>
-                  {s === "classic" ? "Classic" : s === "bassdrop" ? "Bass Drop" : "Party Cat"}
+                  {s === "classic" ? tr("Classic") : s === "bassdrop" ? tr("Bass Drop") : tr("Party Cat")}
                 </button>
               ))}
             </div>
             <small className="muted">
-              {isMobileApp ? `The icon on this ${deviceWord}'s home screen.` : "The icon on Zomello's windows and in the tray while it runs."}
+              {isMobileApp ? tr("The icon on this {deviceWord}'s home screen.", { deviceWord }) : tr("The icon on Zomello's windows and in the tray while it runs.")}
             </small>
           </div>
         )}
         {settings.style === "partycat" && (
           <label className="check-row">
             <input type="checkbox" checked={settings.catSings !== false} onChange={(e) => updateSettings({ catSings: e.target.checked })} />
-            Let the cat sing (now and then, and when you click it)
+            {tr("Let the cat sing (now and then, and when you click it)")}
           </label>
         )}
         <div className="field-row">
-          <label>Accent</label>
+          <label>{tr("Accent")}</label>
           <div className="swatches">
             <button
               className={`swatch none ${settings.accent === null ? "sel" : ""}`}
-              title={{ classic: "Zomello blue", bassdrop: "Bass Drop pink", partycat: "Party Cat teal", undead: "Undead slime green" }[settings.style] + " (default)"}
+              title={{ classic: tr("Zomello blue"), bassdrop: tr("Bass Drop pink"), partycat: tr("Party Cat teal"), undead: tr("Undead slime green") }[settings.style] + tr(" (default)")}
               style={{
                 background: {
                   classic: "linear-gradient(135deg, #2580c3, #4fb0ec)",
@@ -222,48 +234,48 @@ export function SettingsPage() {
                 onClick={() => updateSettings({ accent: c })}
               />
             ))}
-            <label className="swatch custom" title="Any color">
+            <label className="swatch custom" title={tr("Any color")}>
               <input type="color" value={settings.accent ?? "#2580c3"} onChange={(e) => updateSettings({ accent: e.target.value })} />
             </label>
           </div>
         </div>
         <div className="field-row">
-          <label>Density</label>
+          <label>{tr("Density")}</label>
           <div className="seg">
             {(["compact", "normal", "comfortable"] as const).map((d) => (
               <button key={d} className={settings.density === d ? "active" : ""} onClick={() => updateSettings({ density: d })}>
-                {d[0].toUpperCase() + d.slice(1)}
+                {tr(d[0].toUpperCase() + d.slice(1))}
               </button>
             ))}
           </div>
         </div>
         <div className="field-row">
-          <label>Week starts on</label>
+          <label>{tr("Week starts on")}</label>
           <div className="seg">
             <button className={settings.weekStartsOn === 0 ? "active" : ""} onClick={() => updateSettings({ weekStartsOn: 0 })}>
-              Sunday
+              {tr("Sunday")}
             </button>
             <button className={settings.weekStartsOn === 1 ? "active" : ""} onClick={() => updateSettings({ weekStartsOn: 1 })}>
-              Monday
+              {tr("Monday")}
             </button>
           </div>
         </div>
         <div className="field-row">
-          <label>New boards open in</label>
+          <label>{tr("New boards open in")}</label>
           <select value={settings.defaultView} onChange={(e) => updateSettings({ defaultView: e.target.value as ViewMode })}>
-            <option value="board">Board view</option>
-            {viewShown(settings, "list") && <option value="list">List view</option>}
-            <option value="calendar">Calendar view</option>
-            {viewShown(settings, "timeline") && <option value="timeline">Timeline view</option>}
+            <option value="board">{tr("Board view")}</option>
+            {viewShown(settings, "list") && <option value="list">{tr("List view")}</option>}
+            <option value="calendar">{tr("Calendar view")}</option>
+            {viewShown(settings, "timeline") && <option value="timeline">{tr("Timeline view")}</option>}
           </select>
         </div>
         <div className="field-row">
-          <label>Side menu</label>
+          <label>{tr("Side menu")}</label>
           <div className="col">
             {(
               [
-                ["focus", "Focus timer"],
-                ["archive", "Archive (also in Settings > Data)"],
+                ["focus", tr("Focus timer")],
+                ["archive", tr("Archive (also in Settings > Data)")],
               ] as const
             ).map(([id, name]) => (
               <label key={id} className="check-row">
@@ -276,41 +288,41 @@ export function SettingsPage() {
                     updateSettings({ sideHidden: next.length ? next : undefined });
                   }}
                 />
-                Show {name}
+                {trx("Show {name}", { name })}
               </label>
             ))}
           </div>
         </div>
-        <p className="muted small">Each board also has its own look: open a board and press Customize (or B).</p>
+        <p className="muted small">{tr("Each board also has its own look: open a board and press Customize (or B).")}</p>
       </section>
 
       <FeaturesPanel />
 
       <section className="panel" id="set-accessibility">
         <h3>
-          <Accessibility size={15} /> Accessibility
+          <Accessibility size={15} />{" "}{tr("Accessibility")}
         </h3>
         {!isRemote && (
         <>
         <div className="field-row">
-          <label>Zoom</label>
+          <label>{tr("Zoom")}</label>
           <div className="zoom-control">
-            <button className="icon-btn" title="Zoom out (Ctrl −)" onClick={() => setZoom(settings.zoom - 0.1)}>
+            <button className="icon-btn" title={tr("Zoom out (Ctrl −)")} onClick={() => setZoom(settings.zoom - 0.1)}>
               <Minus size={15} />
             </button>
             <ZoomSlider zoom={settings.zoom} onPreview={setZoomDraft} />
-            <button className="icon-btn" title="Zoom in (Ctrl +)" onClick={() => setZoom(settings.zoom + 0.1)}>
+            <button className="icon-btn" title={tr("Zoom in (Ctrl +)")} onClick={() => setZoom(settings.zoom + 0.1)}>
               <Plus size={15} />
             </button>
             <span className="zoom-value">{Math.round((zoomDraft ?? settings.zoom) * 100)}%</span>
             {settings.zoom !== 1 && (
               <button className="btn sm ghost" onClick={() => setZoom(1)}>
-                Reset
+                {tr("Reset")}
               </button>
             )}
           </div>
         </div>
-        <p className="muted small">Hold Ctrl and scroll, or use Ctrl + / Ctrl − / Ctrl 0, anywhere in the app.</p>
+        <p className="muted small">{tr("Hold Ctrl and scroll, or use Ctrl + / Ctrl − / Ctrl 0, anywhere in the app.")}</p>
         </>
         )}
         <div className="a11y-grid">
@@ -331,17 +343,17 @@ export function SettingsPage() {
       </section>
 
       <section className="panel" id="set-people">
-        <h3>People</h3>
+        <h3>{tr("People")}</h3>
         <p className="muted small">
           {isServer
-            ? "Everyone on this server can be assigned tasks. You can also add names of people who don't have an account."
-            : 'People you can assign tasks to. Click a name to rename it everywhere. "Me" is you: it drives My Tasks, Home and reminders.'}
+            ? tr("Everyone on this server can be assigned tasks. You can also add names of people who don't have an account.")
+            : tr("People you can assign tasks to. Click a name to rename it everywhere. \"Me\" is you: it drives My Tasks, Home and reminders.")}
         </p>
         {!isServer && (
         <div className="field-row">
-          <label>Me</label>
+          <label>{tr("Me")}</label>
           <select value={settings.me} onChange={(e) => updateSettings({ me: e.target.value })}>
-            <option value="">(nobody)</option>
+            <option value="">{tr("(nobody)")}</option>
             {settings.people.map((p) => (
               <option key={p}>{p}</option>
             ))}
@@ -363,20 +375,20 @@ export function SettingsPage() {
           ))}
         </div>
         <div className="row gap-sm" style={{ marginTop: 10 }}>
-          <input placeholder="Add a person…" value={person} onChange={(e) => setPerson(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPerson()} />
+          <input placeholder={tr("Add a person…")} value={person} onChange={(e) => setPerson(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addPerson()} />
           <button className="btn sm" onClick={addPerson}>
-            <UserPlus size={14} /> Add
+            <UserPlus size={14} />{" "}{tr("Add")}
           </button>
         </div>
       </section>
 
       <section className="panel" id="set-reminders">
         <h3>
-          <Bell size={15} /> Reminders
+          <Bell size={15} />{" "}{tr("Reminders")}
         </h3>
         <label className="check-row">
           <input type="checkbox" checked={settings.reminders.enabled} onChange={(e) => setReminders({ enabled: e.target.checked })} />
-          {isPhoneOrTablet ? "Notifications" : "Desktop notifications"}
+          {isPhoneOrTablet ? tr("Notifications") : tr("Desktop notifications")}
         </label>
         <label className="check-row">
           <input
@@ -385,7 +397,7 @@ export function SettingsPage() {
             disabled={!settings.reminders.enabled}
             onChange={(e) => setReminders({ digest: e.target.checked })}
           />
-          Daily summary of late and due-today tasks at
+          {tr("Daily summary of late and due-today tasks at")}
           <input
             type="time"
             value={settings.reminders.digestTime}
@@ -395,34 +407,33 @@ export function SettingsPage() {
         </label>
         <p className="muted small">
           {isMobileApp
-            ? `Set a reminder on any card (card → Reminder, or press and hold → Remind me). They arrive even when Zomello is closed; the daily summary counts your cards as they were when you last opened Zomello.`
-            : "Set a reminder on any card (card → Reminder, or right-click → Remind me). Notifications appear while Zomello is running."}
+            ? tr("Set a reminder on any card (card → Reminder, or press and hold → Remind me). They arrive even when Zomello is closed; the daily summary counts your cards as they were when you last opened Zomello.")
+            : tr("Set a reminder on any card (card → Reminder, or right-click → Remind me). Notifications appear while Zomello is running.")}
         </p>
-        <button className="btn sm" onClick={() => void notify("Zomello", "Notifications are working.")}>
-          Send a test notification
+        <button className="btn sm" onClick={() => void notify("Zomello", tr("Notifications are working."))}>
+          {tr("Send a test notification")}
         </button>
       </section>
 
       <section className="panel" id="set-adding">
         <h3>
-          <Repeat size={15} /> Adding tasks
+          <Repeat size={15} />{" "}{tr("Adding tasks")}
         </h3>
         <label className="check-row">
           <input type="checkbox" checked={settings.titleRepeats !== false} onChange={(e) => updateSettings({ titleRepeats: e.target.checked })} />
-          Read repeats in titles
+          {tr("Read repeats in titles")}
         </label>
         <p className="muted small">
-          End a new task's title with a repeat and Zomello sets it: “Water plants every monday”, “Rent monthly on the 1st”, “Standup daily at 9:30 until Dec 20”.
-          Dates and times (“tomorrow 3pm”) are always read. Under the title, × keeps the words as typed.
+          {tr("End a new task's title with a repeat and Zomello sets it: “Water plants every monday”, “Rent monthly on the 1st”, “Standup daily at 9:30 until Dec 20”. Dates and times (“tomorrow 3pm”) are always read. Under the title, × keeps the words as typed.")}
         </p>
       </section>
 
       <section className="panel" id="set-templates">
         <h3>
-          <LayoutTemplate size={15} /> Card templates
+          <LayoutTemplate size={15} />{" "}{tr("Card templates")}
         </h3>
         {templates.length === 0 ? (
-          <p className="muted small">Open a card and choose “Save as template”. Templates appear under “+ Add card” and in Quick add.</p>
+          <p className="muted small">{tr("Open a card and choose “Save as template”. Templates appear under “+ Add card” and in Quick add.")}</p>
         ) : (
           <ul className="archive-list">
             {templates.map((t) => (
@@ -430,9 +441,9 @@ export function SettingsPage() {
                 <LayoutTemplate size={15} className="muted" />
                 <InlineEdit className="grow" value={t.name} onSave={(name) => updateTemplate(t.id, { name })} />
                 <span className="muted small">
-                  {t.checklist.length} checklist items · {t.labels.length} labels
+                  {trx("{checklistCount} checklist items · {labelsCount} labels", { checklistCount: t.checklist.length, labelsCount: t.labels.length })}
                 </span>
-                <button className="icon-btn danger" title="Delete template" onClick={() => deleteTemplate(t.id)}>
+                <button className="icon-btn danger" title={tr("Delete template")} onClick={() => deleteTemplate(t.id)}>
                   <Trash2 size={15} />
                 </button>
               </li>
@@ -446,33 +457,32 @@ export function SettingsPage() {
       {isDesktopApp && <DevicesPanel />}
 
       <section className="panel" id="set-data">
-        <h3>Data</h3>
+        <h3>{tr("Data")}</h3>
         <p className="muted small">
-          Everything is stored locally at <code>{location}</code>. Attached files live in an <code>attachments</code>{" "}
-          folder next to it.
+          {tr("Everything is stored locally at")}{" "}<code>{location}</code>{tr(". Attached files live in an")}{" "}<code>{tr("attachments")}</code>{" "}{tr("folder next to it.")}
         </p>
         <div className="row gap-sm wrap">
-          <button className="btn" onClick={() => useStore.getState().navigate({ page: "archive" })} title="Archived boards, buckets and cards: bring them back or delete them">
-            <Archive size={14} /> Open the Archive
+          <button className="btn" onClick={() => useStore.getState().navigate({ page: "archive" })} title={tr("Archived boards, buckets and cards: bring them back or delete them")}>
+            <Archive size={14} />{" "}{tr("Open the Archive")}
           </button>
           <button className="btn" onClick={doExport}>
-            <Download size={14} /> Export JSON
+            <Download size={14} />{" "}{tr("Export JSON")}
           </button>
-          <button className="btn" onClick={() => void exportCalendarFile()} title="Every dated card (not private boards), for Google Calendar, Outlook or Apple Calendar">
-            <CalendarPlus size={14} /> Calendar file (.ics)
+          <button className="btn" onClick={() => void exportCalendarFile()} title={tr("Every dated card (not private boards), for Google Calendar, Outlook or Apple Calendar")}>
+            <CalendarPlus size={14} />{" "}{tr("Calendar file (.ics)")}
           </button>
           {/* On a shared server a restore would replace other people's boards too. */}
           {!isServer && (
             <button className="btn" onClick={() => fileRef.current?.click()}>
-              <Upload size={14} /> Restore from Zomello JSON
+              <Upload size={14} />{" "}{tr("Restore from Zomello JSON")}
             </button>
           )}
           <button className="btn" onClick={() => useStore.getState().setOverlay({ importOpen: true })}>
-            <FileUp size={14} /> Import a board (file, Trello, Planner)
+            <FileUp size={14} />{" "}{tr("Import a board (file, Trello, Planner)")}
           </button>
           {inTauri && (
-            <button className="btn" onClick={cleanup} title="Delete stored files no card or board uses any more">
-              <Eraser size={14} /> Clean up unused files
+            <button className="btn" onClick={cleanup} title={tr("Delete stored files no card or board uses any more")}>
+              <Eraser size={14} />{" "}{tr("Clean up unused files")}
             </button>
           )}
           <input
@@ -492,19 +502,19 @@ export function SettingsPage() {
 
       {inTauri && (
         <section className="panel" id="set-backups">
-          <h3>Automatic backups</h3>
-          <p className="muted small">A snapshot is kept every 30 minutes while you work (last 30 kept).</p>
-          {backups.length === 0 && <p className="muted small">No backups yet.</p>}
+          <h3>{tr("Automatic backups")}</h3>
+          <p className="muted small">{tr("A snapshot is kept every 30 minutes while you work (last 30 kept).")}</p>
+          {backups.length === 0 && <p className="muted small">{tr("No backups yet.")}</p>}
           <ul className="archive-list">
             {backups.map((b) => (
               <li key={b.timestamp}>
                 <span className="grow">{format(b.timestamp * 1000, "EEE MMM d, yyyy · HH:mm")}</span>
-                <span className="muted small">{(b.size / 1024).toFixed(1)} KB</span>
+                <span className="muted small">{trx("{n} KB", { n: (b.size / 1024).toFixed(1) })}</span>
                 <button
                   className="btn sm"
-                  onClick={async () => importJson(await readBackup(b.timestamp), `backup from ${format(b.timestamp * 1000, "MMM d HH:mm")}`)}
+                  onClick={async () => importJson(await readBackup(b.timestamp), tr("backup from {format}", { format: format(b.timestamp * 1000, "MMM d HH:mm") }))}
                 >
-                  <RotateCcw size={14} /> Restore
+                  <RotateCcw size={14} />{" "}{tr("Restore")}
                 </button>
               </li>
             ))}
@@ -516,7 +526,7 @@ export function SettingsPage() {
 
       {!isPhoneOrTablet && (
         <section className="panel" id="set-shortcuts">
-          <h3>Keyboard shortcuts</h3>
+          <h3>{tr("Keyboard shortcuts")}</h3>
           <ShortcutList />
         </section>
       )}
@@ -536,7 +546,7 @@ export function ShortcutList() {
                 <dt>
                   {k.split(/\s{2}or\s{2}/).map((combo, i) => (
                     <span key={i}>
-                      {i > 0 && <span className="muted"> or </span>}
+                      {i > 0 && <span className="muted">{" "}{tr("or")}{" "}</span>}
                       {combo.split(" ").map((part) => (
                         <kbd key={part}>{part}</kbd>
                       ))}
@@ -572,7 +582,7 @@ function ZoomSlider({ zoom, onPreview }: { zoom: number; onPreview: (z: number |
       max={ZOOM_MAX * 100}
       step={10}
       value={value}
-      aria-label="Zoom level"
+      aria-label={tr("Zoom level")}
       aria-valuetext={`${value}%`}
       onChange={(e) => {
         setDraft(+e.target.value);
@@ -593,36 +603,36 @@ function LogRow() {
   const { toast } = useStore.getState();
   const withLog = async (use: (text: string) => Promise<unknown>) => {
     const text = await readLog();
-    if (!text) return toast("The log is empty: nothing has gone wrong on this device.");
-    await use(`Zomello ${__APP_VERSION__} log\n\n${text}`);
+    if (!text) return toast(tr("The log is empty: nothing has gone wrong on this device."));
+    await use(tr("Zomello {__APP_VERSION__} log\n\n{text}", { __APP_VERSION__, text }));
   };
   return (
     <p className="muted small about-log">
-      Problem log{lines !== null && `: ${lines} ${lines === 1 ? "line" : "lines"}`}, kept on this device only.{" "}
-      <button className="btn ghost sm" onClick={() => void withLog((t) => copyText(t, "Log copied"))}>
-        Copy
+      {tr("Problem log")}{lines !== null && (lines === 1 ? tr(": 1 line") : tr(": {lines} lines", { lines }))}{tr(", kept on this device only.")}
+      <button className="btn ghost sm" onClick={() => void withLog((t) => copyText(t, tr("Log copied")))}>
+        {tr("Copy")}
       </button>
       <button
         className="btn ghost sm"
         onClick={() =>
           void withLog(async (t) => {
             const saved = await exportFile(t, `zomello-log-${format(new Date(), "yyyy-MM-dd")}.txt`);
-            if (saved) toast(`Saved ${saved}`);
-          }).catch(() => toast("Couldn't save the log."))
+            if (saved) toast(tr("Saved {saved}", { saved }));
+          }).catch(() => toast(tr("Couldn't save the log.")))
         }
       >
-        Save
+        {tr("Save")}
       </button>
       {!!lines && (
         <button
           className="btn ghost sm"
           onClick={async () => {
-            if (!(await ask("Clear the problem log?", { okText: "Clear", danger: true }))) return;
+            if (!(await ask(tr("Clear the problem log?"), { okText: tr("Clear"), danger: true }))) return;
             await clearLog();
             setLines(0);
           }}
         >
-          Clear
+          {tr("Clear")}
         </button>
       )}
     </p>
@@ -634,13 +644,13 @@ function AboutPanel() {
   const [bop, setBop] = useState(0);
   useEffect(() => void preloadPads(), []);
   const pads: { v: Vowel; title: string }[] = [
-    { v: "O", title: "Pad 1" },
-    { v: "I", title: "Pad 2" },
-    { v: "A", title: "Pad 3" },
+    { v: "O", title: tr("Pad 1") },
+    { v: "I", title: tr("Pad 2") },
+    { v: "A", title: tr("Pad 3") },
   ];
   return (
     <section className="panel" id="set-about">
-      <h3>About Zomello</h3>
+      <h3>{tr("About Zomello")}</h3>
       <div className="about-row">
         {/* Bops along while the notes are right. */}
         <span key={bop} className={bop ? "about-logo bop" : "about-logo"}>
@@ -648,30 +658,30 @@ function AboutPanel() {
         </span>
         <div>
           <p>
-            <b>Zomello</b> {__APP_VERSION__}{" "}
+            <b>{tr("Zomello")}</b> {__APP_VERSION__}{" "}
             <button className="btn ghost sm" onClick={openWhatsNew}>
-              What's new
+              {tr("What's new")}
             </button>
           </p>
-          <p className="muted small">Boards, tasks &amp; planning, kept on your own computer. Made by ZomBeatz Media.</p>
+          <p className="muted small">{tr("Boards, tasks & planning, kept on your own computer. Made by ZomBeatz Media.")}</p>
           <p className="muted small">
-            Free and open source under the MIT license.{" "}
+            {tr("Free and open source under the MIT license.")}
             <a href="https://github.com/ZomBeatz/Zomello" onClick={(e) => (e.preventDefault(), void openExternal("https://github.com/ZomBeatz/Zomello"))}>
-              See the code
+              {tr("See the code")}
             </a>
           </p>
           <button className="btn sm about-feedback" onClick={() => void sendFeedback()}>
-            <MessageSquare size={14} /> Send feedback
+            <MessageSquare size={14} />{" "}{tr("Send feedback")}
           </button>
           <LogRow />
         </div>
-        <div className="beat-pads" aria-label="Beat pads">
+        <div className="beat-pads" aria-label={tr("Beat pads")}>
           {pads.map((p) => (
             <button
               key={p.v}
               className={`beat-pad ${hit === p.v ? "hit" : ""}`}
               title={p.title}
-              aria-label={`Beat pad: ${p.title}`}
+              aria-label={tr("Beat pad: {title}", { title: p.title })}
               onClick={() => {
                 setHit(p.v);
                 setTimeout(() => setHit(null), 120);
@@ -694,21 +704,20 @@ function FeaturesPanel() {
   return (
     <section className="panel" id="set-features">
       <h3>
-        <Blocks size={15} /> Features
+        <Blocks size={15} />{" "}{tr("Features")}
       </h3>
       <p className="muted small">
-        Choose how much Zomello shows. Turning something off only hides its buttons and menus: nothing is deleted, and a card that
-        already uses it still shows it.
+        {tr("Choose how much Zomello shows. Turning something off only hides its buttons and menus: nothing is deleted, and a card that already uses it still shows it.")}
       </p>
-      <div className="seg feature-presets" role="group" aria-label="Feature presets">
+      <div className="seg feature-presets" role="group" aria-label={tr("Feature presets")}>
         {(Object.keys(PRESETS) as Preset[]).map((p) => (
           <button key={p} className={preset === p ? "active" : ""} aria-pressed={preset === p} title={PRESETS[p].what} onClick={() => updateSettings({ features: presetFeatures(p) })}>
             {PRESETS[p].name}
           </button>
         ))}
-        {!preset && <span className="muted small feature-custom">Your own mix</span>}
+        {!preset && <span className="muted small feature-custom">{tr("Your own mix")}</span>}
       </div>
-      <p className="muted small">{preset ? PRESETS[preset].what : "Some groups on, some off."}</p>
+      <p className="muted small">{preset ? PRESETS[preset].what : tr("Some groups on, some off.")}</p>
       <div className="feature-list">
         {FEATURES.map((f) => (
           <label key={f.id} className="check-row feature-row">

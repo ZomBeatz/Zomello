@@ -9,48 +9,49 @@ import { registerDropZone } from "../fileDrop";
 import { useFeature } from "../features";
 import { PrioritiesEditor } from "./PrioritiesEditor";
 import { ask, ColorPicker, Modal, Popover, useSaveOnUnmount } from "./ui";
+import { tr, trx } from "../i18n";
 
 export const BADGES: { key: BadgeKey; name: string; icon: string; full: string }[] = [
-  { key: "dates", name: "Dates", icon: "Due date", full: "Dates + “in 3 days / 2 days late” + repeat rule" },
-  { key: "priority", name: "Priority", icon: "Colored flag", full: "Named badge (Urgent, Important…)" },
-  { key: "checklist", name: "Checklist", icon: "Count (2/5)", full: "The items, tickable right on the card" },
-  { key: "assignees", name: "Assigned to", icon: "Avatars", full: "Avatars with names" },
-  { key: "description", name: "Description", icon: "Icon", full: "First lines of the description" },
-  { key: "notes", name: "Comments", icon: "Count", full: "Latest comment" },
-  { key: "links", name: "Linked tasks", icon: "Count", full: "Linked task names" },
-  { key: "attachments", name: "Files & links", icon: "Count", full: "File names" },
-  { key: "images", name: "Pictures", icon: "Count", full: "Small previews of the card's pictures" },
-  { key: "time", name: "Time tracked", icon: "Total", full: "Total / estimate" },
+  { key: "dates", name: tr("Dates"), icon: "Due date", full: tr("Dates + “in 3 days / 2 days late” + repeat rule") },
+  { key: "priority", name: tr("Priority"), icon: "Colored flag", full: tr("Named badge (Urgent, Important…)") },
+  { key: "checklist", name: tr("Checklist"), icon: "Count (2/5)", full: tr("The items, tickable right on the card") },
+  { key: "assignees", name: tr("Assigned to"), icon: "Avatars", full: tr("Avatars with names") },
+  { key: "description", name: tr("Description"), icon: "Icon", full: tr("First lines of the description") },
+  { key: "notes", name: tr("Comments"), icon: "Count", full: tr("Latest comment") },
+  { key: "links", name: tr("Linked tasks"), icon: "Count", full: tr("Linked task names") },
+  { key: "attachments", name: tr("Files & links"), icon: "Count", full: tr("File names") },
+  { key: "images", name: tr("Pictures"), icon: "Count", full: tr("Small previews of the card's pictures") },
+  { key: "time", name: tr("Time tracked"), icon: "Total", full: tr("Total / estimate") },
 ];
 
 export const SECTIONS: { key: CardSection; name: string }[] = [
-  { key: "assignees", name: "Assigned to" },
-  { key: "labels", name: "Labels" },
-  { key: "fields", name: "Custom fields" },
-  { key: "description", name: "Description" },
-  { key: "checklist", name: "Checklist" },
-  { key: "links", name: "Linked tasks" },
-  { key: "files", name: "Files & links" },
-  { key: "notes", name: "Comments" },
-  { key: "activity", name: "Activity" },
-  { key: "progress", name: "Progress" },
-  { key: "priority", name: "Priority" },
-  { key: "startDate", name: "Start date" },
-  { key: "dueDate", name: "Due date" },
-  { key: "reminder", name: "Reminder" },
-  { key: "repeat", name: "Repeat" },
-  { key: "time", name: "Time & focus" },
-  { key: "cover", name: "Cover" },
-  { key: "moveBoard", name: "Move to board" },
+  { key: "assignees", name: tr("Assigned to") },
+  { key: "labels", name: tr("Labels") },
+  { key: "fields", name: tr("Custom fields") },
+  { key: "description", name: tr("Description") },
+  { key: "checklist", name: tr("Checklist") },
+  { key: "links", name: tr("Linked tasks") },
+  { key: "files", name: tr("Files & links") },
+  { key: "notes", name: tr("Comments") },
+  { key: "activity", name: tr("Activity") },
+  { key: "progress", name: tr("Progress") },
+  { key: "priority", name: tr("Priority") },
+  { key: "startDate", name: tr("Start date") },
+  { key: "dueDate", name: tr("Due date") },
+  { key: "reminder", name: tr("Reminder") },
+  { key: "repeat", name: tr("Repeat") },
+  { key: "time", name: tr("Time & focus") },
+  { key: "cover", name: tr("Cover") },
+  { key: "moveBoard", name: tr("Move to board") },
 ];
 
 const FIELD_TYPES: { id: FieldType; name: string }[] = [
-  { id: "text", name: "Text" },
+  { id: "text", name: tr("Text") },
   { id: "number", name: "Number" },
-  { id: "select", name: "Dropdown" },
-  { id: "checkbox", name: "Checkbox" },
+  { id: "select", name: tr("Dropdown") },
+  { id: "checkbox", name: tr("Checkbox") },
   { id: "date", name: "Date" },
-  { id: "url", name: "Link" },
+  { id: "url", name: tr("Link") },
 ];
 
 const BG_COLORS = ["#1e293b", "#0f172a", "#164e63", "#14532d", "#4c1d95", "#7c2d12", "#831843", "#334155"];
@@ -80,36 +81,36 @@ export function BoardCustomize({ board }: { board: Board }) {
         if (files[0]) return void useImage(files[0]);
         const path = paths[0];
         if (!path) return;
-        if (!isImage(path)) return useStore.getState().toast("That isn't an image.");
+        if (!isImage(path)) return useStore.getState().toast(tr("That isn't an image."));
         storeFromPath(path).then(
           (r) => set({ background: { type: "image", value: r.rel } }),
-          (err) => useStore.getState().toast(`Couldn't use that image: ${err}`),
+          (err) => useStore.getState().toast(tr("Couldn't use that image: {err}", { err })),
         );
       }),
   );
 
   const useImage = async (f: File) => {
-    if (!isImage(f.name, f.type)) return useStore.getState().toast("That isn't an image.");
+    if (!isImage(f.name, f.type)) return useStore.getState().toast(tr("That isn't an image."));
     try {
       set({ background: { type: "image", value: await storeFile(f) } });
     } catch (err) {
-      useStore.getState().toast(`Couldn't use that image: ${err}`);
+      useStore.getState().toast(tr("Couldn't use that image: {err}", { err }));
     }
   };
 
   return (
     <Modal onClose={close} width={680} className="customize">
       <header className="customize-head">
-        <h2>Customize “{board.title}”</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <h2>{trx("Customize “{title}”", { title: board.title })}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         <section>
-          <h4>Icon</h4>
+          <h4>{tr("Icon")}</h4>
           <div className="emoji-grid">
-            <button className={!board.icon ? "sel" : ""} onClick={() => set({ icon: null })} title="No icon">
+            <button className={!board.icon ? "sel" : ""} onClick={() => set({ icon: null })} title={tr("No icon")}>
               <X size={14} />
             </button>
             {BOARD_EMOJIS.map((e) => (
@@ -119,7 +120,7 @@ export function BoardCustomize({ board }: { board: Board }) {
             ))}
             <input
               className="emoji-input"
-              placeholder="Any emoji"
+              placeholder={tr("Any emoji")}
               maxLength={4}
               onChange={(e) => e.target.value.trim() && set({ icon: e.target.value.trim() })}
             />
@@ -127,43 +128,40 @@ export function BoardCustomize({ board }: { board: Board }) {
         </section>
 
         <section>
-          <h4>About this board</h4>
+          <h4>{tr("About this board")}</h4>
           <p className="muted small">
-            A few lines of context: what the board is for, the project, where things live. Included in every AI prompt and
-            export from this board, so you don't have to re-explain it.
+            {tr("A few lines of context: what the board is for, the project, where things live. Included in every AI prompt and export from this board, so you don't have to re-explain it.")}
           </p>
           <AboutBoard board={board} />
         </section>
 
         <section>
-          <h4>Calendars</h4>
+          <h4>{tr("Calendars")}</h4>
           <p className="muted small">
-            Show events from Google Calendar (or any calendar with an iCal link) in this board's Calendar view. In Google
-            Calendar: Settings → your calendar → Integrate calendar → <b>Secret address in iCal format</b>. Outlook and
-            Apple Calendar have an ICS / iCal link too. Events are read-only and refresh every 15 minutes.
+            {tr("Show events from Google Calendar (or any calendar with an iCal link) in this board's Calendar view. In Google Calendar: Settings → your calendar → Integrate calendar →")}{" "}<b>{tr("Secret address in iCal format")}</b>{tr(". Outlook and Apple Calendar have an ICS / iCal link too. Events are read-only and refresh every 15 minutes.")}
           </p>
           <CalendarFeeds board={board} />
         </section>
 
         <section>
-          <h4>Category</h4>
-          <p className="muted small">Optional. Boards in the same category are grouped in the sidebar and on Home.</p>
+          <h4>{tr("Category")}</h4>
+          <p className="muted small">{tr("Optional. Boards in the same category are grouped in the sidebar and on Home.")}</p>
           <CategoryField board={board} />
         </section>
 
         <section>
-          <h4>Board color</h4>
-          <p className="muted small">Used for the column tops, sidebar dot and charts.</p>
+          <h4>{tr("Board color")}</h4>
+          <p className="muted small">{tr("Used for the column tops, sidebar dot and charts.")}</p>
           <ColorPicker value={board.color} onChange={(color) => set({ color: color ?? PALETTE[6] })} />
         </section>
 
         {(looks || bg.type !== "none") && (
         <section data-file-drop="board-background">
-          <h4>Background</h4>
-          <p className="muted small">Pick one, upload an image, or drop an image here.</p>
+          <h4>{tr("Background")}</h4>
+          <p className="muted small">{tr("Pick one, upload an image, or drop an image here.")}</p>
           <div className="bg-grid">
             <button className={`bg-swatch none ${bg.type === "none" ? "sel" : ""}`} onClick={() => set({ background: { type: "none" } })}>
-              Default
+              {tr("Default")}
             </button>
             {GRADIENTS.map((g) => (
               <button
@@ -181,7 +179,7 @@ export function BoardCustomize({ board }: { board: Board }) {
                 onClick={() => set({ background: { type: "color", value: c } })}
               />
             ))}
-            <label className="bg-swatch custom" title="Pick any color">
+            <label className="bg-swatch custom" title={tr("Pick any color")}>
               <input
                 type="color"
                 value={bg.type === "color" ? bg.value : "#1e293b"}
@@ -192,7 +190,7 @@ export function BoardCustomize({ board }: { board: Board }) {
               className={`bg-swatch upload ${bg.type === "image" ? "sel" : ""}`}
               style={bg.type === "image" ? { background: boardBackground(board) } : undefined}
               onClick={() => fileRef.current?.click()}
-              title="Upload an image"
+              title={tr("Upload an image")}
             >
               {bg.type !== "image" && <ImagePlus size={18} />}
             </button>
@@ -213,10 +211,10 @@ export function BoardCustomize({ board }: { board: Board }) {
 
         {bg.type !== "none" && (
           <section>
-            <h4>Background effects</h4>
+            <h4>{tr("Background effects")}</h4>
             {bg.type === "image" && (
               <div className="field-row">
-                <label>Blur</label>
+                <label>{tr("Blur")}</label>
                 <div className="slider-row">
                   <input
                     type="range"
@@ -224,15 +222,15 @@ export function BoardCustomize({ board }: { board: Board }) {
                     max={30}
                     step={1}
                     value={board.backgroundFx.blur}
-                    aria-label="Background blur"
+                    aria-label={tr("Background blur")}
                     onChange={(e) => set({ backgroundFx: { ...board.backgroundFx, blur: +e.target.value } })}
                   />
-                  <span className="slider-value">{board.backgroundFx.blur ? `${board.backgroundFx.blur}px` : "Off"}</span>
+                  <span className="slider-value">{board.backgroundFx.blur ? `${board.backgroundFx.blur}px` : tr("Off")}</span>
                 </div>
               </div>
             )}
             <div className="field-row">
-              <label>Dim</label>
+              <label>{tr("Dim")}</label>
               <div className="slider-row">
                 <input
                   type="range"
@@ -240,52 +238,52 @@ export function BoardCustomize({ board }: { board: Board }) {
                   max={80}
                   step={5}
                   value={board.backgroundFx.dim}
-                  aria-label="Background dimming"
+                  aria-label={tr("Background dimming")}
                   onChange={(e) => set({ backgroundFx: { ...board.backgroundFx, dim: +e.target.value } })}
                 />
-                <span className="slider-value">{board.backgroundFx.dim ? `${board.backgroundFx.dim}%` : "Off"}</span>
+                <span className="slider-value">{board.backgroundFx.dim ? `${board.backgroundFx.dim}%` : tr("Off")}</span>
               </div>
             </div>
             {(board.backgroundFx.blur > 0 || board.backgroundFx.dim > 0) && (
               <button className="btn sm ghost" onClick={() => set({ backgroundFx: { blur: 0, dim: 0 } })}>
-                Reset effects
+                {tr("Reset effects")}
               </button>
             )}
           </section>
         )}
 
         <section>
-          <h4>Layout</h4>
+          <h4>{tr("Layout")}</h4>
           <div className="field-row">
-            <label>Column width</label>
+            <label>{tr("Column width")}</label>
             <div className="seg">
               {(["narrow", "normal", "wide"] as const).map((w) => (
                 <button key={w} className={board.display.columnWidth === w ? "active" : ""} onClick={() => setDisplay({ columnWidth: w })}>
-                  {w[0].toUpperCase() + w.slice(1)}
+                  {tr(w[0].toUpperCase() + w.slice(1))}
                 </button>
               ))}
             </div>
           </div>
           <div className="field-row">
-            <label>Labels on cards</label>
+            <label>{tr("Labels on cards")}</label>
             <div className="seg">
               <button className={board.display.labelStyle === "text" ? "active" : ""} onClick={() => setDisplay({ labelStyle: "text" })}>
-                Named pills
+                {tr("Named pills")}
               </button>
               <button className={board.display.labelStyle === "bar" ? "active" : ""} onClick={() => setDisplay({ labelStyle: "bar" })}>
-                Color bars
+                {tr("Color bars")}
               </button>
             </div>
           </div>
           <label className="check-row">
             <input type="checkbox" checked={board.display.compact} onChange={(e) => setDisplay({ compact: e.target.checked })} />
-            Compact cards (tighter spacing, smaller text)
+            {tr("Compact cards (tighter spacing, smaller text)")}
           </label>
         </section>
 
         <section>
-          <h4>Show on cards</h4>
-          <p className="muted small">What each card on the board shows. “Icon” is compact; “Details” shows the actual information.</p>
+          <h4>{tr("Show on cards")}</h4>
+          <p className="muted small">{tr("What each card on the board shows. “Icon” is compact; “Details” shows the actual information.")}</p>
           <div className="badge-modes">
             {BADGES.map((b) => {
               const now = board.display.badges[b.key] ?? "off";
@@ -294,7 +292,7 @@ export function BoardCustomize({ board }: { board: Board }) {
                 <span className="grow">
                   {b.name}
                   <small className="muted">
-                    {now === "full" ? b.full : now === "icon" ? b.icon : "Hidden"}
+                    {now === "full" ? b.full : now === "icon" ? b.icon : tr("Hidden")}
                   </small>
                 </span>
                 <div className="seg">
@@ -304,7 +302,7 @@ export function BoardCustomize({ board }: { board: Board }) {
                       className={now === m ? "active" : ""}
                       onClick={() => setDisplay({ badges: { ...board.display.badges, [b.key]: m } })}
                     >
-                      {m === "off" ? "Hidden" : m === "icon" ? "Icon" : "Details"}
+                      {m === "off" ? tr("Hidden") : m === "icon" ? tr("Icon") : tr("Details")}
                     </button>
                   ))}
                 </div>
@@ -314,11 +312,11 @@ export function BoardCustomize({ board }: { board: Board }) {
           </div>
           <label className="check-row">
             <input type="checkbox" checked={!!board.display.hideChecked} onChange={(e) => setDisplay({ hideChecked: e.target.checked })} />
-            Hide ticked checklist items on cards
-            <small className="muted">(when Checklist shows Details)</small>
+            {tr("Hide ticked checklist items on cards")}
+            <small className="muted">{tr("(when Checklist shows Details)")}</small>
           </label>
           <label className="check-row">
-            Checklist items shown on a card
+            {tr("Checklist items shown on a card")}
             <select
               value={board.display.checklistMax ?? 6}
               onChange={(e) => setDisplay({ checklistMax: Number(e.target.value) })}
@@ -328,7 +326,7 @@ export function BoardCustomize({ board }: { board: Board }) {
                   {n}
                 </option>
               ))}
-              <option value={0}>All</option>
+              <option value={0}>{tr("All")}</option>
             </select>
           </label>
         </section>
@@ -338,8 +336,8 @@ export function BoardCustomize({ board }: { board: Board }) {
         <PrioritiesEditor board={board} />
 
         <section>
-          <h4>Card details window</h4>
-          <p className="muted small">Hide parts of the card window you don't use on this board. Nothing is deleted; tick it again to bring it back.</p>
+          <h4>{tr("Card details window")}</h4>
+          <p className="muted small">{tr("Hide parts of the card window you don't use on this board. Nothing is deleted; tick it again to bring it back.")}</p>
           <div className="badge-grid">
             {SECTIONS.map((sct) => (
               <label key={sct.key} className="check-row">
@@ -361,14 +359,13 @@ export function BoardCustomize({ board }: { board: Board }) {
         </section>
 
         <section>
-          <h4>Card aging</h4>
+          <h4>{tr("Card aging")}</h4>
           <label className="check-row">
             <input type="checkbox" checked={board.display.aging} onChange={(e) => setDisplay({ aging: e.target.checked })} />
-            Fade cards nobody has touched in a while
+            {tr("Fade cards nobody has touched in a while")}
           </label>
           <p className="muted small">
-            Unfinished cards slowly fade after 1, 2 and 4 weeks without any change, so stale work stands out. Editing,
-            moving or commenting on a card makes it fresh again.
+            {tr("Unfinished cards slowly fade after 1, 2 and 4 weeks without any change, so stale work stands out. Editing, moving or commenting on a card makes it fresh again.")}
           </p>
         </section>
       </div>
@@ -387,13 +384,13 @@ function FieldsEditor({ board }: { board: Board }) {
   };
   return (
     <section>
-      <h4>Custom fields</h4>
-      <p className="muted small">Extra information every card on this board can have, for example Client, Cost, Version, Approved.</p>
+      <h4>{tr("Custom fields")}</h4>
+      <p className="muted small">{tr("Extra information every card on this board can have, for example Client, Cost, Version, Approved.")}</p>
       <div className="fields-editor">
         {board.fields.map((f, i) => (
           <div key={f.id} className="field-def">
             <div className="row gap-sm">
-              <input className="grow" value={f.name} placeholder="Field name" onChange={(e) => patch(f.id, { name: e.target.value })} />
+              <input className="grow" value={f.name} placeholder={tr("Field name")} onChange={(e) => patch(f.id, { name: e.target.value })} />
               <select value={f.type} onChange={(e) => patch(f.id, { type: e.target.value as FieldType })}>
                 {FIELD_TYPES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -401,21 +398,21 @@ function FieldsEditor({ board }: { board: Board }) {
                   </option>
                 ))}
               </select>
-              <label className="check-row small" title="Show this field on cards in the board">
+              <label className="check-row small" title={tr("Show this field on cards in the board")}>
                 <input type="checkbox" checked={f.showOnCard} onChange={(e) => patch(f.id, { showOnCard: e.target.checked })} />
-                On card
+                {tr("On card")}
               </label>
-              <button className="icon-btn tiny" disabled={i === 0} onClick={() => move(i, -1)} title="Move up">
+              <button className="icon-btn tiny" disabled={i === 0} onClick={() => move(i, -1)} title={tr("Move up")}>
                 <ArrowUp size={13} />
               </button>
-              <button className="icon-btn tiny" disabled={i === board.fields.length - 1} onClick={() => move(i, 1)} title="Move down">
+              <button className="icon-btn tiny" disabled={i === board.fields.length - 1} onClick={() => move(i, 1)} title={tr("Move down")}>
                 <ArrowDown size={13} />
               </button>
               <button
                 className="icon-btn tiny danger"
-                title="Delete field"
+                title={tr("Delete field")}
                 onClick={async () => {
-                  if (await ask(`Delete the field "${f.name}"? Values on cards are kept hidden, and Ctrl+Z brings it back.`, { okText: "Delete", danger: true }))
+                  if (await ask(tr("Delete the field \"{name}\"? Values on cards are kept hidden, and Ctrl+Z brings it back.", { name: f.name }), { okText: "Delete", danger: true }))
                     setFields(board.fields.filter((x) => x.id !== f.id));
                 }}
               >
@@ -435,7 +432,7 @@ function FieldsEditor({ board }: { board: Board }) {
                       value={o.label}
                       onChange={(e) => patch(f.id, { options: f.options.map((x) => (x.id === o.id ? { ...x, label: e.target.value } : x)) })}
                     />
-                    <button className="icon-btn tiny" title="Remove this choice" aria-label="Remove this choice" onClick={() => patch(f.id, { options: f.options.filter((x) => x.id !== o.id) })}>
+                    <button className="icon-btn tiny" title={tr("Remove this choice")} aria-label={tr("Remove this choice")} onClick={() => patch(f.id, { options: f.options.filter((x) => x.id !== o.id) })}>
                       <X size={11} />
                     </button>
                   </span>
@@ -444,11 +441,11 @@ function FieldsEditor({ board }: { board: Board }) {
                   className="btn sm ghost"
                   onClick={() =>
                     patch(f.id, {
-                      options: [...f.options, { id: uid(), label: `Option ${f.options.length + 1}`, color: PALETTE[f.options.length % PALETTE.length] }],
+                      options: [...f.options, { id: uid(), label: tr("Option {n}", { n: f.options.length + 1 }), color: PALETTE[f.options.length % PALETTE.length] }],
                     })
                   }
                 >
-                  <Plus size={12} /> Option
+                  <Plus size={12} />{" "}{tr("Option")}
                 </button>
               </div>
             )}
@@ -456,9 +453,9 @@ function FieldsEditor({ board }: { board: Board }) {
         ))}
         <button
           className="btn sm"
-          onClick={() => setFields([...board.fields, { id: uid(), name: "New field", type: "text", options: [], showOnCard: true }])}
+          onClick={() => setFields([...board.fields, { id: uid(), name: tr("New field"), type: "text", options: [], showOnCard: true }])}
         >
-          <Plus size={13} /> Add field
+          <Plus size={13} />{" "}{tr("Add field")}
         </button>
       </div>
     </section>
@@ -477,7 +474,7 @@ function AboutBoard({ board }: { board: Board }) {
     <textarea
       rows={3}
       className="about-board"
-      placeholder="e.g. Zomello is my Tauri + React task app, code in ~/projects/zomello. Bugs go in Bugs, ideas in Brainstorm."
+      placeholder={tr("e.g. Zomello is my Tauri + React task app, code in ~/projects/zomello. Bugs go in Bugs, ideas in Brainstorm.")}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={save}
@@ -497,7 +494,7 @@ function CategoryField({ board }: { board: Board }) {
     <>
       <input
         list="board-categories"
-        placeholder="None, e.g. Work"
+        placeholder={tr("None, e.g. Work")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
@@ -521,17 +518,17 @@ function CalendarFeeds({ board }: { board: Board }) {
 
   const add = async () => {
     const u = url.trim();
-    if (!/^(https?|webcal):\/\//i.test(u)) return setStatus({ text: "Paste the calendar's iCal address (it starts with https:// or webcal://).", error: true });
-    const feed: CalendarFeed = { id: uid(), name: name.trim() || "Calendar", url: u, color: PALETTE[(feeds.length + 3) % PALETTE.length], show: true };
-    setStatus({ text: "Checking the calendar…" });
+    if (!/^(https?|webcal):\/\//i.test(u)) return setStatus({ text: tr("Paste the calendar's iCal address (it starts with https:// or webcal://)."), error: true });
+    const feed: CalendarFeed = { id: uid(), name: name.trim() || tr("Calendar"), url: u, color: PALETTE[(feeds.length + 3) % PALETTE.length], show: true };
+    setStatus({ text: tr("Checking the calendar…") });
     try {
       const events = await loadFeed(board.id, feed, true);
       save([...feeds, feed]);
       setName("");
       setUrl("");
-      setStatus({ text: `Added “${feed.name}” (${plural(events.length, "event")}). Open the Calendar view to see them.` });
+      setStatus({ text: tr("Added “{name}” ({count}). Open the Calendar view to see them.", { name: feed.name, count: plural(events.length, "event") }) });
     } catch (e) {
-      setStatus({ text: `Couldn't load that calendar: ${e}`, error: true });
+      setStatus({ text: tr("Couldn't load that calendar: {e}", { e }), error: true });
     }
   };
 
@@ -539,7 +536,7 @@ function CalendarFeeds({ board }: { board: Board }) {
     <div className="feeds">
       {feeds.map((f) => (
         <div key={f.id} className="feed-row">
-          <Popover trigger={(_, t) => <button className="swatch" style={{ background: f.color }} title="Color" aria-label="Color" onClick={t} />}>
+          <Popover trigger={(_, t) => <button className="swatch" style={{ background: f.color }} title={tr("Color")} aria-label={tr("Color")} onClick={t} />}>
             {(close) => (
               <div className="menu">
                 <ColorPicker
@@ -557,11 +554,11 @@ function CalendarFeeds({ board }: { board: Board }) {
             defaultValue={f.name}
             onBlur={(e) => e.target.value.trim() && save(feeds.map((x) => (x.id === f.id ? { ...x, name: e.target.value.trim() } : x)))}
           />
-          <label className="check-row small" title="Show this calendar's events">
+          <label className="check-row small" title={tr("Show this calendar's events")}>
             <input type="checkbox" checked={f.show !== false} onChange={(e) => save(feeds.map((x) => (x.id === f.id ? { ...x, show: e.target.checked } : x)))} />
-            Show
+            {tr("Show")}
           </label>
-          <button className="icon-btn tiny" title="Remove this calendar" aria-label="Remove this calendar" onClick={() => save(feeds.filter((x) => x.id !== f.id))}>
+          <button className="icon-btn tiny" title={tr("Remove this calendar")} aria-label={tr("Remove this calendar")} onClick={() => save(feeds.filter((x) => x.id !== f.id))}>
             <X size={13} />
           </button>
         </div>
@@ -573,10 +570,10 @@ function CalendarFeeds({ board }: { board: Board }) {
           void add();
         }}
       >
-        <input placeholder="Name, e.g. Family" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="grow" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} />
+        <input placeholder={tr("Name, e.g. Family")} value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="grow" placeholder={"https://calendar.google.com/calendar/ical/…/basic.ics"} value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} />
         <button className="btn sm" type="submit" disabled={!url.trim()}>
-          <Plus size={14} /> Add calendar
+          <Plus size={14} />{" "}{tr("Add calendar")}
         </button>
       </form>
       {status && <p className={`small ${status.error ? "danger-text" : "muted"}`}>{status.text}</p>}

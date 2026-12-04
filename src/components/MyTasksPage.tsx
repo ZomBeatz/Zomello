@@ -10,6 +10,7 @@ import { Empty, PriorityBadge, ProgressIcon, useIntro } from "./ui";
 import { openCardMenu } from "./ContextMenu";
 import { useWhen, withWhen } from "./WhenChip";
 import { toggleDone } from "../blocked";
+import { tr, trx } from "../i18n";
 
 type GroupMode = "due" | "board" | "progress" | "priority";
 
@@ -69,13 +70,13 @@ export function MyTasksPage() {
     const week = toISO(addDays(new Date(), 7));
     const open = mine.filter((c) => c.progress !== "completed");
     return [
-      { key: "late", title: "Late", color: "#ef4444", cards: open.filter(isLate) },
-      { key: "today", title: "Today", color: "#f97316", cards: open.filter((c) => c.dueDate === t) },
-      { key: "tomorrow", title: "Tomorrow", color: "#eab308", cards: open.filter((c) => c.dueDate === tomorrow) },
-      { key: "week", title: "Next 7 days", color: "#3b82f6", cards: open.filter((c) => !!c.dueDate && c.dueDate > tomorrow && c.dueDate <= week) },
-      { key: "later", title: "Later", cards: open.filter((c) => !!c.dueDate && c.dueDate > week) },
-      { key: "none", title: "No date", cards: open.filter((c) => !c.dueDate) },
-      { key: "done", title: "Completed", color: "#22c55e", cards: mine.filter((c) => c.progress === "completed") },
+      { key: "late", title: tr("Late"), color: "#ef4444", cards: open.filter(isLate) },
+      { key: "today", title: tr("Today"), color: "#f97316", cards: open.filter((c) => c.dueDate === t) },
+      { key: "tomorrow", title: tr("Tomorrow"), color: "#eab308", cards: open.filter((c) => c.dueDate === tomorrow) },
+      { key: "week", title: tr("Next 7 days"), color: "#3b82f6", cards: open.filter((c) => !!c.dueDate && c.dueDate > tomorrow && c.dueDate <= week) },
+      { key: "later", title: tr("Later"), cards: open.filter((c) => !!c.dueDate && c.dueDate > week) },
+      { key: "none", title: tr("No date"), cards: open.filter((c) => !c.dueDate) },
+      { key: "done", title: tr("Completed"), color: "#22c55e", cards: mine.filter((c) => c.progress === "completed") },
     ].map((g) => ({ ...g, cards: g.cards.sort(byDue) }));
   }, [group, mine, liveBoards]);
 
@@ -94,18 +95,17 @@ export function MyTasksPage() {
   return (
     <div className="page my-tasks">
       <h1>
-        <UserCheck size={24} /> My Tasks
+        <UserCheck size={24} />{" "}{tr("My Tasks")}
       </h1>
       <p className="muted">
         {me ? (
           intro.shown && (
             <>
-              <b>Everything assigned to {me}</b> across all boards, whatever the date. For just what to do today, see My Day.
-              {intro.dismiss}
+              <b>{trx("Everything assigned to {me}", { me })}</b>{" "}{trx("across all boards, whatever the date. For just what to do today, see My Day.{dismiss}", { dismiss: intro.dismiss })}
             </>
           )
         ) : (
-          "Set who you are in Settings → People."
+          tr("Set who you are in Settings → People.")
         )}
       </p>
 
@@ -113,10 +113,10 @@ export function MyTasksPage() {
         <div className="seg">
           {(
             [
-              ["due", "Due date"],
-              ["board", "Board"],
-              ["progress", "Progress"],
-              ["priority", "Priority"],
+              ["due", tr("Due date")],
+              ["board", tr("Board")],
+              ["progress", tr("Progress")],
+              ["priority", tr("Priority")],
             ] as [GroupMode, string][]
           ).map(([id, name]) => (
             <button key={id} className={group === id ? "active" : ""} onClick={() => setGroup(id)}>
@@ -126,11 +126,11 @@ export function MyTasksPage() {
         </div>
         <label className="check-row">
           <input type="checkbox" checked={includeUnassigned} onChange={(e) => setIncludeUnassigned(e.target.checked)} />
-          Include unassigned
+          {tr("Include unassigned")}
         </label>
         <label className="check-row">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-          Show completed
+          {tr("Show completed")}
         </label>
       </div>
 
@@ -138,7 +138,7 @@ export function MyTasksPage() {
         <div className="list-add">
           <Plus size={16} />
           <input
-            placeholder={`Add a task for ${me || "me"}${group === "due" ? ", due today" : ""}… (Enter)`}
+            placeholder={tr("Add a task for {n}{n2}… (Enter)", { n: me || "me", n2: group === "due" ? tr(", due today") : "" })}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
@@ -171,8 +171,8 @@ export function MyTasksPage() {
           </section>
         ))}
       {mine.length === 0 && (
-        <Empty icon={<UserCheck size={32} />} title="Nothing assigned to you">
-          Assign tasks to {me || "yourself"} from a card, or tick “Include unassigned”.
+        <Empty icon={<UserCheck size={32} />} title={tr("Nothing assigned to you")}>
+          {trx("Assign tasks to {n} from a card, or tick “Include unassigned”.", { n: me || "yourself" })}
         </Empty>
       )}
     </div>
@@ -190,7 +190,7 @@ export function TaskRow({ card: c, time, extra }: { card: Card; time?: string; e
     <li onClick={() => openCard(c.id)} onContextMenu={(e) => openCardMenu(e, c.id)}>
       <button
         className="progress-toggle"
-        aria-label={c.progress === "completed" ? "Mark incomplete" : "Mark complete"}
+        aria-label={c.progress === "completed" ? tr("Mark incomplete") : tr("Mark complete")}
         onClick={(e) => {
           e.stopPropagation();
           toggleDone(c);

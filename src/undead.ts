@@ -1,5 +1,6 @@
 import type { Card, ID } from "./types";
 import { useStore } from "./store";
+import { tr } from "./i18n";
 
 /**
  * Easter egg #3: make (or rename) a card "Braaains", with as many a's as you like, and the Undead style
@@ -32,7 +33,7 @@ function rise(cardId: ID) {
   const first = !s.unlockedStyles.includes("undead");
   if (!first && s.style === "undead") return;
   st.updateSettings({ style: "undead", unlockedStyles: first ? [...s.unlockedStyles, "undead"] : s.unlockedStyles });
-  st.toast(first ? "🧟 You found Undead! Switch styles any time in Settings → Appearance." : "🧟 Undead on", { key: "style" });
+  st.toast(first ? tr("🧟 You found Undead! Switch styles any time in Settings → Appearance.") : tr("🧟 Undead on"), { key: "style" });
   if (reduceMotion()) return;
   // A bat flies past the moon...
   requestAnimationFrame(() =>

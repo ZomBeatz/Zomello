@@ -4,6 +4,7 @@ import type { Board, ID } from "../types";
 import { useStore } from "../store";
 import { byOrder, cardText, PALETTE, uid } from "../utils";
 import { ColorPicker, ProgressIcon } from "./ui";
+import { tr, trx } from "../i18n";
 
 /** Search any (non-archived) card across all boards. */
 export function CardPicker({
@@ -40,7 +41,7 @@ export function CardPicker({
         <Search size={14} />
         <input
           autoFocus
-          placeholder="Search tasks on any board…" spellCheck={false}
+          placeholder={tr("Search tasks on any board…")} spellCheck={false}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -82,7 +83,7 @@ export function CardPicker({
             </li>
           );
         })}
-        {results.length === 0 && <li className="muted small">No tasks found.</li>}
+        {results.length === 0 && <li className="muted small">{tr("No tasks found.")}</li>}
       </ul>
     </div>
   );
@@ -123,7 +124,7 @@ export function LabelPicker({
         <Search size={14} />
         <input
           autoFocus
-          placeholder="Search or create a label…"
+          placeholder={tr("Search or create a label…")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -148,25 +149,25 @@ export function LabelPicker({
               <input
                 autoFocus
                 value={l.name}
-                placeholder="Label name"
+                placeholder={tr("Label name")}
                 onChange={(e) => setLabel(l.id, { name: e.target.value })}
                 onKeyDown={(e) => e.key === "Enter" && setEditing(null)}
               />
               <ColorPicker value={l.color} onChange={(c) => c && setLabel(l.id, { color: c })} />
               <button className="btn sm" onClick={() => setEditing(null)}>
-                Done
+                {tr("Done")}
               </button>
             </li>
           ) : (
             <li key={l.id} onClick={() => onToggle(l.id, !on)}>
               <span className={`check ${on ? "on" : ""}`}>{on && <Check size={12} />}</span>
               <span className="label-pill" style={{ background: l.color }}>
-                {l.name || "Unnamed"}
+                {l.name || tr("Unnamed")}
               </span>
               <span className="grow" />
               <button
                 className="icon-btn tiny"
-                title="Edit label"
+                title={tr("Edit label")}
                 onClick={(e) => {
                   e.stopPropagation();
                   setEditing(l.id);
@@ -182,11 +183,11 @@ export function LabelPicker({
         <div className="label-create">
           <ColorPicker value={newColor} onChange={(c) => c && setNewColor(c)} />
           <button className="btn primary sm" onClick={create}>
-            <Plus size={13} /> Create “{q.trim()}”
+            <Plus size={13} />{" "}{trx("Create “{q}”", { q: q.trim() })}
           </button>
         </div>
       )}
-      {!t && <p className="muted small picker-hint">Type to find or create a label.</p>}
+      {!t && <p className="muted small picker-hint">{tr("Type to find or create a label.")}</p>}
     </div>
   );
 }
@@ -214,7 +215,7 @@ export function BucketPicker({
   const effectiveList = boardLists.some((l) => l.id === listId) ? listId : boardLists[0]?.id;
   return (
     <div className="bucket-picker">
-      <label>Board</label>
+      <label>{tr("Board")}</label>
       <select value={boardId} onChange={(e) => setBoardId(e.target.value)}>
         {Object.values(boards)
           .filter((b) => !b.archived)
@@ -225,7 +226,7 @@ export function BucketPicker({
             </option>
           ))}
       </select>
-      <label>Bucket</label>
+      <label>{tr("Bucket")}</label>
       <select value={effectiveList} onChange={(e) => setListId(e.target.value)}>
         {boardLists.map((l) => (
           <option key={l.id} value={l.id}>

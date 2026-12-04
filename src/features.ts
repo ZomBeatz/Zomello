@@ -1,5 +1,6 @@
 import { useStore } from "./store";
 import type { Card, CardSection, Settings, ViewMode } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Feature groups people can turn off in Settings > Features, so Zomello can start simple and grow.
@@ -10,23 +11,23 @@ import type { Card, CardSection, Settings, ViewMode } from "./types";
 export type Feature = "planning" | "linking" | "time" | "fields" | "views" | "automation" | "looks" | "ai";
 
 export const FEATURES: { id: Feature; name: string; what: string }[] = [
-  { id: "planning", name: "Planning extras", what: "Start dates and repeating tasks" },
-  { id: "linking", name: "Linking tasks", what: "Sub-tasks, tasks that block each other, related tasks" },
-  { id: "views", name: "More views", what: "List, Timeline and Charts, next to Board and Calendar" },
-  { id: "looks", name: "Board looks", what: "Backgrounds, card covers and what cards show" },
-  { id: "time", name: "Time tracking", what: "Timers, focus countdowns, estimates and tracked time" },
-  { id: "fields", name: "Custom fields", what: "Your own fields on cards: numbers, choices, links and more" },
-  { id: "automation", name: "Bucket automation", what: "Bucket rules and work-in-progress limits" },
-  { id: "ai", name: "AI tools", what: "Work orders and handing cards to an AI chat of your choice" },
+  { id: "planning", name: tr("Planning extras"), what: tr("Start dates and repeating tasks") },
+  { id: "linking", name: tr("Linking tasks"), what: tr("Sub-tasks, tasks that block each other, related tasks") },
+  { id: "views", name: tr("More views"), what: tr("List, Timeline and Charts, next to Board and Calendar") },
+  { id: "looks", name: tr("Board looks"), what: tr("Backgrounds, card covers and what cards show") },
+  { id: "time", name: tr("Time tracking"), what: tr("Timers, focus countdowns, estimates and tracked time") },
+  { id: "fields", name: tr("Custom fields"), what: tr("Your own fields on cards: numbers, choices, links and more") },
+  { id: "automation", name: tr("Bucket automation"), what: tr("Bucket rules and work-in-progress limits") },
+  { id: "ai", name: tr("AI tools"), what: tr("Work orders and handing cards to an AI chat of your choice") },
 ];
 
 export type Preset = "simple" | "standard" | "everything";
 
 /** Which groups each preset turns on. Everything not listed is off. */
 export const PRESETS: Record<Preset, { name: string; what: string; on: Feature[] }> = {
-  simple: { name: "Simple", what: "Boards, cards, checklists, labels, due dates, reminders and the calendar", on: [] },
-  standard: { name: "Standard", what: "Simple, plus planning extras, linked tasks, more views and board looks", on: ["planning", "linking", "views", "looks"] },
-  everything: { name: "Everything", what: "Every feature Zomello has", on: FEATURES.map((f) => f.id) },
+  simple: { name: tr("Simple"), what: tr("Boards, cards, checklists, labels, due dates, reminders and the calendar"), on: [] },
+  standard: { name: tr("Standard"), what: tr("Simple, plus planning extras, linked tasks, more views and board looks"), on: ["planning", "linking", "views", "looks"] },
+  everything: { name: tr("Everything"), what: tr("Every feature Zomello has"), on: FEATURES.map((f) => f.id) },
 };
 
 /** A group is on unless it was turned off, so people who never chose keep every feature they had. */

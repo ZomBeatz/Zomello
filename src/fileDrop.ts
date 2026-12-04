@@ -4,6 +4,7 @@ import { attachToCard, dropIsEmpty, readDrop } from "./attachments";
 import type { ID } from "./types";
 import { inTauri, isWindows } from "./storage";
 import { isBoardFile, openBoardFile, openBoardFilePath } from "./boardFile";
+import { tr } from "./i18n";
 
 /**
  * Things dragged in from outside the app (files, web links):
@@ -96,7 +97,7 @@ function deliver(state: DropState, files: File[], paths: string[], links: string
     const payload = { files, paths, links };
     if (!dropIsEmpty(payload)) void attachToCard(state.cardId, payload);
   } else if (state.mode === "none" && (files.length || paths.length)) {
-    useStore.getState().toast("Drop files onto a card (or open a card first).", { key: "drop-hint" });
+    useStore.getState().toast(tr("Drop files onto a card (or open a card first)."), { key: "drop-hint" });
   }
 }
 

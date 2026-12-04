@@ -61,6 +61,7 @@ import { LabelPicker } from "../pickers";
 import { useFeature } from "../../features";
 import { copyText } from "../Markdown";
 import { workOrder } from "../../ai";
+import { tr, trx } from "../../i18n";
 
 const COL_PREFIX = "col:";
 /** The bucket names shown at the top of a phone while dragging a card: drop on one to move it there. */
@@ -273,7 +274,7 @@ export function KanbanView({
     const list = group.list!;
     if (list.sort !== "custom") {
       // A sorted bucket decides positions itself, so a drop never rewrites anyone's custom order.
-      if (sameGroup) st.toast(`“${list.title}” is sorted by ${SORT_MODES.find((m) => m.id === list.sort)!.name}. Switch it to Custom order to arrange cards by hand.`, { key: "sort-hint" });
+      if (sameGroup) st.toast(tr("“{title}” is sorted by {name}. Switch it to Custom order to arrange cards by hand.", { title: list.title, name: SORT_MODES.find((m) => m.id === list.sort)!.name }), { key: "sort-hint" });
       else st.moveCardToList(id, list.id);
       return;
     }
@@ -347,7 +348,7 @@ export function KanbanView({
 function BucketChips({ groups }: { groups: Group[] }) {
   return (
     <div className="bucket-chips" aria-hidden>
-      <span className="muted">Move to</span>
+      <span className="muted">{tr("Move to")}</span>
       {groups.map((g) => (
         <BucketChip key={g.id} group={g} />
       ))}
@@ -412,7 +413,7 @@ function Column({
   if (list?.collapsed)
     return (
       <div ref={sortable.setNodeRef} style={style} className="column collapsed" {...sortable.attributes}>
-        <button className="collapsed-inner" onClick={() => updateList(list.id, { collapsed: false })} title="Expand">
+        <button className="collapsed-inner" onClick={() => updateList(list.id, { collapsed: false })} title={tr("Expand")}>
           <span className="count">{ids.length}</span>
           <span className="vertical">{list.title}</span>
         </button>
@@ -435,7 +436,7 @@ function Column({
                 className="sort-chip"
                 onClick={t}
                 onPointerDown={(e) => e.stopPropagation()}
-                title={`Sorted by ${SORT_MODES.find((m) => m.id === list.sort)!.name}${list.sortDesc ? " (reversed)" : ""}`}
+                title={tr("Sorted by {name}{n}", { name: SORT_MODES.find((m) => m.id === list.sort)!.name, n: list.sortDesc ? tr(" (reversed)") : "" })}
               >
                 <ArrowDownUp size={12} />
                 {SORT_MODES.find((m) => m.id === list.sort)!.name.split(" ")[0]}
@@ -446,7 +447,7 @@ function Column({
         {list && hasRules(list) && (
           <button
             className="rules-chip"
-            aria-label="Bucket rules"
+            aria-label={tr("Bucket rules")}
             title={rulesSummary(list, allLists, templates, board)}
             onClick={() => setRulesOpen(true)}
             onPointerDown={(e) => e.stopPropagation()}
@@ -461,7 +462,7 @@ function Column({
         {list && list.sort === "custom" && (
           <SortMenu list={list} lists={lists}>
             {(t) => (
-              <button className="icon-btn tiny sort-btn" title="Sort cards" onClick={t} onPointerDown={(e) => e.stopPropagation()}>
+              <button className="icon-btn tiny sort-btn" title={tr("Sort cards")} onClick={t} onPointerDown={(e) => e.stopPropagation()}>
                 <ArrowDownUp size={14} />
               </button>
             )}
@@ -471,7 +472,7 @@ function Column({
           <Popover
             align="right"
             trigger={(_, toggle) => (
-              <button className="icon-btn" title="Bucket menu" aria-label="Bucket menu" onClick={toggle} onPointerDown={(e) => e.stopPropagation()}>
+              <button className="icon-btn" title={tr("Bucket menu")} aria-label={tr("Bucket menu")} onClick={toggle} onPointerDown={(e) => e.stopPropagation()}>
                 <MoreHorizontal size={16} />
               </button>
             )}
@@ -479,7 +480,7 @@ function Column({
             {(close) => (
               <div className="menu">
                 <MenuItem icon={<ChevronsLeftRight size={14} />} onClick={() => (updateList(list.id, { collapsed: true }), close())}>
-                  Collapse
+                  {tr("Collapse")}
                 </MenuItem>
                 {ai && (
                   <>
@@ -490,7 +491,7 @@ function Column({
                         useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id, listId: list.id } });
                       }}
                     >
-                      Ask AI for cards here…
+                      {tr("Ask AI for cards here…")}
                     </MenuItem>
                     <MenuItem
                       icon={<Bot size={14} />}
@@ -499,17 +500,17 @@ function Column({
                         useStore.getState().setOverlay({ aiDialog: { tab: "export", boardId: board.id, listId: list.id } });
                       }}
                     >
-                      Export bucket for AI…
+                      {tr("Export bucket for AI…")}
                     </MenuItem>
                     <MenuItem
                       icon={<ClipboardCopy size={14} />}
                       onClick={() => {
                         close();
                         const cs = Object.values(useStore.getState().data.cards).filter((c) => c.listId === list.id);
-                        copyText(workOrder(board.id, cs, `Bucket: ${list.title}`));
+                        copyText(workOrder(board.id, cs, tr("Bucket: {title}", { title: list.title })));
                       }}
                     >
-                      Copy work order
+                      {tr("Copy work order")}
                     </MenuItem>
                   </>
                 )}
@@ -520,7 +521,7 @@ function Column({
                     useStore.getState().selectCards(ids);
                   }}
                 >
-                  Select all cards
+                  {tr("Select all cards")}
                 </MenuItem>
                 <MenuItem
                   icon={<ClipboardPaste size={14} />}
@@ -529,7 +530,7 @@ function Column({
                     useStore.getState().setOverlay({ pasteCards: { boardId: board.id, listId: list.id } });
                   }}
                 >
-                  Paste cards here…
+                  {tr("Paste cards here…")}
                 </MenuItem>
                 {list.autoAssign && (
                   <MenuItem
@@ -537,31 +538,31 @@ function Column({
                     onClick={() => {
                       close();
                       const n = rebalance(list.id);
-                      useStore.getState().toast(n ? `Handing out ${n} card${n === 1 ? "" : "s"} again` : "Nothing to rebalance: Auto-assign's cards here have all been started.", { key: "auto-assign" });
+                      useStore.getState().toast(n ? (n === 1 ? tr("Handing out 1 card again") : tr("Handing out {n} cards again", { n })) : tr("Nothing to rebalance: Auto-assign's cards here have all been started."), { key: "auto-assign" });
                     }}
                   >
-                    Rebalance (hand out unstarted cards again)
+                    {tr("Rebalance (hand out unstarted cards again)")}
                   </MenuItem>
                 )}
                 {(automation || hasRules(list)) && (
                   <MenuItem icon={<Wand2 size={14} />} onClick={() => (setRulesOpen(true), close())}>
-                    Bucket rules{hasRules(list) ? " (on)" : ""}…
+                    {tr("Bucket rules")}{hasRules(list) ? tr(" (on)") : ""}…
                   </MenuItem>
                 )}
                 {(looks || !!list.badges) && (
                   <MenuItem icon={<SlidersHorizontal size={14} />} onClick={() => (setDisplayOpen(true), close())}>
-                    Card display{list.badges && Object.keys(list.badges).length ? " (custom)" : ""}…
+                    {tr("Card display")}{list.badges && Object.keys(list.badges).length ? tr(" (custom)") : ""}…
                   </MenuItem>
                 )}
                 {(automation || list.wipLimit != null) && (
                 <label className="menu-item">
                   <Gauge size={14} />
-                  <span>WIP limit</span>
+                  <span>{tr("WIP limit")}</span>
                   <input
                     type="number"
                     min={0}
                     className="wip-input"
-                    placeholder="none"
+                    placeholder={tr("none")}
                     defaultValue={list.wipLimit ?? ""}
                     onChange={(e) => {
                       const n = parseInt(e.target.value, 10);
@@ -571,7 +572,7 @@ function Column({
                 </label>
                 )}
                 <MenuItem icon={<Archive size={14} />} onClick={() => (archiveList(list), close())}>
-                  Archive bucket
+                  {tr("Archive bucket")}
                 </MenuItem>
                 <MenuItem
                   danger
@@ -581,7 +582,7 @@ function Column({
                     void deleteListAction(list);
                   }}
                 >
-                  Delete bucket
+                  {tr("Delete bucket")}
                 </MenuItem>
               </div>
             )}
@@ -628,7 +629,7 @@ function SortMenu({ list, lists, children }: { list: List; lists: List[]; childr
     <Popover align="right" trigger={(_, t) => children(t)}>
       {(close) => (
         <div className="menu sort-menu">
-          <span className="menu-heading">Sort cards in “{list.title}”</span>
+          <span className="menu-heading">{trx("Sort cards in “{title}”", { title: list.title })}</span>
           {SORT_MODES.map((m) => (
             <button
               key={m.id}
@@ -648,7 +649,7 @@ function SortMenu({ list, lists, children }: { list: List; lists: List[]; childr
           {list.sort !== "custom" && (
             <label className="menu-item">
               <input type="checkbox" checked={list.sortDesc} onChange={(e) => updateList(list.id, { sortDesc: e.target.checked })} />
-              <span>Reverse order</span>
+              <span>{tr("Reverse order")}</span>
             </label>
           )}
           <div className="ctx-sep" />
@@ -660,10 +661,10 @@ function SortMenu({ list, lists, children }: { list: List; lists: List[]; childr
             }}
           >
             <span className="ctx-icon" />
-            <span>Use this sort for every bucket on the board</span>
+            <span>{tr("Use this sort for every bucket on the board")}</span>
           </button>
           <p className="muted small sort-note">
-            Sorting only changes how cards are shown. Your custom order is kept and comes back when you pick Custom order.
+            {tr("Sorting only changes how cards are shown. Your custom order is kept and comes back when you pick Custom order.")}
           </p>
         </div>
       )}
@@ -694,7 +695,7 @@ function CompletedSection({
         onClick={() => setBoardUi(boardId, { showCompleted: open ? expanded.filter((x) => x !== groupId) : [...expanded, groupId] })}
       >
         {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-        {open ? "Hide completed" : "Show completed"}
+        {open ? tr("Hide completed") : tr("Show completed")}
         <span className="count">{cards.length}</span>
       </button>
       {open && (
@@ -743,20 +744,20 @@ function AddCard({ group, lists }: { group: Group; lists: List[] }) {
     return (
       <div className="add-card-row">
         <button className="add-card-btn" onClick={() => setOpen(true)}>
-          <Plus size={15} /> Add card
+          <Plus size={15} />{" "}{tr("Add card")}
         </button>
         {templates.length > 0 && (
           <Popover
             align="right"
             trigger={(_, t) => (
-              <button className="icon-btn" title="New card from template" onClick={t}>
+              <button className="icon-btn" title={tr("New card from template")} onClick={t}>
                 <LayoutTemplate size={15} />
               </button>
             )}
           >
             {(close) => (
               <div className="menu">
-                <span className="menu-heading">New from template</span>
+                <span className="menu-heading">{tr("New from template")}</span>
                 {templates.map((t) => (
                   <MenuItem
                     key={t.id}
@@ -781,7 +782,7 @@ function AddCard({ group, lists }: { group: Group; lists: List[] }) {
       <textarea
         autoFocus
         rows={2}
-        placeholder="Card title… (Enter to add, Esc to close)"
+        placeholder={tr("Card title… (Enter to add, Esc to close)")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
@@ -804,11 +805,11 @@ function AddCard({ group, lists }: { group: Group; lists: List[] }) {
       {chip}
       <div className="row gap">
         <button className="btn primary sm" onMouseDown={(e) => e.preventDefault()} onClick={submit}>
-          Add card
+          {tr("Add card")}
         </button>
         <button
           className="icon-btn"
-          title="Cancel"
+          title={tr("Cancel")}
           onMouseDown={(e) => {
             e.preventDefault();
             setTitle("");
@@ -831,7 +832,7 @@ function AddList({ boardId }: { boardId: ID }) {
   if (!open)
     return (
       <button className="add-list-btn" onClick={() => setOpen(true)}>
-        <Plus size={16} /> Add bucket
+        <Plus size={16} />{" "}{tr("Add bucket")}
       </button>
     );
   const submit = () => {
@@ -853,7 +854,7 @@ function AddList({ boardId }: { boardId: ID }) {
     <div className="column add-list-form">
       <input
         autoFocus
-        placeholder="Bucket name"
+        placeholder={tr("Bucket name")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
@@ -873,11 +874,11 @@ function AddList({ boardId }: { boardId: ID }) {
       />
       <div className="row gap">
         <button className="btn primary sm" onMouseDown={(e) => e.preventDefault()} onClick={submit}>
-          Add
+          {tr("Add")}
         </button>
         <button
           className="icon-btn"
-          title="Cancel"
+          title={tr("Cancel")}
           onMouseDown={(e) => {
             e.preventDefault();
             setTitle("");
@@ -905,25 +906,25 @@ const appliesToCardsHere = (l: List) =>
 
 /** What a bucket's rules do, one line each, for the tooltip on its header. */
 function rulesSummary(l: List, lists: Record<ID, List>, templates: { id: ID; name: string }[], board?: Board): string {
-  const to = (id?: ID | null) => (id && lists[id]?.title) || "another bucket";
+  const to = (id?: ID | null) => (id && lists[id]?.title) || tr("another bucket");
   const n = (x?: unknown[]) => x?.length ?? 0;
   const lines = [
-    l.newTemplateId && `New cards start from "${templates.find((t) => t.id === l.newTemplateId)?.name ?? "a template"}"`,
-    n(l.newLabelIds) && "New cards get labels",
-    l.newPriority && `New cards get ${priorityMeta(l.newPriority, board).name} priority`,
-    l.autoAssign && "Cards with no one go to whoever has the most room (Auto-assign)",
-    l.autoProgress && `Cards here are set to ${PROGRESS.find((p) => p.id === l.autoProgress)?.name ?? ""}`,
-    n(l.arriveLabelIds) && "Cards here get labels",
-    l.arriveDueDays != null && "Cards here get a due date",
-    n(l.arriveAssignees) && `Cards here are assigned to ${l.arriveAssignees!.join(", ")}`,
-    l.arriveMyDay && "Cards here go on My Day",
+    l.newTemplateId && tr("New cards start from \"{n}\"", { n: templates.find((t) => t.id === l.newTemplateId)?.name ?? tr("a template") }),
+    n(l.newLabelIds) && tr("New cards get labels"),
+    l.newPriority && tr("New cards get {name} priority", { name: priorityMeta(l.newPriority, board).name }),
+    l.autoAssign && tr("Cards with no one go to whoever has the most room (Auto-assign)"),
+    l.autoProgress && tr("Cards here are set to {n}", { n: PROGRESS.find((p) => p.id === l.autoProgress)?.name ?? "" }),
+    n(l.arriveLabelIds) && tr("Cards here get labels"),
+    l.arriveDueDays != null && tr("Cards here get a due date"),
+    n(l.arriveAssignees) && tr("Cards here are assigned to {arriveAssignees}", { arriveAssignees: l.arriveAssignees!.join(", ") }),
+    l.arriveMyDay && tr("Cards here go on My Day"),
     (l.checkedComplete || l.checkedMoveTo) &&
-      `A finished checklist ${[l.checkedComplete && "completes the card", l.checkedMoveTo && `moves it to ${to(l.checkedMoveTo)}`].filter(Boolean).join(" and ")}`,
+      tr("A finished checklist {filter}", { filter: [l.checkedComplete && tr("completes the card"), l.checkedMoveTo && tr("moves it to {to}", { to: to(l.checkedMoveTo) })].filter(Boolean).join(tr(" and ")) }),
     (l.lateMoveTo || l.latePriority) &&
-      `Late cards ${[l.lateMoveTo && `move to ${to(l.lateMoveTo)}`, l.latePriority && `get ${priorityMeta(l.latePriority, board).name} priority`].filter(Boolean).join(" and ")}`,
-    l.archiveAfterDays != null && `Completed cards are archived after ${l.archiveAfterDays === 1 ? "a day" : `${l.archiveAfterDays} days`}`,
+      tr("Late cards {filter}", { filter: [l.lateMoveTo && tr("move to {to}", { to: to(l.lateMoveTo) }), l.latePriority && tr("get {name} priority", { name: priorityMeta(l.latePriority, board).name })].filter(Boolean).join(tr(" and ")) }),
+    l.archiveAfterDays != null && tr("Completed cards are archived after {n}", { n: l.archiveAfterDays === 1 ? tr("a day") : `${l.archiveAfterDays} days` }),
   ].filter(Boolean);
-  return `Bucket rules (click to change):\n${lines.map((x) => `• ${x}`).join("\n")}`;
+  return tr("Bucket rules (click to change):\n{map}", { map: lines.map((x) => `• ${x}`).join("\n") });
 }
 
 /** Every rule switched off (for "Turn off all rules"). */
@@ -935,7 +936,7 @@ const NO_RULES: Partial<List> = {
 
 const DUE_CHOICES = [0, 1, 2, 3, 7, 14];
 const ARCHIVE_CHOICES = [1, 3, 7, 14, 30];
-const inDays = (n: number) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === 7 ? "In a week" : n === 14 ? "In 2 weeks" : `In ${n} days`);
+const inDays = (n: number) => (n === 0 ? tr("Today") : n === 1 ? tr("Tomorrow") : n === 7 ? tr("In a week") : n === 14 ? tr("In 2 weeks") : tr("In {n} days", { n }));
 
 /** Labels a bucket rule adds, with a picker to change them. */
 function RuleLabels({ board, ids, onChange }: { board: Board; ids: ID[]; onChange: (ids: ID[]) => void }) {
@@ -944,8 +945,8 @@ function RuleLabels({ board, ids, onChange }: { board: Board; ids: ID[]; onChang
     <div className="row wrap gap-sm">
       {shown.map((l) => (
         <span key={l.id} className="label-pill lg" style={{ background: l.color }}>
-          {l.name || "Unnamed"}
-          <button title="Remove label" onClick={() => onChange(ids.filter((x) => x !== l.id))}>
+          {l.name || tr("Unnamed")}
+          <button title={tr("Remove label")} onClick={() => onChange(ids.filter((x) => x !== l.id))}>
             <X size={11} />
           </button>
         </span>
@@ -953,7 +954,7 @@ function RuleLabels({ board, ids, onChange }: { board: Board; ids: ID[]; onChang
       <Popover
         trigger={(_, toggle) => (
           <button className="label-toggle add" onClick={toggle}>
-            <Plus size={13} /> {shown.length ? "" : "Add label"}
+            <Plus size={13} /> {shown.length ? "" : tr("Add label")}
           </button>
         )}
       >
@@ -981,28 +982,28 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
   const applyHere = () => {
     const { applyBucketRules, toast } = useStore.getState();
     const n = applyBucketRules(list.id);
-    toast(n ? `Bucket rules changed ${n} card${n === 1 ? "" : "s"}` : "Those cards already follow these rules", { undo: n > 0 });
+    toast(n ? (n === 1 ? tr("Bucket rules changed 1 card") : tr("Bucket rules changed {n} cards", { n })) : tr("Those cards already follow these rules"), { undo: n > 0 });
   };
   return (
     <Modal onClose={onClose} width={520} className="customize">
       <header className="customize-head">
-        <h2>Rules for “{list.title}”</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
+        <h2>{trx("Rules for “{title}”", { title: list.title })}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={onClose}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body bucket-rules">
         <section>
-          <h4>When a card is made here</h4>
-          <p className="muted small">Useful for marking where a card started, even after it moves on.</p>
+          <h4>{tr("When a card is made here")}</h4>
+          <p className="muted small">{tr("Useful for marking where a card started, even after it moves on.")}</p>
           <div className="rule-row">
-            <span>Add labels</span>
+            <span>{tr("Add labels")}</span>
             <RuleLabels board={liveBoard} ids={ids(list.newLabelIds)} onChange={setIds("newLabelIds")} />
           </div>
           <label className="rule-row">
-            <span>Set priority</span>
+            <span>{tr("Set priority")}</span>
             <select value={list.newPriority ?? ""} onChange={(e) => updateList(list.id, { newPriority: (e.target.value || null) as Priority | null })}>
-              <option value="">(unchanged)</option>
+              <option value="">{tr("(unchanged)")}</option>
               {priorityList(board).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -1011,27 +1012,27 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
             </select>
           </label>
           <label className="rule-row">
-            <span>Start from</span>
+            <span>{tr("Start from")}</span>
             {templates.length ? (
               <select value={list.newTemplateId ?? ""} onChange={(e) => updateList(list.id, { newTemplateId: e.target.value || null })}>
-                <option value="">(a blank card)</option>
+                <option value="">{tr("(a blank card)")}</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
-                    Template: {t.name}
+                    {trx("Template: {name}", { name: t.name })}
                   </option>
                 ))}
               </select>
             ) : (
-              <span className="muted small">a template, once you have one (a card's menu → Save as template)</span>
+              <span className="muted small">{tr("a template, once you have one (a card's menu → Save as template)")}</span>
             )}
           </label>
         </section>
         <section>
-          <h4>When a card is moved or made here</h4>
+          <h4>{tr("When a card is moved or made here")}</h4>
           <label className="rule-row">
-            <span>Set progress</span>
+            <span>{tr("Set progress")}</span>
             <select value={list.autoProgress ?? ""} onChange={(e) => updateList(list.id, { autoProgress: (e.target.value || null) as Progress | null })}>
-              <option value="">(unchanged)</option>
+              <option value="">{tr("(unchanged)")}</option>
               {PROGRESS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -1040,23 +1041,23 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
             </select>
           </label>
           <div className="rule-row">
-            <span>Add labels</span>
+            <span>{tr("Add labels")}</span>
             <RuleLabels board={liveBoard} ids={ids(list.arriveLabelIds)} onChange={setIds("arriveLabelIds")} />
           </div>
           <label className="rule-row">
-            <span>Due date</span>
+            <span>{tr("Due date")}</span>
             <select value={list.arriveDueDays ?? ""} onChange={(e) => updateList(list.id, { arriveDueDays: num(e.target.value) })}>
-              <option value="">(unchanged)</option>
+              <option value="">{tr("(unchanged)")}</option>
               {DUE_CHOICES.map((n) => (
                 <option key={n} value={n}>
-                  {inDays(n)}, if it has none
+                  {trx("{inDays}, if it has none", { inDays: inDays(n) })}
                 </option>
               ))}
             </select>
           </label>
           {people.length > 0 && (
             <div className="rule-row">
-              <span>Assign</span>
+              <span>{tr("Assign")}</span>
               <div className="row wrap gap-sm">
                 {people.map((p) => (
                   <button
@@ -1075,21 +1076,21 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
             </div>
           )}
           <label className="rule-row">
-            <span>My Day</span>
+            <span>{tr("My Day")}</span>
             <input type="checkbox" checked={!!list.arriveMyDay} onChange={(e) => updateList(list.id, { arriveMyDay: e.target.checked || undefined })} />
-            <span className="muted small">Add it to today's My Day</span>
+            <span className="muted small">{tr("Add it to today's My Day")}</span>
           </label>
         </section>
         <section>
-          <h4>When every checklist item on a card here is ticked</h4>
+          <h4>{tr("When every checklist item on a card here is ticked")}</h4>
           <label className="rule-row">
-            <span>Complete it</span>
+            <span>{tr("Complete it")}</span>
             <input type="checkbox" checked={!!list.checkedComplete} onChange={(e) => updateList(list.id, { checkedComplete: e.target.checked || undefined })} />
           </label>
           <label className="rule-row">
-            <span>Move it to</span>
+            <span>{tr("Move it to")}</span>
             <select value={list.checkedMoveTo ?? ""} onChange={(e) => updateList(list.id, { checkedMoveTo: e.target.value || null })}>
-              <option value="">(stays here)</option>
+              <option value="">{tr("(stays here)")}</option>
               {otherLists.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.title}
@@ -1099,12 +1100,12 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
           </label>
         </section>
         <section>
-          <h4>When a card here is past its due date</h4>
-          <p className="muted small">Checked when Zomello opens and then every hour. Completed cards are left alone.</p>
+          <h4>{tr("When a card here is past its due date")}</h4>
+          <p className="muted small">{tr("Checked when Zomello opens and then every hour. Completed cards are left alone.")}</p>
           <label className="rule-row">
-            <span>Move it to</span>
+            <span>{tr("Move it to")}</span>
             <select value={list.lateMoveTo ?? ""} onChange={(e) => updateList(list.id, { lateMoveTo: e.target.value || null })}>
-              <option value="">(stays here)</option>
+              <option value="">{tr("(stays here)")}</option>
               {otherLists.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.title}
@@ -1113,9 +1114,9 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
             </select>
           </label>
           <label className="rule-row">
-            <span>Set priority</span>
+            <span>{tr("Set priority")}</span>
             <select value={list.latePriority ?? ""} onChange={(e) => updateList(list.id, { latePriority: (e.target.value || null) as Priority | null })}>
-              <option value="">(unchanged)</option>
+              <option value="">{tr("(unchanged)")}</option>
               {priorityList(board).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -1126,34 +1127,36 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
         </section>
         <AutoAssignRule list={list} board={liveBoard} />
         <section>
-          <h4>Tidy up</h4>
+          <h4>{tr("Tidy up")}</h4>
           <label className="rule-row">
-            <span>Archive</span>
+            <span>{tr("Archive")}</span>
             <select value={list.archiveAfterDays ?? ""} onChange={(e) => updateList(list.id, { archiveAfterDays: num(e.target.value) })}>
-              <option value="">(never)</option>
+              <option value="">{tr("(never)")}</option>
               {ARCHIVE_CHOICES.map((n) => (
                 <option key={n} value={n}>
-                  Completed cards after {n === 1 ? "a day" : `${n} days`}
+                  {tr("Completed cards after")}{" "}{n === 1 ? tr("a day") : tr("{n} days", { n })}
                 </option>
               ))}
             </select>
           </label>
-          {list.archiveAfterDays != null && <p className="muted small">Archived cards stay in the board's Archive, where you can restore them.</p>}
+          {list.archiveAfterDays != null && <p className="muted small">{tr("Archived cards stay in the board's Archive, where you can restore them.")}</p>}
         </section>
         {appliesToCardsHere(list) && here > 0 && (
           <section>
-            <h4>Cards already here</h4>
+            <h4>{tr("Cards already here")}</h4>
             <p className="muted small">
-              Rules act on cards as they arrive. To give the {here === 1 ? "card" : `${here} cards`} already in “{list.title}” the same treatment, apply them now.
+              
+              {here === 1 ? tr("Rules act on cards as they arrive. To give the card already in “{title}” the same treatment, apply them now.", { title: list.title }) : tr("Rules act on cards as they arrive. To give the {here} cards already in “{title}” the same treatment, apply them now.", { here, title: list.title })}
             </p>
             <button className="btn sm" onClick={applyHere}>
-              Apply to the {here === 1 ? "card" : `${here} cards`} already here
+              
+              {here === 1 ? tr("Apply to the card already here") : tr("Apply to the {here} cards already here", { here })}
             </button>
           </section>
         )}
         {hasRules(list) && (
           <button className="btn sm ghost" onClick={() => updateList(list.id, NO_RULES)}>
-            Turn off all rules
+            {tr("Turn off all rules")}
           </button>
         )}
       </div>
@@ -1177,16 +1180,15 @@ function AutoAssignRule({ list, board }: { list: List; board: Board }) {
   };
   return (
     <section>
-      <h4>Auto-assign</h4>
+      <h4>{tr("Auto-assign")}</h4>
       <label className="check-row">
         <input type="checkbox" checked={!!list.autoAssign} onChange={(e) => updateList(list.id, { autoAssign: e.target.checked || undefined })} />
-        Give cards that arrive here with no one to whoever has the most room
+        {tr("Give cards that arrive here with no one to whoever has the most room")}
       </label>
       <p className="muted small">
-        Most important first. A card's effort (in the card window) is how much room it takes. When nobody has room, it waits its turn
-        and goes out as soon as someone does.
+        {tr("Most important first. A card's effort (in the card window) is how much room it takes. When nobody has room, it waits its turn and goes out as soon as someone does.")}
       </p>
-      <h5>Who it can pick on this board</h5>
+      <h5>{tr("Who it can pick on this board")}</h5>
       <div className="capacity-rows">
         {people.map((p) => {
           const c = cap[p];
@@ -1199,14 +1201,13 @@ function AutoAssignRule({ list, board }: { list: List; board: Board }) {
               {c && (
                 <>
                   <label className="small">
-                    Can carry{" "}
-                    <input type="number" min={1} max={999} value={c.points} onChange={(e) => setCap(p, { ...c, points: Math.max(1, Number(e.target.value) || 1) })} />{" "}
-                    points
+                    {tr("Can carry")}
+                    <input type="number" min={1} max={999} value={c.points} onChange={(e) => setCap(p, { ...c, points: Math.max(1, Number(e.target.value) || 1) })} />{" "}{tr("points")}
                   </label>
                   <label className="small">
-                    Biggest card{" "}
+                    {tr("Biggest card")}
                     <select value={c.maxCard ?? ""} onChange={(e) => setCap(p, { ...c, maxCard: e.target.value ? Number(e.target.value) : undefined })}>
-                      <option value="">any</option>
+                      <option value="">{tr("any")}</option>
                       {EFFORTS.map((n) => (
                         <option key={n} value={n}>
                           {n}
@@ -1233,18 +1234,18 @@ function BucketDisplayDialog({ list, board, onClose }: { list: List; board: Boar
     else next[key] = mode;
     updateList(list.id, { badges: Object.keys(next).length ? next : undefined });
   };
-  const label = (m: BadgeMode) => (m === "off" ? "Hidden" : m === "icon" ? "Icon" : "Details");
+  const label = (m: BadgeMode) => (m === "off" ? tr("Hidden") : m === "icon" ? tr("Icon") : tr("Details"));
   return (
     <Modal onClose={onClose} width={560} className="customize">
       <header className="customize-head">
-        <h2>Card display in “{list.title}”</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
+        <h2>{trx("Card display in “{title}”", { title: list.title })}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={onClose}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         <p className="muted small">
-          Overrides the board's settings for cards in this bucket only. “Board” follows the board (currently shown in brackets).
+          {tr("Overrides the board's settings for cards in this bucket only. “Board” follows the board (currently shown in brackets).")}
         </p>
         <div className="badge-modes">
           {BADGES.map((b) => {
@@ -1254,7 +1255,7 @@ function BucketDisplayDialog({ list, board, onClose }: { list: List; board: Boar
                 <span className="grow">{b.name}</span>
                 <div className="seg">
                   <button className={!own ? "active" : ""} onClick={() => set(b.key, null)}>
-                    Board ({label(board.display.badges[b.key] ?? "off")})
+                    {trx("Board ({label})", { label: label(board.display.badges[b.key] ?? "off") })}
                   </button>
                   {(["off", "icon", "full"] as BadgeMode[]).map((m) => (
                     <button key={m} className={own === m ? "active" : ""} onClick={() => set(b.key, m)}>
@@ -1267,22 +1268,22 @@ function BucketDisplayDialog({ list, board, onClose }: { list: List; board: Boar
           })}
         </div>
         <div className="badge-mode-row">
-          <span className="grow">Ticked checklist items</span>
+          <span className="grow">{tr("Ticked checklist items")}</span>
           <div className="seg">
             <button className={list.hideChecked === undefined ? "active" : ""} onClick={() => updateList(list.id, { hideChecked: undefined })}>
-              Board ({board.display.hideChecked ? "Hidden" : "Shown"})
+              {tr("Board (")}{board.display.hideChecked ? tr("Hidden") : tr("Shown")})
             </button>
             <button className={list.hideChecked === false ? "active" : ""} onClick={() => updateList(list.id, { hideChecked: false })}>
-              Shown
+              {tr("Shown")}
             </button>
             <button className={list.hideChecked === true ? "active" : ""} onClick={() => updateList(list.id, { hideChecked: true })}>
-              Hidden
+              {tr("Hidden")}
             </button>
           </div>
         </div>
         {list.badges && (
           <button className="btn sm ghost" onClick={() => updateList(list.id, { badges: undefined })}>
-            Use the board's settings for everything
+            {tr("Use the board's settings for everything")}
           </button>
         )}
       </div>

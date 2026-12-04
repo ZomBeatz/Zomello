@@ -1,6 +1,7 @@
 import { addDays } from "date-fns";
 import type { AppData, Board, Card, ID, List } from "./types";
 import { toISO, uid } from "./utils";
+import { tr } from "./i18n";
 
 /** The online demo (GitHub Pages): built with VITE_DEMO=1. Everything stays in the visitor's browser. */
 export const isDemo = import.meta.env.VITE_DEMO === "1";
@@ -30,7 +31,7 @@ export function demoData(sample: AppData, make: Make): AppData {
     boards: { ...sample.boards },
     lists: { ...sample.lists },
     cards: { ...sample.cards },
-    settings: { ...sample.settings, me: "Alex", people: ["Alex", "Maya", "Jordan", "Sam"], sections: ["Work", "Home", "School", "Personal"] },
+    settings: { ...sample.settings, me: tr("Alex"), people: [tr("Alex"), tr("Maya"), tr("Jordan"), tr("Sam")], sections: [tr("Work"), "Home", tr("School"), tr("Personal")] },
   };
   const day = (n: number) => toISO(addDays(new Date(), n));
   let order = 0;
@@ -65,71 +66,71 @@ export function demoData(sample: AppData, make: Make): AppData {
     data.cards[c.id] = c;
   }
 
-  const w = board("Website Launch", "🚀", "#2580c3", "Work",
+  const w = board(tr("Website Launch"), "🚀", "#2580c3", tr("Work"),
     { Design: "#a855f7", Content: "#ec6a3f", Dev: "#0ea5e9", Urgent: "#ef4444", Idea: "#eab308" },
     "linear-gradient(160deg, #0b1020 0%, #1e3a8a 60%, #2580c3 100%)");
   w.starred = true;
-  const w1 = list(w, "Ideas"), w2 = list(w, "In progress"), w3 = list(w, "Review"), w4 = list(w, "Launch");
-  card(w, w1, "Customer stories page", { labels: ["Content", "Idea"], who: ["Maya"] });
-  card(w, w1, "Live chat on the pricing page", { labels: ["Dev", "Idea"], priority: "low" });
-  card(w, w1, "New product photos", { labels: ["Design"], who: ["Jordan"], cover: "#0ea5e9" });
-  card(w, w2, "Homepage redesign", { labels: ["Design"], who: ["Alex"], progress: "inProgress", start: -3, due: 2,
-    checklist: [["Wireframes", true], ["Hero section", true], ["Mobile layout", false], ["Final colors", false]] });
-  card(w, w2, "Write the About page", { labels: ["Content"], who: ["Sam"], progress: "inProgress", start: 1, due: 5 });
-  card(w, w2, "Fix contact form emails", { labels: ["Dev", "Urgent"], priority: "urgent", due: -1, who: ["Alex"] });
-  card(w, w3, "Pricing page copy", { labels: ["Content"], who: ["Maya"], progress: "inProgress", start: 4, due: 8,
-    checklist: [["Draft", true], ["Team review", true], ["Legal check", false]] });
-  card(w, w3, "Accessibility check", { labels: ["Dev"], priority: "important", start: 10, due: 12 });
-  card(w, w4, "Launch announcement", { labels: ["Content"], who: ["Jordan"], cover: "#ec6a3f", start: 6, due: 14,
-    checklist: [["Email newsletter", true], ["Social posts", false], ["Blog post", false]] });
-  card(w, w4, "Go-live day", { labels: ["Dev"], who: ["Jordan", "Alex"], priority: "important", start: 18, due: 20 });
-  card(w, w4, "Set up analytics", { labels: ["Dev"], who: ["Maya"], start: 13, due: 16 });
-  card(w, w4, "Pick a launch date", { labels: ["Content"], progress: "completed" });
-  card(w, w2, "Team check-in", { labels: ["Content"], who: ["Alex", "Maya"], due: 0 });
-  card(w, w3, "Client review call", { labels: ["Design"], who: ["Alex"], priority: "important", due: 1 });
+  const w1 = list(w, tr("Ideas")), w2 = list(w, tr("In progress")), w3 = list(w, tr("Review")), w4 = list(w, tr("Launch"));
+  card(w, w1, tr("Customer stories page"), { labels: [tr("Content"), tr("Idea")], who: [tr("Maya")] });
+  card(w, w1, tr("Live chat on the pricing page"), { labels: [tr("Dev"), tr("Idea")], priority: "low" });
+  card(w, w1, tr("New product photos"), { labels: [tr("Design")], who: [tr("Jordan")], cover: "#0ea5e9" });
+  card(w, w2, tr("Homepage redesign"), { labels: [tr("Design")], who: [tr("Alex")], progress: "inProgress", start: -3, due: 2,
+    checklist: [[tr("Wireframes"), true], [tr("Hero section"), true], [tr("Mobile layout"), false], [tr("Final colors"), false]] });
+  card(w, w2, tr("Write the About page"), { labels: [tr("Content")], who: [tr("Sam")], progress: "inProgress", start: 1, due: 5 });
+  card(w, w2, tr("Fix contact form emails"), { labels: [tr("Dev"), tr("Urgent")], priority: "urgent", due: -1, who: [tr("Alex")] });
+  card(w, w3, tr("Pricing page copy"), { labels: [tr("Content")], who: [tr("Maya")], progress: "inProgress", start: 4, due: 8,
+    checklist: [[tr("Draft"), true], [tr("Team review"), true], [tr("Legal check"), false]] });
+  card(w, w3, tr("Accessibility check"), { labels: [tr("Dev")], priority: "important", start: 10, due: 12 });
+  card(w, w4, tr("Launch announcement"), { labels: [tr("Content")], who: [tr("Jordan")], cover: "#ec6a3f", start: 6, due: 14,
+    checklist: [[tr("Email newsletter"), true], [tr("Social posts"), false], [tr("Blog post"), false]] });
+  card(w, w4, tr("Go-live day"), { labels: [tr("Dev")], who: [tr("Jordan"), tr("Alex")], priority: "important", start: 18, due: 20 });
+  card(w, w4, tr("Set up analytics"), { labels: [tr("Dev")], who: [tr("Maya")], start: 13, due: 16 });
+  card(w, w4, tr("Pick a launch date"), { labels: [tr("Content")], progress: "completed" });
+  card(w, w2, tr("Team check-in"), { labels: [tr("Content")], who: [tr("Alex"), tr("Maya")], due: 0 });
+  card(w, w3, tr("Client review call"), { labels: [tr("Design")], who: [tr("Alex")], priority: "important", due: 1 });
 
-  const t = board("Trip to Japan", "✈️", "#ec6a3f", "Personal", { Booking: "#ec6a3f", Packing: "#0ea5e9", Ideas: "#eab308" });
-  const t1 = list(t, "To book"), t2 = list(t, "Booked"), t3 = list(t, "Packing");
-  card(t, t1, "Ryokan in Kyoto", { labels: ["Booking"], due: 3, who: ["Alex"] });
-  card(t, t1, "Rail passes", { labels: ["Booking"], due: 6 });
-  card(t, t2, "Flights", { labels: ["Booking"], progress: "completed" });
-  card(t, t3, "Packing list", { labels: ["Packing"], due: 25, checklist: [["Adapters", false], ["Rain jacket", false]] });
+  const t = board(tr("Trip to Japan"), "✈️", "#ec6a3f", tr("Personal"), { Booking: "#ec6a3f", Packing: "#0ea5e9", Ideas: "#eab308" });
+  const t1 = list(t, tr("To book")), t2 = list(t, tr("Booked")), t3 = list(t, tr("Packing"));
+  card(t, t1, tr("Ryokan in Kyoto"), { labels: [tr("Booking")], due: 3, who: [tr("Alex")] });
+  card(t, t1, tr("Rail passes"), { labels: [tr("Booking")], due: 6 });
+  card(t, t2, tr("Flights"), { labels: [tr("Booking")], progress: "completed" });
+  card(t, t3, tr("Packing list"), { labels: [tr("Packing")], due: 25, checklist: [[tr("Adapters"), false], [tr("Rain jacket"), false]] });
 
-  const f = board("Fitness Goals", "🎯", "#be185d", "Personal", { Goal: "#a855f7" });
-  card(f, list(f, "This month"), "Run a 5K", { labels: ["Goal"], due: 14, progress: "inProgress", who: ["Alex"] });
+  const f = board(tr("Fitness Goals"), "🎯", "#be185d", tr("Personal"), { Goal: "#a855f7" });
+  card(f, list(f, tr("This month")), tr("Run a 5K"), { labels: [tr("Goal")], due: 14, progress: "inProgress", who: [tr("Alex")] });
 
-  const s = board("Semester Plan", "📚", "#6366f1", "School", { Essay: "#a855f7", Exam: "#ef4444", Reading: "#0ea5e9" });
-  const s1 = list(s, "This week"), s2 = list(s, "Later");
-  card(s, s1, "History essay draft", { labels: ["Essay"], due: 1, progress: "inProgress", who: ["Alex"] });
-  card(s, s1, "Biology quiz", { labels: ["Exam"], due: 3 });
-  card(s, s2, "Read chapters 4 to 6", { labels: ["Reading"], due: 9 });
+  const s = board(tr("Semester Plan"), "📚", "#6366f1", tr("School"), { Essay: "#a855f7", Exam: "#ef4444", Reading: "#0ea5e9" });
+  const s1 = list(s, tr("This week")), s2 = list(s, tr("Later"));
+  card(s, s1, tr("History essay draft"), { labels: [tr("Essay")], due: 1, progress: "inProgress", who: [tr("Alex")] });
+  card(s, s1, tr("Biology quiz"), { labels: [tr("Exam")], due: 3 });
+  card(s, s2, tr("Read chapters 4 to 6"), { labels: [tr("Reading")], due: 9 });
 
-  const h = board("Home Projects", "🏠", "#22c55e", "Home",
+  const h = board(tr("Home Projects"), "🏠", "#22c55e", "Home",
     { Garden: "#22c55e", Repair: "#ec6a3f", Shopping: "#0ea5e9", Urgent: "#ef4444" },
     "linear-gradient(135deg, #0f766e 0%, #22c55e 100%)");
-  const h1 = list(h, "To do"), h2 = list(h, "Doing"), h3 = list(h, "Done");
-  card(h, h1, "Fix the fence gate", { labels: ["Repair"], due: 4, who: ["Sam"] });
-  card(h, h1, "New shelves for the garage", { labels: ["Shopping"], priority: "low", who: ["Alex"],
-    checklist: [["Measure the wall", true], ["Pick shelves", false], ["Order brackets", false]] });
-  card(h, h1, "Plant fall bulbs", { labels: ["Garden"], due: 6, checklist: [["Tulips", false], ["Daffodils", false]] });
-  card(h, h2, "Paint the spare room", { labels: ["Repair"], progress: "inProgress", start: -2, due: 3, who: ["Alex", "Sam"] });
-  card(h, h3, "Clean the gutters", { labels: ["Repair"], progress: "completed" });
+  const h1 = list(h, tr("To do")), h2 = list(h, tr("Doing")), h3 = list(h, tr("Done"));
+  card(h, h1, tr("Fix the fence gate"), { labels: [tr("Repair")], due: 4, who: [tr("Sam")] });
+  card(h, h1, tr("New shelves for the garage"), { labels: [tr("Shopping")], priority: "low", who: [tr("Alex")],
+    checklist: [[tr("Measure the wall"), true], [tr("Pick shelves"), false], [tr("Order brackets"), false]] });
+  card(h, h1, tr("Plant fall bulbs"), { labels: [tr("Garden")], due: 6, checklist: [[tr("Tulips"), false], [tr("Daffodils"), false]] });
+  card(h, h2, tr("Paint the spare room"), { labels: [tr("Repair")], progress: "inProgress", start: -2, due: 3, who: [tr("Alex"), tr("Sam")] });
+  card(h, h3, tr("Clean the gutters"), { labels: [tr("Repair")], progress: "completed" });
 
-  const m = board("Meals & Groceries", "🌱", "#0f766e", "Home", { Weekly: "#22c55e" });
-  const m1 = list(m, "This week");
-  card(m, m1, "Grocery run", { labels: ["Weekly"], due: 1, checklist: [["Milk", false], ["Eggs", false], ["Coffee", true]] });
-  card(m, m1, "Meal prep Sunday", { labels: ["Weekly"], due: 2 });
+  const m = board(tr("Meals & Groceries"), "🌱", "#0f766e", "Home", { Weekly: "#22c55e" });
+  const m1 = list(m, tr("This week"));
+  card(m, m1, tr("Grocery run"), { labels: [tr("Weekly")], due: 1, checklist: [[tr("Milk"), false], [tr("Eggs"), false], [tr("Coffee"), true]] });
+  card(m, m1, tr("Meal prep Sunday"), { labels: [tr("Weekly")], due: 2 });
 
   // A few cards with everything filled in, so opening one shows what a card can hold.
   const find = (t: string) => Object.values(data.cards).find((c) => c.title === t)!;
-  const hp = find("Homepage redesign");
-  const about = find("Write the About page");
-  const live = find("Go-live day");
+  const hp = find(tr("Homepage redesign"));
+  const about = find(tr("Write the About page"));
+  const live = find(tr("Go-live day"));
   const now = Date.now();
-  hp.description = "New hero, a clearer pricing teaser and a faster mobile layout.\n\n- Keep the brand colors\n- **Must** pass the accessibility check";
+  hp.description = tr("New hero, a clearer pricing teaser and a faster mobile layout.\n\n- Keep the brand colors\n- **Must** pass the accessibility check");
   hp.comments = [
-    { id: uid(), text: "Mobile layout drafts are in the shared folder.", createdAt: now - 5 * 3600e3 },
-    { id: uid(), text: "Kickoff with Maya and Jordan went well.", createdAt: now - 50 * 3600e3 },
+    { id: uid(), text: tr("Mobile layout drafts are in the shared folder."), createdAt: now - 5 * 3600e3 },
+    { id: uid(), text: tr("Kickoff with Maya and Jordan went well."), createdAt: now - 50 * 3600e3 },
   ];
   hp.time = [
     { id: uid(), start: now - 26 * 3600e3, end: now - 24.5 * 3600e3 },
@@ -140,16 +141,16 @@ export function demoData(sample: AppData, make: Make): AppData {
   live.links = [{ cardId: hp.id, type: "blockedBy" }];
   about.links = [{ cardId: hp.id, type: "relates" }];
   // Times show these at their hours in the calendar's Week and Day views; one is picked for My Day.
-  Object.assign(find("Team check-in"), { startTime: "10:00", dueTime: "10:30" });
-  Object.assign(find("Client review call"), { startTime: "14:00", dueTime: "15:00" });
-  Object.assign(find("Fix contact form emails"), { myDay: day(0) });
-  const small = { id: uid(), label: "Small", color: "#22c55e" };
-  const big = { id: uid(), label: "Big", color: "#ef4444" };
+  Object.assign(find(tr("Team check-in")), { startTime: "10:00", dueTime: "10:30" });
+  Object.assign(find(tr("Client review call")), { startTime: "14:00", dueTime: "15:00" });
+  Object.assign(find(tr("Fix contact form emails")), { myDay: day(0) });
+  const small = { id: uid(), label: tr("Small"), color: "#22c55e" };
+  const big = { id: uid(), label: tr("Big"), color: "#ef4444" };
   w.fields = [
-    { id: uid(), name: "Client", type: "text", options: [], showOnCard: false },
-    { id: uid(), name: "Size", type: "select", options: [small, big], showOnCard: true },
+    { id: uid(), name: tr("Client"), type: "text", options: [], showOnCard: false },
+    { id: uid(), name: tr("Size"), type: "select", options: [small, big], showOnCard: true },
   ];
-  hp.fields = { [w.fields[0].id]: "Acme Co.", [w.fields[1].id]: big.id };
+  hp.fields = { [w.fields[0].id]: tr("Acme Co."), [w.fields[1].id]: big.id };
   about.fields = { [w.fields[1].id]: small.id };
 
   return data;

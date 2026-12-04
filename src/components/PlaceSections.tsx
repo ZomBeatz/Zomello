@@ -10,6 +10,7 @@ import { usePlaces, type PlaceBoard } from "../placeLists";
 import { goToPhone, goToPlace } from "../places";
 import { useStore } from "../store";
 import { deviceWord, isMobileApp } from "../storage";
+import { tr } from "../i18n";
 
 /**
  * Phones and tablets: the menu's boards, organized like OneNote. Each place is a big heading that
@@ -43,10 +44,10 @@ export function PlaceSections({ here }: { here: ReactNode }) {
   // Until the lists load (a moment), show the place you're on as the only one.
   const me = places?.me ?? "phone";
   const all: { key: string; name: string; icon: ReactNode }[] = [
-    { key: "phone", name: `This ${deviceWord}`, icon: <Smartphone size={17} /> },
+    { key: "phone", name: tr("This {deviceWord}", { deviceWord }), icon: <Smartphone size={17} /> },
     ...(places?.list ?? []).map((p) => ({
       key: p.origin,
-      name: p.kind === "computer" ? "Computer" : p.name,
+      name: p.kind === "computer" ? tr("Computer") : p.name,
       icon: p.kind === "computer" ? <Monitor size={17} /> : <Server size={17} />,
     })),
   ];
@@ -58,15 +59,15 @@ export function PlaceSections({ here }: { here: ReactNode }) {
   // A board from another place's part of the menu can go to this place, or (from the phone) anywhere.
   const targets = (from: string) => all.filter((p) => p.key !== from && (from === "phone" || p.key === "phone" || (p.key === me && me === "phone")));
   const send = async (from: string, board: PlaceBoard, to: { key: string; name: string }, ask = true) => {
-    const pick = ask ? await askChoice(`Move “${board.title}” to ${to.name}? Or keep it where it is and put a copy there.`, "Move", "Copy") : "ok";
+    const pick = ask ? await askChoice(tr("Move “{title}” to {name}? Or keep it where it is and put a copy there.", { title: board.title, name: to.name }), tr("Move"), tr("Copy")) : "ok";
     if (pick) void relaySend(from, board.id, to.key, pick === "ok");
   };
   const menuFor = (from: string, board: PlaceBoard): MenuEntry[] => [
-    { label: "Open", icon: <ExternalLink size={14} />, onClick: () => go(from, `#/board/${board.id}`) },
+    { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => go(from, `#/board/${board.id}`) },
     { separator: true },
     ...targets(from).flatMap((t): MenuEntry[] => [
-      { label: `Move to ${t.name}`, icon: <ArrowRightLeft size={14} />, onClick: () => void relaySend(from, board.id, t.key, true) },
-      { label: `Copy to ${t.name}`, icon: <Copy size={14} />, onClick: () => void relaySend(from, board.id, t.key, false) },
+      { label: tr("Move to {name}", { name: t.name }), icon: <ArrowRightLeft size={14} />, onClick: () => void relaySend(from, board.id, t.key, true) },
+      { label: tr("Copy to {name}", { name: t.name }), icon: <Copy size={14} />, onClick: () => void relaySend(from, board.id, t.key, false) },
     ]),
   ];
   const sensors = useDragSensors(5);
@@ -131,13 +132,13 @@ export function PlaceSections({ here }: { here: ReactNode }) {
                     onMenu={(e, b) => openContextMenu(e, () => menuFor(p.key, b))}
                     onAddIn={(section) => go(p.key, `new-board:${section}`)}
                   />
-                  {!saved && <p className="muted small place-empty">Open it once to see its boards here.</p>}
+                  {!saved && <p className="muted small place-empty">{tr("Open it once to see its boards here.")}</p>}
                   <div className="place-actions">
                     <button className="btn sm ghost" onClick={() => go(p.key, "new-board")}>
-                      <Plus size={14} /> Board
+                      <Plus size={14} />{" "}{tr("Board")}
                     </button>
                     <button className="btn sm ghost" onClick={() => go(p.key, "new-section")}>
-                      <FolderPlus size={14} /> Section
+                      <FolderPlus size={14} />{" "}{tr("Section")}
                     </button>
                   </div>
                 </div>
@@ -218,16 +219,16 @@ function SavedTree({
                 <span className="grow ellipsis">{c}</span>
                 <span className="count">{inCat.length}</span>
               </button>
-              <button className="icon-btn tiny" title={`New board in ${c}`} aria-label={`New board in ${c}`} onClick={() => onAddIn(c)}>
+              <button className="icon-btn tiny" title={tr("New board in {c}", { c })} aria-label={tr("New board in {c}", { c })} onClick={() => onAddIn(c)}>
                 <Plus size={14} />
               </button>
             </div>
             {!closed && inCat.map(row)}
-            {!closed && inCat.length === 0 && <p className="muted small place-empty">No boards yet</p>}
+            {!closed && inCat.length === 0 && <p className="muted small place-empty">{tr("No boards yet")}</p>}
           </div>
         );
       })}
-      {loose.length > 0 && cats.length > 0 && <div className="place-subhead">Other boards</div>}
+      {loose.length > 0 && cats.length > 0 && <div className="place-subhead">{tr("Other boards")}</div>}
       {loose.map(row)}
     </>
   );

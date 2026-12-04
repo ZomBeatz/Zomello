@@ -6,6 +6,7 @@ import { logLine } from "../logs";
 import { openExternal } from "../storage";
 import { copyText } from "./Markdown";
 import { Modal } from "./ui";
+import { tr, trx } from "../i18n";
 
 /**
  * "New in Zomello": a short note shown once after updating to a new version ("0.6" covers every 0.6.x, "0.6.1" only that one), with the few
@@ -16,24 +17,24 @@ export const WHATS_NEW: { version: string; items: { icon: ReactNode; title: stri
   items: [
     {
       icon: <Users size={18} />,
-      title: "Share boards with the people at home",
-      text: "Give a linked phone to someone, then choose which boards they see and whether they can view, tick off their own tasks, or edit. Find it in a board's menu: People on this board.",
+      title: tr("Share boards with the people at home"),
+      text: tr("Give a linked phone to someone, then choose which boards they see and whether they can view, tick off their own tasks, or edit. Find it in a board's menu: People on this board."),
     },
     {
       icon: <Shuffle size={18} />,
-      title: "Auto-assign",
-      text: "A bucket can hand its cards to whoever has the most room, most important first, and queue the rest. Turn it on in a bucket's rules.",
+      title: tr("Auto-assign"),
+      text: tr("A bucket can hand its cards to whoever has the most room, most important first, and queue the rest. Turn it on in a bucket's rules."),
     },
     {
       icon: <Flag size={18} />,
-      title: "Your own priorities",
-      text: "Rename, recolor and add priorities per board, with an icon and a colored card edge. Customize > Priorities.",
+      title: tr("Your own priorities"),
+      text: tr("Rename, recolor and add priorities per board, with an icon and a colored card edge. Customize > Priorities."),
     },
     {
       icon: <LayoutTemplate size={18} />,
-      title: "Start a board your way",
-      text: "New boards start blank with one To do bucket, or pick a layout or template under Start with, including a new shopping list.",
-      action: { label: "Go to Home", run: () => useStore.getState().navigate({ page: "home" }) },
+      title: tr("Start a board your way"),
+      text: tr("New boards start blank with one To do bucket, or pick a layout or template under Start with, including a new shopping list."),
+      action: { label: tr("Go to Home"), run: () => useStore.getState().navigate({ page: "home" }) },
     },
   ],
 };
@@ -51,8 +52,8 @@ export const whatsNewDue = (seen: string | undefined) =>
 function seeEverything(close: () => void) {
   close();
   openExternal(GUIDE_WHATS_NEW).catch((e) => {
-    logLine("warn", `What's new: couldn't open the guide: ${String(e)}`);
-    useStore.getState().toast("Couldn't open your browser.", { action: { label: "Copy link", run: () => void copyText(GUIDE_WHATS_NEW, "Link copied.") } });
+    logLine("warn", tr("What's new: couldn't open the guide: {String}", { String: String(e) }));
+    useStore.getState().toast(tr("Couldn't open your browser."), { action: { label: tr("Copy link"), run: () => void copyText(GUIDE_WHATS_NEW, tr("Link copied.")) } });
   });
 }
 
@@ -65,7 +66,7 @@ export function WhatsNew() {
     <Modal onClose={close} width={520} className="whats-new">
       <header className="whats-new-head">
         <Sparkles size={20} />
-        <h2>New in Zomello {WHATS_NEW.version}</h2>
+        <h2>{trx("New in Zomello {version}", { version: WHATS_NEW.version })}</h2>
       </header>
       <ul className="whats-new-list">
         {WHATS_NEW.items.map((it) => (
@@ -91,10 +92,10 @@ export function WhatsNew() {
       </ul>
       <div className="row end gap whats-new-foot">
         <button className="btn ghost" onClick={() => seeEverything(close)}>
-          See everything new
+          {tr("See everything new")}
         </button>
         <button className="btn primary" onClick={close}>
-          Got it
+          {tr("Got it")}
         </button>
       </div>
     </Modal>

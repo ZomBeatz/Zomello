@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { addDays, format, isSameDay } from "date-fns";
+import { addDays, isSameDay } from "date-fns";
 import { History, Lightbulb, Plus, Sun, X } from "lucide-react";
 import type { Card, ID } from "../types";
 import { useStore } from "../store";
@@ -9,6 +9,7 @@ import { TaskRow } from "./MyTasksPage";
 import { isHalloween } from "../undead";
 import { myDayLists } from "../myDay";
 import { useWhen, withWhen } from "./WhenChip";
+import { tr, trx, format } from "../i18n";
 
 /**
  * What to do today, from every board: what's late, what's due or scheduled today (timed things in time order),
@@ -52,8 +53,8 @@ export function MyDayPage() {
   const removeBtn = (c: Card) => (
     <button
       className="icon-btn tiny"
-      title="Remove from My Day"
-      aria-label="Remove from My Day"
+      title={tr("Remove from My Day")}
+      aria-label={tr("Remove from My Day")}
       onClick={(e) => {
         e.stopPropagation();
         updateCard(c.id, { myDay: null });
@@ -65,13 +66,13 @@ export function MyDayPage() {
   const addBtn = (c: Card) => (
     <button
       className="btn sm"
-      title="Add to My Day"
+      title={tr("Add to My Day")}
       onClick={(e) => {
         e.stopPropagation();
         updateCard(c.id, { myDay: today });
       }}
     >
-      <Plus size={13} /> My Day
+      <Plus size={13} />{" "}{tr("My Day")}
     </button>
   );
 
@@ -82,29 +83,28 @@ export function MyDayPage() {
   };
   const letGo = () => {
     for (const c of leftovers) updateCard(c.id, { myDay: null });
-    useStore.getState().toast("Cleared the unfinished tasks from My Day. They're still on their boards.", { undo: true });
+    useStore.getState().toast(tr("Cleared the unfinished tasks from My Day. They're still on their boards."), { undo: true });
   };
 
   const groups: { key: string; title: string; color?: string; cards: Card[]; row: (c: Card) => React.ReactNode }[] = [
-    { key: "late", title: "Late", color: "#ef4444", cards: late, row: (c) => <TaskRow key={c.id} card={c} /> },
-    { key: "today", title: "Today", color: "#f97316", cards: scheduled, row: (c) => <TaskRow key={c.id} card={c} time={timeOf(c)} /> },
-    { key: "added", title: "Added by you", color: "#3b82f6", cards: added, row: (c) => <TaskRow key={c.id} card={c} extra={removeBtn(c)} /> },
-    { key: "done", title: "Done today", color: "#22c55e", cards: done, row: (c) => <TaskRow key={c.id} card={c} /> },
+    { key: "late", title: tr("Late"), color: "#ef4444", cards: late, row: (c) => <TaskRow key={c.id} card={c} /> },
+    { key: "today", title: tr("Today"), color: "#f97316", cards: scheduled, row: (c) => <TaskRow key={c.id} card={c} time={timeOf(c)} /> },
+    { key: "added", title: tr("Added by you"), color: "#3b82f6", cards: added, row: (c) => <TaskRow key={c.id} card={c} extra={removeBtn(c)} /> },
+    { key: "done", title: tr("Done today"), color: "#22c55e", cards: done, row: (c) => <TaskRow key={c.id} card={c} /> },
   ];
   const nothing = late.length + scheduled.length + added.length === 0;
 
   return (
     <div className="page my-tasks my-day">
       <h1>
-        <Sun size={24} /> My Day
+        <Sun size={24} />{" "}{tr("My Day")}
       </h1>
       <p className="muted">
         {format(new Date(), "EEEE, MMMM d")}.
         {intro.shown && (
           <>
-            {" "}<b>Today's plan</b>: what's late, due or scheduled today on every board
-            {me ? <> (for {me}, or no one)</> : null}, plus what you add here. Added tasks leave My Day at midnight.
-            For everything assigned to you, whatever the date, see My Tasks.{intro.dismiss}
+           {" "}<b>{tr("Today's plan")}</b>{tr(": what's late, due or scheduled today on every board")}
+            {me ? <>{" "}{trx("(for {me}, or no one)", { me })}</> : null}{trx(", plus what you add here. Added tasks leave My Day at midnight. For everything assigned to you, whatever the date, see My Tasks.{dismiss}", { dismiss: intro.dismiss })}
           </>
         )}
       </p>
@@ -113,13 +113,13 @@ export function MyDayPage() {
         <div className="list-add">
           <Plus size={16} />
           <input
-            placeholder="Add a task to My Day… (Enter)"
+            placeholder={tr("Add a task to My Day… (Enter)")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
           />
           {chip}
-          <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Board for the new task">
+          <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label={tr("Board for the new task")}>
             {liveBoards.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.title}
@@ -133,14 +133,14 @@ export function MyDayPage() {
         <section className="task-group leftovers">
           <h3>
             <History size={15} className="muted" />
-            Not finished from earlier
+            {tr("Not finished from earlier")}
             <span className="count">{leftovers.length}</span>
             <span className="grow" />
             <button className="btn sm" onClick={addAllBack}>
-              Add all to today
+              {tr("Add all to today")}
             </button>
-            <button className="btn ghost sm" onClick={letGo} title="Take them off this list (they stay on their boards)">
-              Clear
+            <button className="btn ghost sm" onClick={letGo} title={tr("Take them off this list (they stay on their boards)")}>
+              {tr("Clear")}
             </button>
           </h3>
           <ul className="task-rows">
@@ -165,20 +165,20 @@ export function MyDayPage() {
         ))}
 
       {nothing && (
-        <Empty icon={<Sun size={32} />} title="Nothing planned for today">
-          {leftovers.length > 0 ? "Add back what's not finished from earlier, add" : "Add"} a task above, pick some from Suggestions, or use <b>Add to My Day</b> in any card's menu.
-          {isHalloween() && <span className="halloween-hint">Nothing here... yet. Something is stirring. It wants braaains.</span>}
+        <Empty icon={<Sun size={32} />} title={tr("Nothing planned for today")}>
+          {leftovers.length > 0 ? tr("Add back what's not finished from earlier, add") : tr("Add")}{" "}{tr("a task above, pick some from Suggestions, or use")}{" "}<b>{tr("Add to My Day")}</b>{" "}{tr("in any card's menu.")}
+          {isHalloween() && <span className="halloween-hint">{tr("Nothing here... yet. Something is stirring. It wants braaains.")}</span>}
         </Empty>
       )}
 
       {ideas.length > 0 && (
         <section className="task-group">
           <button className="btn ghost sm" onClick={() => setSuggest((v) => !v)} aria-expanded={suggest}>
-            <Lightbulb size={14} /> {suggest ? "Hide suggestions" : `Suggestions (${ideas.length})`}
+            <Lightbulb size={14} /> {suggest ? tr("Hide suggestions") : tr("Suggestions ({ideasCount})", { ideasCount: ideas.length })}
           </button>
           {suggest && (
             <>
-              <p className="muted small">Due or starting tomorrow, in progress, or important with no date.</p>
+              <p className="muted small">{tr("Due or starting tomorrow, in progress, or important with no date.")}</p>
               <ul className="task-rows">
                 {ideas.map((c) => (
                   <TaskRow key={c.id} card={c} extra={addBtn(c)} />

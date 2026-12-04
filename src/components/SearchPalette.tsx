@@ -3,6 +3,7 @@ import { Kanban, Search } from "lucide-react";
 import { useStore } from "../store";
 import { byOrder, cardText, dueStatus, prettyDate } from "../utils";
 import { Modal, ProgressIcon } from "./ui";
+import { tr } from "../i18n";
 
 type Result =
   | { kind: "board"; id: string; title: string; color: string; sub: string }
@@ -20,7 +21,7 @@ export function SearchPalette() {
     const boards = Object.values(data.boards)
       .filter((b) => (includeArchived || !b.archived) && (!t || b.title.toLowerCase().includes(t)))
       .sort(byOrder)
-      .map<Result>((b) => ({ kind: "board", id: b.id, title: b.title, color: b.color, sub: "Board" }));
+      .map<Result>((b) => ({ kind: "board", id: b.id, title: b.title, color: b.color, sub: tr("Board") }));
     if (!t) return boards.slice(0, 8);
     const cards = Object.values(data.cards)
       .filter((c) => {
@@ -35,7 +36,7 @@ export function SearchPalette() {
         id: c.id,
         title: c.title,
         color: data.boards[c.boardId].color,
-        sub: `${data.boards[c.boardId].title} › ${data.lists[c.listId]?.title ?? "?"}${c.dueDate ? ` · due ${prettyDate(c.dueDate)}` : ""}`,
+        sub: `${data.boards[c.boardId].title} › ${data.lists[c.listId]?.title ?? "?"}${c.dueDate ? tr(" · due {prettyDate}", { prettyDate: prettyDate(c.dueDate) }) : ""}`,
         archived: c.archived,
       }));
     return [...boards, ...cards];
@@ -59,7 +60,7 @@ export function SearchPalette() {
         <Search size={18} />
         <input
           autoFocus
-          placeholder="Search boards, cards, checklists, notes…" spellCheck={false}
+          placeholder={tr("Search boards, cards, checklists, notes…")} spellCheck={false}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => {
@@ -74,7 +75,7 @@ export function SearchPalette() {
         />
         <label className="small muted row gap-sm">
           <input type="checkbox" checked={includeArchived} onChange={(e) => setIncludeArchived(e.target.checked)} />
-          Archived
+          {tr("Archived")}
         </label>
       </div>
       <ul className="search-results">
@@ -96,12 +97,12 @@ export function SearchPalette() {
               <div className="ellipsis">{r.title}</div>
               <div className="muted small ellipsis">
                 {r.sub}
-                {r.kind === "card" && r.archived ? " · archived" : ""}
+                {r.kind === "card" && r.archived ? tr(" · archived") : ""}
               </div>
             </div>
           </li>
         ))}
-        {results.length === 0 && <li className="muted">No results.</li>}
+        {results.length === 0 && <li className="muted">{tr("No results.")}</li>}
       </ul>
     </Modal>
   );

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { format } from "date-fns";
+
 import { Copy, HardDriveDownload, Lock, Send, Trash2 } from "lucide-react";
 import { buildBoardFile, openBoardFile } from "../boardFile";
 import { received } from "../phoneTransfer";
 import { useStore } from "../store";
 import type { AppData } from "../types";
 import { ask, Popover } from "./ui";
+import { tr, format } from "../i18n";
 
 interface BackupDay {
   date: string;
@@ -66,18 +67,18 @@ export function DeviceBackups() {
     setBusy(dev.id);
     try {
       const { data, boards, locked, readFile } = await read(dev, date);
-      toast(`Sending ${boards.length} ${boards.length === 1 ? "board" : "boards"} to ${to.name}…`);
+      toast(tr("Sending {boardsCount} {n} to {name}…", { boardsCount: boards.length, n: boards.length === 1 ? tr("board") : tr("boards"), name: to.name }));
       for (const b of boards) {
         const { bytes } = await buildBoardFile(data, b.id, undefined, readFile);
         const tid = await invoke<string>("linked_send_board", bytes, { headers: { "x-device": to.id } });
-        if (!(await received(tid, 45_000))) throw new Error(`${to.name} didn't answer. Check that Zomello is open on it and try again.`);
+        if (!(await received(tid, 45_000))) throw new Error(tr("{name} didn't answer. Check that Zomello is open on it and try again.", { name: to.name }));
       }
       if (locked) await invoke("linked_send_private", { id: to.id, blob: locked });
       toast(
-        `Sent ${boards.length} ${boards.length === 1 ? "board" : "boards"} to ${to.name}${locked ? ". It asks for the backup password to add the private ones" : ""}.`,
+        tr("Sent {boardsCount} {n} to {name}{n2}.", { boardsCount: boards.length, n: boards.length === 1 ? tr("board") : tr("boards"), name: to.name, n2: locked ? ". It asks for the backup password to add the private ones" : "" }),
       );
     } catch (e) {
-      toast(`Couldn't send the backup: ${e instanceof Error ? e.message : e}`);
+      toast(tr("Couldn't send the backup: {n}", { n: e instanceof Error ? e.message : e }));
     } finally {
       setBusy("");
     }
@@ -89,17 +90,17 @@ export function DeviceBackups() {
       const { data, boards, readFile } = await read(dev, date);
       for (const b of boards) {
         const { bytes } = await buildBoardFile(data, b.id, undefined, readFile);
-        await openBoardFile(bytes, `From ${dev.name}'s backup:`);
+        await openBoardFile(bytes, tr("From {name}'s backup:", { name: dev.name }));
       }
     } catch (e) {
-      toast(`Couldn't copy the backup: ${e instanceof Error ? e.message : e}`);
+      toast(tr("Couldn't copy the backup: {n}", { n: e instanceof Error ? e.message : e }));
     } finally {
       setBusy("");
     }
   };
 
   const remove = async (dev: DeviceBackup) => {
-    if (!(await ask(`Delete all of ${dev.name}'s backups on this computer?`, { okText: "Delete", danger: true }))) return;
+    if (!(await ask(tr("Delete all of {name}'s backups on this computer?", { name: dev.name }), { okText: "Delete", danger: true }))) return;
     await invoke("device_backup_delete", { id: dev.id, date: null }).catch((e) => toast(String(e)));
     reload();
   };
@@ -107,12 +108,10 @@ export function DeviceBackups() {
   return (
     <div className="device-backups">
       <h4>
-        <HardDriveDownload size={15} /> Device backups
+        <HardDriveDownload size={15} />{" "}{tr("Device backups")}
       </h4>
       <p className="muted small">
-        Phones and tablets that turned on <b>Back up this phone's boards on my computer</b> are kept here: a copy a day while they're
-        connected, for two weeks. After a reinstall, pair the device again, then send its backup to it. Each copy is only a copy:
-        changing boards here doesn't change it.
+        {tr("Phones and tablets that turned on")}{" "}<b>{tr("Back up this phone's boards on my computer")}</b>{" "}{tr("are kept here: a copy a day while they're connected, for two weeks. After a reinstall, pair the device again, then send its backup to it. Each copy is only a copy: changing boards here doesn't change it.")}
       </p>
       <ul className="archive-list devices">
         {list.map((dev) => {
@@ -123,15 +122,15 @@ export function DeviceBackups() {
               <span className="grow">
                 <b>{dev.name}</b>
                 <span className="muted small">
-                  {d.boards} {d.boards === 1 ? "board" : "boards"}
+                  {d.boards === 1 ? tr("1 board") : tr("{n} boards", { n: d.boards })}
                   {d.private && (
                     <>
-                      {" "}
-                      · <Lock size={11} /> private boards locked with its password
+                     {" "}
+                      · <Lock size={11} />{" "}{tr("private boards locked with its password")}
                     </>
                   )}
                 </span>
-                <select value={date} onChange={(e) => setDay({ ...day, [dev.id]: e.target.value })} aria-label={`Which backup of ${dev.name}`}>
+                <select value={date} onChange={(e) => setDay({ ...day, [dev.id]: e.target.value })} aria-label={tr("Which backup of {name}", { name: dev.name })}>
                   {dev.days.map((x) => (
                     <option key={x.date} value={x.date}>
                       {format(x.at * 1000, "EEE, MMM d, p")}
@@ -143,7 +142,7 @@ export function DeviceBackups() {
                 align="right"
                 trigger={(_, toggle) => (
                   <button className="btn sm" disabled={busy === dev.id} onClick={toggle}>
-                    <Send size={14} /> Send to a device…
+                    <Send size={14} />{" "}{tr("Send to a device…")}
                   </button>
                 )}
               >
@@ -163,15 +162,15 @@ export function DeviceBackups() {
                         </button>
                       ))
                     ) : (
-                      <p className="muted small">No phone or tablet is connected right now. Open Zomello on it (paired, on the same Wi‑Fi).</p>
+                      <p className="muted small">{tr("No phone or tablet is connected right now. Open Zomello on it (paired, on the same Wi‑Fi).")}</p>
                     )}
                   </div>
                 )}
               </Popover>
-              <button className="btn sm" disabled={busy === dev.id} onClick={() => void copyHere(dev, d.date)} title="Add copies of these boards to this computer">
-                <Copy size={14} /> Copy to this computer
+              <button className="btn sm" disabled={busy === dev.id} onClick={() => void copyHere(dev, d.date)} title={tr("Add copies of these boards to this computer")}>
+                <Copy size={14} />{" "}{tr("Copy to this computer")}
               </button>
-              <button className="icon-btn" title={`Delete ${dev.name}'s backups`} aria-label={`Delete ${dev.name}'s backups`} onClick={() => void remove(dev)}>
+              <button className="icon-btn" title={tr("Delete {name}'s backups", { name: dev.name })} aria-label={tr("Delete {name}'s backups", { name: dev.name })} onClick={() => void remove(dev)}>
                 <Trash2 size={15} />
               </button>
             </li>

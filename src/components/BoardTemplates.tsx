@@ -2,6 +2,7 @@ import { LayoutTemplate, Trash2, X } from "lucide-react";
 import { BOARD_TEMPLATES, type BoardTemplate } from "../boardTemplates";
 import { useStore } from "../store";
 import { InlineEdit, Modal } from "./ui";
+import { tr } from "../i18n";
 
 /** Home > Start from a template: your own templates (board menu > Save as template) and ready-made boards. */
 export function BoardTemplates() {
@@ -15,12 +16,12 @@ export function BoardTemplates() {
     const id = st.createBoard(title, undefined, t.id);
     close();
     st.navigate({ page: "board", boardId: id });
-    st.toast(`Made “${title}” from a template. Rename it, or change anything you like.`, { undo: true });
+    st.toast(tr("Made “{title}” from a template. Rename it, or change anything you like.", { title }), { undo: true });
   };
   const remove = (t: BoardTemplate) => {
     const st = useStore.getState();
     st.deleteBoardTemplate(t.id);
-    st.toast(`Deleted the template “${t.name}”`, { undo: true });
+    st.toast(tr("Deleted the template “{name}”", { name: t.name }), { undo: true });
   };
   const buckets = (t: BoardTemplate) => (
     <span className="template-buckets">
@@ -33,16 +34,16 @@ export function BoardTemplates() {
     <Modal onClose={close} width={760}>
       <header className="customize-head">
         <h2>
-          <LayoutTemplate size={18} /> Start from a template
+          <LayoutTemplate size={18} />{" "}{tr("Start from a template")}
         </h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         {mine.length > 0 && (
           <>
-            <h3 className="template-heading">Your templates</h3>
+            <h3 className="template-heading">{tr("Your templates")}</h3>
             <div className="template-grid">
               {mine.map((t) => {
                 const cards = t.lists.reduce((n, l) => n + l.cards.length, 0);
@@ -51,22 +52,22 @@ export function BoardTemplates() {
                     <span className="template-name">
                       <span aria-hidden>{t.icon}</span>
                       <InlineEdit className="grow" value={t.name} onSave={(name) => name.trim() && useStore.getState().renameBoardTemplate(t.id, name.trim())} />
-                      <button className="icon-btn tiny" title="Delete template" aria-label={`Delete the template ${t.name}`} onClick={() => remove(t)}>
+                      <button className="icon-btn tiny" title={tr("Delete template")} aria-label={tr("Delete the template {name}", { name: t.name })} onClick={() => remove(t)}>
                         <Trash2 size={13} />
                       </button>
                     </span>
                     <span className="muted small">
-                      {t.about || `${t.lists.length} ${t.lists.length === 1 ? "bucket" : "buckets"}, ${cards} ${cards === 1 ? "card" : "cards"}`}
+                      {t.about || `${t.lists.length === 1 ? tr("1 bucket") : tr("{n} buckets", { n: t.lists.length })}, ${cards === 1 ? tr("1 card") : tr("{n} cards", { n: cards })}`}
                     </span>
                     {buckets(t)}
                     <button className="btn sm" onClick={() => use(t)}>
-                      Make a board
+                      {tr("Make a board")}
                     </button>
                   </div>
                 );
               })}
             </div>
-            <h3 className="template-heading">Ready-made</h3>
+            <h3 className="template-heading">{tr("Ready-made")}</h3>
           </>
         )}
         <div className="template-grid">
@@ -80,7 +81,7 @@ export function BoardTemplates() {
             </button>
           ))}
         </div>
-        {mine.length === 0 && <p className="muted small template-hint">To make your own, open a board's menu and choose Save as template.</p>}
+        {mine.length === 0 && <p className="muted small template-hint">{tr("To make your own, open a board's menu and choose Save as template.")}</p>}
       </div>
     </Modal>
   );

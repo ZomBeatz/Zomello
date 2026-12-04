@@ -9,6 +9,8 @@ import { saveNow, useStore } from "./store";
 import { destinations } from "./transfer";
 import type { ID } from "./types";
 import { isDeviceWindow } from "./windows";
+import { tr } from "./i18n";
+import { plural } from "./utils";
 
 /**
  * Moving (or copying) cards to a board on another device: your computer, this phone, or a Zomello Server.
@@ -45,31 +47,31 @@ export async function sendCards(cardIds: ID[], to: CardDestination, boardId: ID,
   const st = useStore.getState();
   const cards = cardIds.map((id) => st.data.cards[id]).filter(Boolean);
   if (!cards.length) return;
-  const what = cards.length === 1 ? `“${cards[0].title}”` : `${cards.length} cards`;
-  const board = to.boards.find((b) => b.id === boardId)?.title ?? "the board";
+  const what = cards.length === 1 ? `“${cards[0].title}”` : plural(cards.length, "card");
+  const board = to.boards.find((b) => b.id === boardId)?.title ?? tr("the board");
   const key = "send-cards";
-  st.toast(`${move ? "Moving" : "Copying"} ${what} to ${board} on ${to.name}…`, { key });
+  st.toast((move ? tr("Moving {what} to {board} on {name}…", { what, board, name: to.name }) : tr("Copying {what} to {board} on {name}…", { what, board, name: to.name })), { key });
   try {
     // One file per board they come from (a selection can span boards).
     const files: Uint8Array[] = [];
     for (const from of new Set(cards.map((c) => c.boardId))) {
       const ids = cards.filter((c) => c.boardId === from).map((c) => c.id);
       const { bytes, missing } = await buildBoardFile(st.data, from, { cardIds: ids, into: boardId });
-      if (missing && move) throw new Error(`${missing === 1 ? "an attached file" : `${missing} attached files`} couldn't be read. Copy instead, or remove ${missing === 1 ? "it" : "them"} first.`);
+      if (missing && move) throw new Error(tr("{n} couldn't be read. Copy instead, or remove {n2} first.", { n: missing === 1 ? tr("an attached file") : tr("{missing} attached files", { missing }), n2: missing === 1 ? "it" : "them" }));
       files.push(bytes);
     }
     if (to.key.startsWith("dev:")) {
       const device = to.key.slice(4);
       for (const bytes of files) {
         const tid = await invoke<string>("linked_send_board", bytes, { headers: { "x-device": device } });
-        if (!(await received(tid, 45_000))) throw new Error(`${to.name} didn't answer. Check that Zomello is open on it and try again.`);
+        if (!(await received(tid, 45_000))) throw new Error(tr("{name} didn't answer. Check that Zomello is open on it and try again.", { name: to.name }));
       }
       if (move) removeCards(cards.map((c) => c.id));
-      return void useStore.getState().toast(`${move ? "Moved" : "Copied"} ${what} to ${board} on ${to.name}`, { key });
+      return void useStore.getState().toast((move ? tr("Moved {what} to {board} on {name}", { what, board, name: to.name }) : tr("Copied {what} to {board} on {name}", { what, board, name: to.name })), { key });
     }
     if (to.key !== "phone") {
       if (!(await ensureLocalNetwork())) throw new Error(LOCAL_NETWORK_HELP);
-      if (!(await reachable(to.key))) throw new Error(`${to.name} can't be reached right now. Check that it's on and on the same Wi‑Fi, then try again.`);
+      if (!(await reachable(to.key))) throw new Error(tr("{name} can't be reached right now. Check that it's on and on the same Wi‑Fi, then try again.", { name: to.name }));
     }
     for (const bytes of files) await call("places_send_board", bytes, { headers: { "x-to": to.key } });
     if (move) {
@@ -81,7 +83,7 @@ export async function sendCards(cardIds: ID[], to: CardDestination, boardId: ID,
     if (to.key === "phone") goToPhone();
     else await goToPlace(to.key);
   } catch (e) {
-    useStore.getState().toast(`Couldn't ${move ? "move" : "copy"} ${what}: ${e instanceof Error ? e.message : e}`, { key });
+    useStore.getState().toast((move ? tr("Couldn't move {what}: {error}", { what, error: e instanceof Error ? e.message : e }) : tr("Couldn't copy {what}: {error}", { what, error: e instanceof Error ? e.message : e })), { key });
   }
 }
 

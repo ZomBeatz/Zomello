@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { logViewCrash } from "../logs";
+import { tr } from "../i18n";
 
 /**
  * Keeps one broken view from blanking the whole app: shows the error with ways out.
@@ -30,12 +31,12 @@ export class ErrorBoundary extends Component<
     return (
       <div className="crash">
         <AlertTriangle size={28} />
-        <h2>Something went wrong showing this page</h2>
-        <p className="muted">Your data is safe, nothing was lost. You can try again or go back home.</p>
+        <h2>{tr("Something went wrong showing this page")}</h2>
+        <p className="muted">{tr("Your data is safe, nothing was lost. You can try again or go back home.")}</p>
         <pre>{String(this.state.error.message || this.state.error)}</pre>
         <div className="row gap">
           <button className="btn" onClick={() => this.setState({ error: null })}>
-            Try again
+            {tr("Try again")}
           </button>
           {this.props.onHome && (
             <button
@@ -45,7 +46,7 @@ export class ErrorBoundary extends Component<
                 this.props.onHome!();
               }}
             >
-              Go to Home
+              {tr("Go to Home")}
             </button>
           )}
         </div>

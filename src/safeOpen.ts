@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 /**
  * What a link may open. Cards can hold text from other people (a Zomello Server board, someone's phone,
  * an imported file), so a link must never be able to start a program: web, mail and phone links open
@@ -43,9 +44,9 @@ export function planLink(raw: string): LinkPlan {
   } catch {
     // Keep it as written.
   }
-  if (/^[\\/]{2}/.test(path) || /^file:\/\/[^/]/i.test(target)) return { kind: "refused", why: "Links to network shares don't open from Zomello." };
+  if (/^[\\/]{2}/.test(path) || /^file:\/\/[^/]/i.test(target)) return { kind: "refused", why: tr("Links to network shares don't open from Zomello.") };
   const local = /^[A-Za-z]:[\\/]/.test(path) || path.startsWith("/") || path.startsWith("~/");
-  if (!local) return { kind: "refused", why: "Zomello only opens web links and files on this computer." };
+  if (!local) return { kind: "refused", why: tr("Zomello only opens web links and files on this computer.") };
   // Windows ignores dots and spaces at the end of a name ("run.bat. " is run.bat).
   const name = (path.split(/[\\/]/).pop() ?? "").replace(/[\s.]+$/, "");
   const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";

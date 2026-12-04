@@ -4,6 +4,7 @@ import { LOOK_KEYS } from "./deviceLook";
 import { windowDeviceId } from "./windows";
 import { isRemote } from "./remote";
 import type { AppData } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Also used by your other devices: a phone or tablet viewing this computer's boards (a page the
@@ -58,7 +59,7 @@ function onLinkedChange(cb: (id: string) => void): () => void {
  * this computer's look, and sends back only what you change here: boards, buckets and cards, card by
  * card, so edits on both at once don't undo each other.
  */
-export const DEVICE_OFFLINE = "Your phone isn't connected right now.";
+export const DEVICE_OFFLINE = tr("Your phone isn't connected right now.");
 
 /** The phone's data as it last sent it (what changes here are measured against). */
 let base: AppData | null = null;

@@ -4,6 +4,7 @@ import { useStore } from "./store";
 import { isApplePhoneOrTablet, isMobileApp, notify } from "./storage";
 import type { AppData, Card } from "./types";
 import { prettyDate, toISO, todayISO } from "./utils";
+import { tr } from "./i18n";
 
 /**
  * Notifications:
@@ -54,7 +55,7 @@ function digestText(data: AppData, live: Card[], day: string): string | null {
   const late = relevant.filter((c) => !!c.dueDate && c.dueDate < day).length;
   const today = relevant.filter((c) => c.dueDate === day).length;
   if (!late && !today) return null;
-  const parts = [today && `${today} due today`, late && `${late} late`].filter(Boolean);
+  const parts = [today && tr("{today} due today", { today }), late && `${late} late`].filter(Boolean);
   return `${parts.join(", ")}. Open My Tasks to see them.`;
 }
 
@@ -71,7 +72,7 @@ export function checkReminders() {
     if (sent.has(key)) continue;
     sent.add(key);
     const board = data.boards[c.boardId].title;
-    void notify(c.title, c.dueDate ? `${board} · due ${prettyDate(c.dueDate)}` : board);
+    void notify(c.title, c.dueDate ? tr("{board} · due {prettyDate}", { board, prettyDate: prettyDate(c.dueDate) }) : board);
   }
 
   const r = data.settings.reminders;
@@ -79,7 +80,7 @@ export function checkReminders() {
   if (r.digest && now.time >= r.digestTime && !sent.has(digestKey)) {
     sent.add(digestKey);
     const text = digestText(data, live, todayISO());
-    if (text) void notify("Zomello: your day", text);
+    if (text) void notify(tr("Zomello: your day"), text);
   }
   saveSent(sent);
 }
@@ -121,7 +122,7 @@ export async function scheduleOnPhone(data: AppData) {
       const at = new Date(c.reminder);
       if (isNaN(+at) || +at <= now) continue;
       const board = data.boards[c.boardId].title;
-      plan.push({ key: `r:${c.id}:${c.reminder}`, at, title: c.title, body: c.dueDate ? `${board} · due ${prettyDate(c.dueDate)}` : board, cardId: c.id });
+      plan.push({ key: `r:${c.id}:${c.reminder}`, at, title: c.title, body: c.dueDate ? tr("{board} · due {prettyDate}", { board, prettyDate: prettyDate(c.dueDate) }) : board, cardId: c.id });
     }
     if (r.digest) {
       const [hh, mm] = r.digestTime.split(":").map(Number);
@@ -130,7 +131,7 @@ export async function scheduleOnPhone(data: AppData) {
         d.setHours(hh || 0, mm || 0, 0, 0);
         if (+d <= now) continue;
         const text = digestText(data, live, toISO(d));
-        if (text) plan.push({ key: `digest:${toISO(d)}`, at: d, title: "Zomello: your day", body: text });
+        if (text) plan.push({ key: `digest:${toISO(d)}`, at: d, title: tr("Zomello: your day"), body: text });
       }
     }
   }
@@ -182,8 +183,8 @@ async function registerActions(n: typeof import("@tauri-apps/plugin-notification
       {
         id: ACTIONS,
         actions: [
-          { id: "done", title: "Done", foreground: true },
-          { id: "snooze", title: "Snooze 1 hour", foreground: true },
+          { id: "done", title: tr("Done"), foreground: true },
+          { id: "snooze", title: tr("Snooze 1 hour"), foreground: true },
         ],
       },
     ])
@@ -201,13 +202,13 @@ function handleAction(actionId: string, notification: unknown) {
   if (!card) return;
   if (actionId === "done") {
     st.updateCard(card.id, { progress: "completed" });
-    st.toast(`Marked “${card.title}” done`, { undo: true });
+    st.toast(tr("Marked “{title}” done", { title: card.title }), { undo: true });
   } else if (actionId === "snooze") {
     const at = new Date(Date.now() + SNOOZE_MS);
     const pad = (x: number) => String(x).padStart(2, "0");
     const reminder = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
     st.updateCard(card.id, { reminder });
-    st.toast(`Reminding you about “${card.title}” again at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`, { undo: true });
+    st.toast(tr("Reminding you about “{title}” again at {toLocaleTimeString}", { title: card.title, toLocaleTimeString: at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }), { undo: true });
   } else {
     // The reminder itself: open its card.
     st.openCard(card.id);

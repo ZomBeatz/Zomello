@@ -5,6 +5,7 @@ import type { Card, ID } from "../types";
 import { useStore } from "../store";
 import { dueStatus, isBlocked, parentIndex, prettyDateTime, subtaskIds } from "../utils";
 import { Modal, ProgressIcon } from "./ui";
+import { tr } from "../i18n";
 
 /**
  * The "Linked" sheet: everything a card is connected to, grouped by how. On a computer, hovering a card
@@ -19,11 +20,11 @@ const close = () => useLinkedSheet.setState({ cardId: null });
 export function linkedGroups(card: Card, cards: Record<ID, Card>): { name: string; icon: ReactNode; cards: Card[] }[] {
   const ofType = (t: string) => card.links.filter((l) => l.type === t).map((l) => cards[l.cardId]).filter(Boolean);
   return [
-    { name: "Part of", icon: <CornerDownRight size={14} />, cards: parentIndex(cards).get(card.id) ?? [] },
-    { name: "Sub-tasks", icon: <ListTree size={14} />, cards: subtaskIds(card).map((id) => cards[id]).filter(Boolean) },
-    { name: "Blocked by", icon: <Ban size={14} />, cards: ofType("blockedBy") },
-    { name: "Blocks", icon: <Octagon size={14} />, cards: ofType("blocks") },
-    { name: "Related", icon: <Link2 size={14} />, cards: ofType("relates") },
+    { name: tr("Part of"), icon: <CornerDownRight size={14} />, cards: parentIndex(cards).get(card.id) ?? [] },
+    { name: tr("Sub-tasks"), icon: <ListTree size={14} />, cards: subtaskIds(card).map((id) => cards[id]).filter(Boolean) },
+    { name: tr("Blocked by"), icon: <Ban size={14} />, cards: ofType("blockedBy") },
+    { name: tr("Blocks"), icon: <Octagon size={14} />, cards: ofType("blocks") },
+    { name: tr("Related"), icon: <Link2 size={14} />, cards: ofType("relates") },
   ].filter((g) => g.cards.length);
 }
 
@@ -45,14 +46,14 @@ export function LinkedSheetHost() {
     <Modal onClose={close} width={460} className="linked-sheet">
       <header className="linked-sheet-head">
         <div className="grow">
-          <span className="muted small">Linked to</span>
+          <span className="muted small">{tr("Linked to")}</span>
           <h3 className="ellipsis">{card.title}</h3>
         </div>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={16} />
         </button>
       </header>
-      {groups.length === 0 && <p className="muted">This card isn't linked to anything.</p>}
+      {groups.length === 0 && <p className="muted">{tr("This card isn't linked to anything.")}</p>}
       {groups.map((g) => (
         <section key={g.name}>
           <h4>
@@ -71,11 +72,11 @@ export function LinkedSheetHost() {
                       <span className="muted small ellipsis">
                         {otherBoard && `${boards[c.boardId]?.title ?? "?"} › `}
                         {lists[c.listId]?.title ?? ""}
-                        {c.archived && " (archived)"}
+                        {c.archived && tr(" (archived)")}
                       </span>
                     </span>
                     {c.progress !== "completed" && isBlocked(c, cards) && (
-                      <span className="badge blocked" title="Blocked by an unfinished task">
+                      <span className="badge blocked" title={tr("Blocked by an unfinished task")}>
                         <Ban size={12} />
                       </span>
                     )}
@@ -95,18 +96,18 @@ export function LinkedSheetHost() {
         {groups.length > 0 && (
           <button
             className="btn"
-            title="Show only this card and the cards linked to it"
+            title={tr("Show only this card and the cards linked to it")}
             onClick={() => {
               close();
               st.navigate({ page: "board", boardId: card.boardId });
               st.setFilter(card.boardId, { relatedTo: card.id, relatedDeep: false });
             }}
           >
-            <GitFork size={14} /> Show on board
+            <GitFork size={14} />{" "}{tr("Show on board")}
           </button>
         )}
         <button className="btn primary" onClick={() => open(card.id)}>
-          <ExternalLink size={14} /> Open card
+          <ExternalLink size={14} />{" "}{tr("Open card")}
         </button>
       </div>
     </Modal>

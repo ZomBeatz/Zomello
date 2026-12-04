@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { archiveCard, deleteCard } from "../actions";
 import { cardDestinations, cardsFor, sendCards } from "../cardTransfer";
 import { createPortal } from "react-dom";
-import { addDays, addHours, format, nextMonday, setHours, setMinutes } from "date-fns";
+import { addDays, addHours, nextMonday, setHours, setMinutes } from "date-fns";
 import {
   Archive,
   ArrowRightLeft,
@@ -45,6 +45,7 @@ import { byOrder, describeRecurrence, priorityList, PROGRESS, RECURRENCE_PRESETS
 import { Avatar } from "./ui";
 import { CardPicker, LabelPicker } from "./pickers";
 import { setProgress, toggleDone } from "../blocked";
+import { tr, format } from "../i18n";
 
 export interface MenuEntry {
   label?: ReactNode;
@@ -218,34 +219,34 @@ function cardMenu(cardId: ID): MenuEntry[] {
   const tomorrow9 = setMinutes(setHours(addDays(today, 1), 9), 0);
 
   return [
-    { label: "Open", icon: <ExternalLink size={14} />, onClick: () => st.openCard(cardId) },
+    { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => st.openCard(cardId) },
     {
-      label: st.selected.includes(cardId) ? "Unselect" : "Select",
+      label: st.selected.includes(cardId) ? tr("Unselect") : tr("Select"),
       icon: <ListChecks size={14} />,
       onClick: () => st.toggleSelected(cardId),
     },
     // Part of Board looks; still there for a card that already has its own choices.
     ...(featureOn(data.settings, "looks") || card.badges
-      ? [{ label: card.badges ? "Card display (custom)…" : "Card display…", icon: <SlidersHorizontal size={14} />, onClick: () => openCardDisplay(cardId) }]
+      ? [{ label: card.badges ? tr("Card display (custom)…") : tr("Card display…"), icon: <SlidersHorizontal size={14} />, onClick: () => openCardDisplay(cardId) }]
       : []),
     {
-      label: done ? "Mark incomplete" : "Mark complete",
+      label: done ? tr("Mark incomplete") : tr("Mark complete"),
       icon: done ? <CircleDashed size={14} /> : <CheckCircle2 size={14} />,
       onClick: () => toggleDone(card),
     },
     {
-      label: card.myDay === toISO(today) ? "Remove from My Day" : "Add to My Day",
+      label: card.myDay === toISO(today) ? tr("Remove from My Day") : tr("Add to My Day"),
       icon: <Sun size={14} />,
       onClick: () => set({ myDay: card.myDay === toISO(today) ? null : toISO(today) }),
     },
     { separator: true },
     {
-      label: "Progress",
+      label: tr("Progress"),
       icon: <CircleDashed size={14} />,
       submenu: PROGRESS.map((p) => ({ label: p.name, checked: card.progress === p.id, onClick: () => setProgress(cardId, p.id) })),
     },
     {
-      label: "Priority",
+      label: tr("Priority"),
       icon: <Flag size={14} />,
       submenu: priorityList(data.boards[card.boardId]).map((p) => ({
         label: (
@@ -259,12 +260,12 @@ function cardMenu(cardId: ID): MenuEntry[] {
       })),
     },
     {
-      label: "Labels",
+      label: tr("Labels"),
       icon: <Tag size={14} />,
       submenu: () => <LiveLabelPicker cardId={cardId} />,
     },
     {
-      label: "Assign",
+      label: tr("Assign"),
       icon: <UserPlus size={14} />,
       submenu: data.settings.people.length
         ? data.settings.people.map((p) => ({
@@ -281,21 +282,21 @@ function cardMenu(cardId: ID): MenuEntry[] {
               set({ assignees: cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p] });
             },
           }))
-        : [{ label: <span className="muted">Add people in Settings</span> }],
+        : [{ label: <span className="muted">{tr("Add people in Settings")}</span> }],
     },
     {
-      label: "Due date",
+      label: tr("Due date"),
       icon: <Calendar size={14} />,
       submenu: [
-        { label: "Today", onClick: () => set({ dueDate: toISO(today) }) },
-        { label: "Tomorrow", onClick: () => set({ dueDate: toISO(addDays(today, 1)) }) },
-        { label: "Next week (Mon)", onClick: () => set({ dueDate: toISO(nextMonday(today)) }) },
-        { label: "In 2 weeks", onClick: () => set({ dueDate: toISO(addDays(today, 14)) }) },
-        ...(card.dueDate ? [{ separator: true }, { label: "Remove due date", onClick: () => set({ dueDate: null }) }] : []),
+        { label: tr("Today"), onClick: () => set({ dueDate: toISO(today) }) },
+        { label: tr("Tomorrow"), onClick: () => set({ dueDate: toISO(addDays(today, 1)) }) },
+        { label: tr("Next week (Mon)"), onClick: () => set({ dueDate: toISO(nextMonday(today)) }) },
+        { label: tr("In 2 weeks"), onClick: () => set({ dueDate: toISO(addDays(today, 14)) }) },
+        ...(card.dueDate ? [{ separator: true }, { label: tr("Remove due date"), onClick: () => set({ dueDate: null }) }] : []),
       ],
     },
     {
-      label: "Repeat",
+      label: tr("Repeat"),
       icon: <Repeat size={14} />,
       feature: "planning",
       submenu: [
@@ -305,36 +306,36 @@ function cardMenu(cardId: ID): MenuEntry[] {
           onClick: () => set({ recurrence: p.rule, ...(p.rule && !card.dueDate ? { dueDate: toISO(today) } : {}) }),
         })),
         { separator: true },
-        { label: "Custom…", onClick: () => st.openCard(cardId) },
+        { label: tr("Custom…"), onClick: () => st.openCard(cardId) },
       ],
     },
     {
-      label: "Remind me",
+      label: tr("Remind me"),
       icon: <Bell size={14} />,
       submenu: [
-        { label: "In 1 hour", onClick: () => set({ reminder: at(addHours(today, 1)) }) },
-        { label: "In 3 hours", onClick: () => set({ reminder: at(addHours(today, 3)) }) },
-        { label: "Tomorrow 9:00", onClick: () => set({ reminder: at(tomorrow9) }) },
-        { label: "Next Monday 9:00", onClick: () => set({ reminder: at(setMinutes(setHours(nextMonday(today), 9), 0)) }) },
-        ...(card.reminder ? [{ separator: true }, { label: "Remove reminder", onClick: () => set({ reminder: null }) }] : []),
+        { label: tr("In 1 hour"), onClick: () => set({ reminder: at(addHours(today, 1)) }) },
+        { label: tr("In 3 hours"), onClick: () => set({ reminder: at(addHours(today, 3)) }) },
+        { label: tr("Tomorrow 9:00"), onClick: () => set({ reminder: at(tomorrow9) }) },
+        { label: tr("Next Monday 9:00"), onClick: () => set({ reminder: at(setMinutes(setHours(nextMonday(today), 9), 0)) }) },
+        ...(card.reminder ? [{ separator: true }, { label: tr("Remove reminder"), onClick: () => set({ reminder: null }) }] : []),
       ],
     },
     {
-      label: running ? "Pause timer" : "Start timer",
+      label: running ? tr("Pause timer") : tr("Start timer"),
       icon: running ? <Pause size={14} /> : <Play size={14} />,
       // A running timer can always be paused.
       feature: running ? undefined : "time",
       onClick: () => (running ? st.stopTimer() : st.startTimer(cardId)),
     },
     {
-      label: "Focus countdown",
+      label: tr("Focus countdown"),
       icon: <Hourglass size={14} />,
       feature: "time",
-      submenu: [10, 15, 25, 30, 45, 60].map((m) => ({ label: `${m} minutes`, onClick: () => st.startFocus(m, cardId) })),
+      submenu: [10, 15, 25, 30, 45, 60].map((m) => ({ label: tr("{m} minutes", { m }), onClick: () => st.startFocus(m, cardId) })),
     },
     { separator: true },
     {
-      label: "Move to bucket",
+      label: tr("Move to bucket"),
       icon: <ArrowRightLeft size={14} />,
       submenu: lists.map((l) => ({
         label: l.title,
@@ -343,7 +344,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
       })),
     },
     {
-      label: "Move to board",
+      label: tr("Move to board"),
       icon: <Kanban size={14} />,
       submenu: boards.length
         ? boards.map((b) => {
@@ -359,10 +360,10 @@ function cardMenu(cardId: ID): MenuEntry[] {
               ),
               submenu: bl.length
                 ? bl.map((l) => ({ label: l.title, onClick: () => useStore.getState().moveCardToBoard(cardId, b.id, l.id) }))
-                : [{ label: <span className="muted">No buckets</span> }],
+                : [{ label: <span className="muted">{tr("No buckets")}</span> }],
             };
           })
-        : [{ label: <span className="muted">No other boards</span> }],
+        : [{ label: <span className="muted">{tr("No other boards")}</span> }],
     },
     // Your other devices (a phone connected to this computer, or your computer and servers from a phone).
     ...((): MenuEntry[] => {
@@ -371,7 +372,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
       const ids = cardsFor(cardId);
       const many = ids.length > 1 ? ` (${ids.length})` : "";
       const to = (move: boolean): MenuEntry => ({
-        label: `${move ? "Move" : "Copy"} to device${many}`,
+        label: move ? tr("Move to device{many}", { many }) : tr("Copy to device{many}", { many }),
         icon: <MonitorSmartphone size={14} />,
         submenu: dests.map((d) => ({
           label: d.name,
@@ -389,7 +390,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
       return [to(true), to(false)];
     })(),
     {
-      label: "Link to task…",
+      label: tr("Link to task…"),
       icon: <Link2 size={14} />,
       feature: "linking",
       submenu: (close) => (
@@ -404,9 +405,9 @@ function cardMenu(cardId: ID): MenuEntry[] {
     },
     ...(hasRelations
       ? [
-          { label: "Linked tasks…", icon: <Network size={14} />, onClick: () => openLinked(cardId) },
+          { label: tr("Linked tasks…"), icon: <Network size={14} />, onClick: () => openLinked(cardId) },
           {
-            label: "Show related tasks",
+            label: tr("Show related tasks"),
             icon: <GitFork size={14} />,
             onClick: () => {
               st.navigate({ page: "board", boardId: card.boardId });
@@ -416,30 +417,30 @@ function cardMenu(cardId: ID): MenuEntry[] {
         ]
       : []),
     {
-      label: "Skip bucket rules",
+      label: tr("Skip bucket rules"),
       icon: <ZapOff size={14} />,
       checked: !!card.skipRules,
       feature: "automation",
       onClick: () => set({ skipRules: !card.skipRules || undefined }),
     },
     {
-      label: "Hand to AI…",
+      label: tr("Hand to AI…"),
       icon: <Bot size={14} />,
       feature: "ai",
       onClick: () => st.setOverlay({ aiDialog: { tab: "export", boardId: card.boardId, cardIds: [cardId] } }),
     },
-    { label: "Duplicate", icon: <Copy size={14} />, onClick: () => st.duplicateCard(cardId) },
-    { label: "Copy card", icon: <ClipboardCopy size={14} />, onClick: () => copyCards(card.boardId, [card], card.title) },
+    { label: tr("Duplicate"), icon: <Copy size={14} />, onClick: () => st.duplicateCard(cardId) },
+    { label: tr("Copy card"), icon: <ClipboardCopy size={14} />, onClick: () => copyCards(card.boardId, [card], card.title) },
     {
-      label: "Save as template",
+      label: tr("Save as template"),
       icon: <BookmarkPlus size={14} />,
       onClick: () => {
         st.saveTemplate(cardId, card.title);
-        st.toast(`Saved template "${card.title}" (rename it in Settings)`);
+        st.toast(tr("Saved template \"{title}\" (rename it in Settings)", { title: card.title }));
       },
     },
     {
-      label: "Archive",
+      label: tr("Archive"),
       icon: <Archive size={14} />,
       onClick: () => archiveCard(card),
     },

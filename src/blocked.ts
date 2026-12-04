@@ -2,6 +2,7 @@ import type { Card, ID, Progress } from "./types";
 import { useStore } from "./store";
 import { isBlocked } from "./utils";
 import { ask } from "./components/ui";
+import { tr } from "./i18n";
 
 /** The unfinished cards `card` is waiting on. */
 export const blockersOf = (card: Card, cards: Record<ID, Card>) =>
@@ -20,9 +21,9 @@ export async function okToComplete(ids: ID[]): Promise<boolean> {
   if (!blocked.length) return true;
   const msg =
     blocked.length === 1
-      ? `"${blocked[0].title}" is still blocked by ${blockersOf(blocked[0], cards).map((c) => `"${c.title}"`).join(", ")}. Mark it complete anyway?`
-      : `${blocked.length} of these cards are still blocked by unfinished tasks. Mark them complete anyway?`;
-  return ask(msg, { okText: "Complete anyway" });
+      ? tr("\"{title}\" is still blocked by {map}. Mark it complete anyway?", { title: blocked[0].title, map: blockersOf(blocked[0], cards).map((c) => `"${c.title}"`).join(", ") })
+      : tr("{blockedCount} of these cards are still blocked by unfinished tasks. Mark them complete anyway?", { blockedCount: blocked.length });
+  return ask(msg, { okText: tr("Complete anyway") });
 }
 
 /** Set a card's progress, asking first when completing a card that's still blocked. */

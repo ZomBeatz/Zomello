@@ -4,6 +4,7 @@ import { Check, CheckCircle2, CircleDashed, CircleDot, CirclePause, Hourglass, X
 import type { Board, Priority, Progress } from "../types";
 import { colorFor, initials, PALETTE, PRIORITIES, priorityList, priorityMeta, safeArea } from "../utils";
 import { useStore } from "../store";
+import { tr } from "../i18n";
 
 export function Modal({
   onClose,
@@ -180,7 +181,7 @@ export function ColorPicker({
   return (
     <div className="swatches">
       {allowNone && (
-        <button className={`swatch none ${value === null ? "sel" : ""}`} onClick={() => onChange(null)} title="None">
+        <button className={`swatch none ${value === null ? "sel" : ""}`} onClick={() => onChange(null)} title={tr("None")}>
           <X size={12} />
         </button>
       )}
@@ -280,7 +281,7 @@ export function InlineEdit({
   });
   if (!editing)
     return (
-      <span className={`inline-edit ${className}`} onClick={() => setEditing(true)} title="Click to edit">
+      <span className={`inline-edit ${className}`} onClick={() => setEditing(true)} title={tr("Click to edit")}>
         {value || <span className="muted">{placeholder}</span>}
       </span>
     );
@@ -365,7 +366,7 @@ export function ConfirmHost() {
       <p>{req.message}</p>
       <div className="row end gap">
         <button className="btn" onClick={() => done(false)}>
-          Cancel
+          {tr("Cancel")}
         </button>
         {req.altText && (
           <button className="btn" onClick={() => done("alt")}>
@@ -390,15 +391,15 @@ export function useIntro(id: string): { shown: boolean; dismiss: ReactNode } {
   };
   const dismiss = (
     <>
-      {" "}
+     {" "}
       <button
         className="link-btn"
         onClick={() => {
           set(true);
-          useStore.getState().toast("Hid the page's description.", { action: { label: "Undo", run: () => set(false) } });
+          useStore.getState().toast(tr("Hid the page's description."), { action: { label: tr("Undo"), run: () => set(false) } });
         }}
       >
-        dismiss
+        {tr("dismiss")}
       </button>
     </>
   );

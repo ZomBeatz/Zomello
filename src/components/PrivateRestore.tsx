@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { deviceWord } from "../storage";
 import type { AppData } from "../types";
 import { Modal } from "./ui";
+import { tr, trx } from "../i18n";
 
 /**
  * Phones and tablets: your computer sent back this device's private boards from a backup, locked with the
@@ -52,7 +53,7 @@ export function PrivateRestore() {
       const { invoke } = await import("@tauri-apps/api/core");
       const json = await invoke<string>("backup_open", { blob, password: pw });
       const n = useStore.getState().restoreBoards(JSON.parse(json) as Pick<AppData, "boards" | "lists" | "cards" | "ui">);
-      useStore.getState().toast(n ? `Restored ${n} private ${n === 1 ? "board" : "boards"}` : `Those private boards are already on this ${deviceWord}`);
+      useStore.getState().toast(n ? (n === 1 ? tr("Restored 1 private board") : tr("Restored {n} private boards", { n })) : tr("Those private boards are already on this {deviceWord}", { deviceWord }));
       await done(true);
     } catch (e) {
       setError(String(e));
@@ -65,9 +66,9 @@ export function PrivateRestore() {
     <Modal onClose={() => void done(false)} width={440}>
       <header className="customize-head">
         <h2>
-          <KeyRound size={18} /> Restore private boards
+          <KeyRound size={18} />{" "}{tr("Restore private boards")}
         </h2>
-        <button className="icon-btn" title="Not now" aria-label="Not now" onClick={() => void done(false)}>
+        <button className="icon-btn" title={tr("Not now")} aria-label={tr("Not now")} onClick={() => void done(false)}>
           <X size={18} />
         </button>
       </header>
@@ -79,17 +80,16 @@ export function PrivateRestore() {
         }}
       >
         <p className="small">
-          Your computer sent this {deviceWord}'s private boards from a backup. They're locked: enter the backup password you set to add them
-          here.
+          {trx("Your computer sent this {deviceWord}'s private boards from a backup. They're locked: enter the backup password you set to add them here.", { deviceWord })}
         </p>
-        <input type="password" autoFocus autoComplete="current-password" placeholder="Backup password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <input type="password" autoFocus autoComplete="current-password" placeholder={tr("Backup password")} value={pw} onChange={(e) => setPw(e.target.value)} />
         {error && <p className="danger-text small">{error}</p>}
         <div className="row gap-sm end">
           <button type="button" className="btn ghost" onClick={() => void done(true)}>
-            Don't restore them
+            {tr("Don't restore them")}
           </button>
           <button className="btn primary" disabled={busy || !pw}>
-            {busy ? "Opening…" : "Restore"}
+            {busy ? tr("Opening…") : tr("Restore")}
           </button>
         </div>
       </form>

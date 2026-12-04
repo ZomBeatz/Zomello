@@ -7,6 +7,7 @@ import { Avatar, ProgressIcon } from "../ui";
 import { openCardMenu } from "../ContextMenu";
 import { useWhen, withWhen } from "../WhenChip";
 import { setProgress, toggleDone } from "../../blocked";
+import { tr } from "../../i18n";
 
 type SortKey = "title" | "bucket" | "progress" | "priority" | "start" | "due" | "updated";
 const PROG_RANK = { notStarted: 0, inProgress: 1, waiting: 2, onHold: 3, completed: 4 };
@@ -52,7 +53,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
         <div className="list-add">
           <Plus size={16} />
           <input
-            placeholder={`Add a task to "${lists[0].title}"… (Enter)`}
+            placeholder={tr("Add a task to \"{title}\"… (Enter)", { title: lists[0].title })}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -70,15 +71,15 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
         <thead>
           <tr>
             <th style={{ width: 36 }} />
-            <Th k="title">Task</Th>
-            <Th k="bucket" w={140}>Bucket</Th>
-            <Th k="progress" w={130}>Progress</Th>
-            <Th k="priority" w={120}>Priority</Th>
-            <Th k="start" w={100}>Start</Th>
-            <Th k="due" w={100}>Due</Th>
-            <th style={{ width: 90 }}>Assigned</th>
-            <th style={{ width: 160 }}>Labels</th>
-            <th style={{ width: 70 }}>Checklist</th>
+            <Th k="title">{tr("Task")}</Th>
+            <Th k="bucket" w={140}>{tr("Bucket")}</Th>
+            <Th k="progress" w={130}>{tr("Progress")}</Th>
+            <Th k="priority" w={120}>{tr("Priority")}</Th>
+            <Th k="start" w={100}>{tr("Start")}</Th>
+            <Th k="due" w={100}>{tr("Due")}</Th>
+            <th style={{ width: 90 }}>{tr("Assigned")}</th>
+            <th style={{ width: 160 }}>{tr("Labels")}</th>
+            <th style={{ width: 70 }}>{tr("Checklist")}</th>
           </tr>
         </thead>
         <tbody>
@@ -107,7 +108,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                     {lists.map((l) => (
                       <option key={l.id} value={l.id}>{l.title}</option>
                     ))}
-                    {!listName[c.listId] && <option value={c.listId}>(archived)</option>}
+                    {!listName[c.listId] && <option value={c.listId}>{tr("(archived)")}</option>}
                   </select>
                 </td>
                 <td>
@@ -156,7 +157,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
           })}
         </tbody>
       </table>
-      {rows.length === 0 && <p className="muted center pad">No tasks match.</p>}
+      {rows.length === 0 && <p className="muted center pad">{tr("No tasks match.")}</p>}
     </div>
   );
 }

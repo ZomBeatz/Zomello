@@ -9,6 +9,7 @@ import {
   trackedMs, uid,
 } from "./utils";
 import type { ImportedBoard } from "./importers";
+import { tr } from "./i18n";
 
 /** Short, stable handle for a card in exports and AI replies. */
 export const shortId = (id: ID) => id.replace(/-/g, "").slice(0, 8);
@@ -92,19 +93,19 @@ const UPDATE_SPEC = `type Update = {
 
 function boardContext(board: Board, lists: List[], people: string[]) {
   const lines = [
-    `Board: "${board.title}"`,
-    ...(board.description.trim() ? [`About this board:\n${board.description.trim()}`] : []),
-    `Buckets (in order): ${lists.map((l) => `"${l.title}"`).join(", ") || "none yet"}`,
-    `Labels: ${board.labels.map((l) => `"${l.name}"`).join(", ") || "none"}`,
-    `People: ${people.map((p) => `"${p}"`).join(", ") || "none"}`,
+    tr("Board: \"{title}\"", { title: board.title }),
+    ...(board.description.trim() ? [tr("About this board:\n{description}", { description: board.description.trim() })] : []),
+    tr("Buckets (in order): {n}", { n: lists.map((l) => `"${l.title}"`).join(", ") || tr("none yet") }),
+    tr("Labels: {n}", { n: board.labels.map((l) => `"${l.name}"`).join(", ") || "none" }),
+    tr("People: {n}", { n: people.map((p) => `"${p}"`).join(", ") || "none" }),
   ];
-  if (board.fields.length) lines.push(`Custom fields:\n${board.fields.map((f) => `  - ${fieldSpec(f)}`).join("\n")}`);
-  lines.push(`Today is ${new Date().toISOString().slice(0, 10)}.`);
+  if (board.fields.length) lines.push(tr("Custom fields:\n{map}", { map: board.fields.map((f) => `  - ${fieldSpec(f)}`).join("\n") }));
+  lines.push(tr("Today is {slice}.", { slice: new Date().toISOString().slice(0, 10) }));
   return lines.join("\n");
 }
 
 const fieldSpec = (f: FieldDef) =>
-  `"${f.name}" (${f.type === "select" ? `one of: ${f.options.map((o) => `"${o.label}"`).join(", ")}` : f.type})`;
+  `"${f.name}" (${f.type === "select" ? tr("one of: {map}", { map: f.options.map((o) => `"${o.label}"`).join(", ") }) : f.type})`;
 
 const liveLists = (boardId: ID) =>
   Object.values(useStore.getState().data.lists)
@@ -126,10 +127,10 @@ export function promptAddCards(boardId: ID, listId: ID, request: string): string
 ${boardContext(board, liveLists(boardId), data.settings.people)}
 
 ## The bucket to add to: "${list.title}"
-${existing.length ? `It already has these cards (don't duplicate them):\n${existing.map((c) => `- ${c.title}`).join("\n")}` : "It's empty."}
+${existing.length ? tr("It already has these cards (don't duplicate them):\n{map}", { map: existing.map((c) => `- ${c.title}`).join("\n") }) : tr("It's empty.")}
 
 ## What I need
-${request.trim() || "(describe what you need here)"}
+${request.trim() || tr("(describe what you need here)")}
 
 ## How to answer
 Reply with ONE \`\`\`json code block in this shape (anything outside the block is ignored):
@@ -145,9 +146,9 @@ export function promptNewBoard(request: string): string {
   return `You're helping me set up a new board in my task board app (Zomello). It works like Trello / Microsoft Planner: a board has buckets (columns) and cards.
 
 ## What the board is for
-${request.trim() || "(describe the project here)"}
+${request.trim() || tr("(describe the project here)")}
 
-People who can be assigned: ${data.settings.people.map((p) => `"${p}"`).join(", ") || "just me"}
+People who can be assigned: ${data.settings.people.map((p) => `"${p}"`).join(", ") || tr("just me")}
 Today is ${new Date().toISOString().slice(0, 10)}.
 
 ## How to answer
@@ -171,7 +172,7 @@ export type DelegateTask = "workorder" | "triage" | "breakdown" | "prioritize" |
 export const DELEGATE_TASKS: { id: DelegateTask; name: string; ask: string; replies: boolean }[] = [
   {
     id: "workorder",
-    name: "Do them (work order, e.g. for a coding assistant)",
+    name: tr("Do them (work order, e.g. for a coding assistant)"),
     ask: `Work through the numbered items below, in order (most important first). For each one:
 1. Do it: fix the bug / build the feature / complete the task. Ask me if something is ambiguous rather than guessing.
 2. Check it works (build, run, test as appropriate).
@@ -181,30 +182,30 @@ When you're finished (or if you stop part-way), reply with the status JSON below
   },
   {
     id: "triage",
-    name: "Work through them (e.g. bugs)",
-    ask: "Go through each card. For each one, figure out the likely cause and a concrete fix or next step. Put your findings in a note, adjust priority if needed, and add checklist steps.",
+    name: tr("Work through them (e.g. bugs)"),
+    ask: tr("Go through each card. For each one, figure out the likely cause and a concrete fix or next step. Put your findings in a note, adjust priority if needed, and add checklist steps."),
     replies: true,
   },
   {
     id: "breakdown",
-    name: "Break them down",
-    ask: "Break each card into concrete steps. Small steps go in addChecklist; pieces big enough to be their own task go in addSubtasks.",
+    name: tr("Break them down"),
+    ask: tr("Break each card into concrete steps. Small steps go in addChecklist; pieces big enough to be their own task go in addSubtasks."),
     replies: true,
   },
   {
     id: "prioritize",
-    name: "Prioritize & estimate",
-    ask: "Set a sensible priority and a time estimate for each card, and suggest due dates where it makes sense. Explain your reasoning briefly in a note.",
+    name: tr("Prioritize & estimate"),
+    ask: tr("Set a sensible priority and a time estimate for each card, and suggest due dates where it makes sense. Explain your reasoning briefly in a note."),
     replies: true,
   },
   {
     id: "status",
-    name: "Summarize status",
-    ask: "Write me a short status summary: what's done, what's in progress, what's blocked or late, and what I should focus on next. Plain text is fine, no JSON needed.",
+    name: tr("Summarize status"),
+    ask: tr("Write me a short status summary: what's done, what's in progress, what's blocked or late, and what I should focus on next. Plain text is fine, no JSON needed."),
     replies: false,
   },
-  { id: "custom", name: "Something else…", ask: "", replies: true },
-  { id: "none", name: "Just the export", ask: "", replies: false },
+  { id: "custom", name: tr("Something else…"), ask: "", replies: true },
+  { id: "none", name: tr("Just the export"), ask: "", replies: false },
 ];
 
 /** Markdown description of cards for an AI (or a person). */
@@ -257,22 +258,22 @@ export function exportMarkdown(
         if (v) out.push(`- **${f.name}:** ${v}`);
       }
       const parents = Object.values(data.cards).filter((p) => subtaskIds(p).includes(c.id));
-      if (parents.length) out.push(`- **Sub-task of:** ${parents.map((p) => p.title).join(", ")}`);
+      if (parents.length) out.push(tr("- **Sub-task of:** {map}", { map: parents.map((p) => p.title).join(", ") }));
       for (const ln of c.links) {
         const o = data.cards[ln.cardId];
-        if (o) out.push(`- **${ln.type === "blocks" ? "Blocks" : ln.type === "blockedBy" ? "Blocked by" : "Related to"}:** ${o.title}`);
+        if (o) out.push(`- **${ln.type === "blocks" ? tr("Blocks") : ln.type === "blockedBy" ? tr("Blocked by") : tr("Related to")}:** ${o.title}`);
       }
       if (c.description.trim()) out.push("", c.description.trim());
       if (opts.checklists !== false && c.checklist.length) {
-        out.push("", "Checklist:");
+        out.push("", tr("Checklist:"));
         for (const i of c.checklist) out.push(`- [${i.done ? "x" : " "}] ${i.cardId ? data.cards[i.cardId]?.title ?? i.text : i.text}`);
       }
       if (opts.notes !== false && c.comments.length) {
-        out.push("", "Notes:");
+        out.push("", tr("Notes:"));
         for (const n of [...c.comments].reverse()) out.push(`> ${n.text.replace(/\n/g, "\n> ")}`);
       }
       const links = c.attachments.filter((a) => !a.stored);
-      if (links.length) out.push("", `Links: ${links.map((a) => `[${a.name}](${a.url})`).join(", ")}`);
+      if (links.length) out.push("", tr("Links: {map}", { map: links.map((a) => `[${a.name}](${a.url})`).join(", ") }));
       out.push("");
     }
   }
@@ -284,19 +285,8 @@ export function promptDelegate(boardId: ID, cards: Card[], task: DelegateTask, c
   const t = DELEGATE_TASKS.find((x) => x.id === task)!;
   const body = exportMarkdown(boardId, cards, { heading: scope, numbered: task === "workorder" });
   if (task === "none") return body;
-  const ask = task === "custom" ? custom.trim() || "(describe what you want done)" : t.ask;
-  return `You're helping me with tasks from my task board app (Zomello).
-
-## Context
-${boardContext(data.boards[boardId], liveLists(boardId), data.settings.people)}
-
-## What I need
-${ask}
-
-## The cards
-${body}
-${
-  t.replies
+  const ask = task === "custom" ? custom.trim() || tr("(describe what you want done)") : t.ask;
+  return tr("You're helping me with tasks from my task board app (Zomello).\n\n## Context\n{boardContext}\n\n## What I need\n{ask}\n\n## The cards\n{body}\n{n}", { boardContext: boardContext(data.boards[boardId], liveLists(boardId), data.settings.people), ask, body, n: t.replies
     ? `
 ## How to answer
 Explain whatever you like, then include ONE \`\`\`json code block with your changes, so I can apply them automatically:
@@ -307,14 +297,13 @@ ${UPDATE_SPEC}
 ${FORMAT_SPEC}
 
 Only include the fields you want to change. Use the ids exactly as given.`
-    : ""
-}`;
+    : "" });
 }
 
 export function promptBreakdownCard(cardId: ID): string {
   const { data } = useStore.getState();
   const c = data.cards[cardId];
-  return promptDelegate(c.boardId, [c], "breakdown", "", `Card: ${c.title}`);
+  return promptDelegate(c.boardId, [c], "breakdown", "", tr("Card: {title}", { title: c.title }));
 }
 
 // ------------------------------------------------------------------ reading a reply
@@ -344,7 +333,7 @@ export function parseReply(text: string): AiReply {
     else cards.push({ title: t });
   }
   if (cards.length) return { cards };
-  throw new Error("Couldn't find any cards or updates in that text. Paste the AI's whole reply (with its ```json block).");
+  throw new Error(tr("Couldn't find any cards or updates in that text. Paste the AI's whole reply (with its ```json block)."));
 }
 
 const asCard = (v: unknown): AiCard => (typeof v === "string" ? { title: v } : (v as AiCard));
@@ -416,7 +405,7 @@ function cardPatch(boardId: ID, c: AiCard): Partial<Card> {
 function createAiCard(listId: ID, c: AiCard): [ID, number] {
   const st = useStore.getState();
   const boardId = st.data.lists[listId].boardId;
-  const id = st.createCard(listId, String(c.title ?? "Untitled").slice(0, 300), cardPatch(boardId, c));
+  const id = st.createCard(listId, String(c.title ?? tr("Untitled")).slice(0, 300), cardPatch(boardId, c));
   let n = 1;
   for (const sub of c.subtasks ?? []) {
     const [subId, m] = createAiCard(listId, sub);
@@ -440,7 +429,7 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
   if (r.board) {
     const ib: ImportedBoard = {
       source: "Trello", // only used for the label; importBoard ignores it
-      title: r.board.title || "New board",
+      title: r.board.title || tr("New board"),
       labels: (r.board.labels ?? []).map((l, i) => ({ name: l.name, color: l.color ?? PALETTE[i % PALETTE.length] })),
       people: [],
       lists: r.board.buckets.map((b) => ({ name: b.title, cards: [] })),
@@ -455,7 +444,7 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
   }
 
   if (r.cards?.length) {
-    if (!target.listId) throw new Error("Pick a bucket for the new cards.");
+    if (!target.listId) throw new Error(tr("Pick a bucket for the new cards."));
     for (const c of r.cards) res.created += createAiCard(target.listId, c)[1];
   }
 

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { planLink, runsWhenOpened } from "./safeOpen";
 import { isRemote, remoteFileUrl, remoteLoad, remoteSave, remoteUpload } from "./remote";
 import { fileUrl as serverFileUrl, isServer, loadData as serverLoad, upload as serverUpload } from "./server";
+import { tr } from "./i18n";
 
 /** True when running inside the Tauri shell; false in a plain browser (vite dev). */
 /**
@@ -142,7 +143,7 @@ export async function saveRaw(json: string): Promise<void> {
 export async function exportFile(json: string, fileName: string, onShareLater?: (share: () => void) => void): Promise<string | null> {
   if (canSaveOnAndroid()) {
     const r = await saveOnAndroid(new TextEncoder().encode(json), fileName);
-    if (r === "failed") throw new Error("Android couldn't save the file there");
+    if (r === "failed") throw new Error(tr("Android couldn't save the file there"));
     return r === "saved" ? fileName : null;
   }
   if (isPhoneOrTablet) {
@@ -176,9 +177,9 @@ export async function readBackup(timestamp: number): Promise<string> {
 }
 
 export async function dataLocation(): Promise<string> {
-  if (isServer) return "On your Zomello Server (an admin can back it up from the Admin page)";
-  if (isRemote) return "On your computer (this device is connected to it)";
-  return inTauri ? invoke<string>("data_location") : "Browser localStorage (dev mode)";
+  if (isServer) return tr("On your Zomello Server (an admin can back it up from the Admin page)");
+  if (isRemote) return tr("On your computer (this device is connected to it)");
+  return inTauri ? invoke<string>("data_location") : tr("Browser localStorage (dev mode)");
 }
 
 export { fileUrlToPath } from "./safeOpen";
@@ -196,7 +197,7 @@ export async function openExternal(target: string): Promise<void> {
   const plan = planLink(target);
   if (!inTauri) {
     if (plan.kind === "web") window.open(plan.url, "_blank", "noopener");
-    else void say("Files on your computer open from the Zomello app.");
+    else void say(tr("Files on your computer open from the Zomello app."));
     return;
   }
   const { openUrl, openPath, revealItemInDir } = await import("@tauri-apps/plugin-opener");
@@ -206,8 +207,8 @@ export async function openExternal(target: string): Promise<void> {
     case "file":
       return openPath(plan.path);
     case "runs":
-      void say("That file runs a program, so Zomello shows it in its folder instead of opening it.");
-      return revealItemInDir(plan.path).catch(() => void say("Couldn't find that file."));
+      void say(tr("That file runs a program, so Zomello shows it in its folder instead of opening it."));
+      return revealItemInDir(plan.path).catch(() => void say(tr("Couldn't find that file.")));
     case "refused":
       void say(plan.why);
   }
@@ -265,7 +266,7 @@ export async function openStored(url: string): Promise<void> {
   const { openPath, revealItemInDir } = await import("@tauri-apps/plugin-opener");
   // An attached program or script (someone else may have attached it) is shown, never run.
   if (runsWhenOpened(abs)) {
-    void say("That file runs a program, so Zomello shows it in its folder instead of opening it.");
+    void say(tr("That file runs a program, so Zomello shows it in its folder instead of opening it."));
     return revealItemInDir(abs);
   }
   return openPath(abs);

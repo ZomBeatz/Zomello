@@ -1,4 +1,5 @@
 import { useStore } from "./store";
+import { tr } from "./i18n";
 
 /**
  * Easter egg #2: the beat pads in Settings → About sing "O", "I" and "A" (short clips in
@@ -134,7 +135,7 @@ export function padPressed(v: Vowel): { streak: number; done: boolean } {
   const s = st.data.settings;
   const first = !s.unlockedStyles.includes("partycat");
   st.updateSettings({ style: "partycat", unlockedStyles: first ? [...s.unlockedStyles, "partycat"] : s.unlockedStyles });
-  st.toast(first ? "🐱 You found Party Cat! Switch styles any time in Settings → Appearance." : "🐱 Party Cat on", { key: "style" });
+  st.toast(first ? tr("🐱 You found Party Cat! Switch styles any time in Settings → Appearance.") : tr("🐱 Party Cat on"), { key: "style" });
   confetti();
   return { streak: PATTERN.length, done: true };
 }

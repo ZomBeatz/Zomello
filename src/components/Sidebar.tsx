@@ -30,6 +30,7 @@ import { sendBoardToPhone } from "../phoneTransfer";
 import { deviceWord, isDesktopApp, isMobileApp } from "../storage";
 import { useFeature } from "../features";
 import { Avatar } from "./ui";
+import { tr, trx } from "../i18n";
 
 export function Sidebar() {
   const boards = useStore((s) => s.data.boards);
@@ -94,8 +95,8 @@ export function Sidebar() {
       <div className="brand">
         <button
           className="logo-btn"
-          aria-label="Zomello: go to Home"
-          title="Home"
+          aria-label={tr("Zomello: go to Home")}
+          title={tr("Home")}
           onClick={() => {
             // Remember where this burst of clicks started.
             const now = Date.now();
@@ -122,7 +123,7 @@ export function Sidebar() {
         </button>
         <button
           className="icon-btn tiny collapse-btn"
-          title={collapsed ? "Expand sidebar ([)" : "Collapse sidebar ([)"}
+          title={collapsed ? tr("Expand sidebar ([)") : tr("Collapse sidebar ([)")}
           onClick={() => (isBoardWindow ? setWinCollapsed(!collapsed) : updateSettings({ sidebarCollapsed: !collapsed }))}
         >
           {collapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
@@ -131,24 +132,24 @@ export function Sidebar() {
       {/* Only the middle scrolls: the logo stays at the top, Settings and Help at the bottom. */}
       <div ref={asideRef} className="sidebar-scroll">
         <div className="sidebar-fade top">
-          <button className="sidebar-more" tabIndex={-1} aria-label="Scroll up" title="Scroll up" onClick={() => scrollSidebar(asideRef.current, -1)}>
+          <button className="sidebar-more" tabIndex={-1} aria-label={tr("Scroll up")} title={tr("Scroll up")} onClick={() => scrollSidebar(asideRef.current, -1)}>
             <ChevronUp size={14} />
           </button>
         </div>
-        <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title="Quick add (N)">
+        <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title={tr("Quick add (N)")}>
           <Zap size={16} />
-          <span className="label">Quick add</span>
+          <span className="label">{tr("Quick add")}</span>
           <kbd className="label">N</kbd>
         </button>
-        <NavItem icon={<Search size={16} />} label="Search" kbd="Ctrl K" onClick={() => setOverlay({ searchOpen: true })} />
-        <NavItem icon={<Home size={16} />} label="Home" on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
-        <NavItem icon={<Sun size={16} />} label="My Day" on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />
-        <NavItem icon={<UserCheck size={16} />} label="My Tasks" on={route.page === "mytasks"} onClick={() => navigate({ page: "mytasks" })} />
+        <NavItem icon={<Search size={16} />} label={tr("Search")} kbd="Ctrl K" onClick={() => setOverlay({ searchOpen: true })} />
+        <NavItem icon={<Home size={16} />} label={tr("Home")} on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
+        <NavItem icon={<Sun size={16} />} label={tr("My Day")} on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />
+        <NavItem icon={<UserCheck size={16} />} label={tr("My Tasks")} on={route.page === "mytasks"} onClick={() => navigate({ page: "mytasks" })} />
 
         {starred.length > 0 && (
           <>
             <div className="nav-heading">
-              <Star size={12} /> <span className="label">Starred</span>
+              <Star size={12} /> <span className="label">{tr("Starred")}</span>
             </div>
             <BoardList list={starred} all={live} activeId={activeId} collapsed={collapsed} renaming={renaming} setRenaming={setRenaming} />
           </>
@@ -177,7 +178,7 @@ export function Sidebar() {
             <input
               autoFocus
               className="nav-input"
-              placeholder={addIn ? `Board name (in ${addIn})` : "Board name"}
+              placeholder={addIn ? tr("Board name (in {addIn})", { addIn }) : tr("Board name")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => {
@@ -201,7 +202,7 @@ export function Sidebar() {
                 setOverlay({ templatesOpen: true });
               }}
             >
-              <LayoutTemplate size={14} /> <span className="label">Or start from a template…</span>
+              <LayoutTemplate size={14} /> <span className="label">{tr("Or start from a template…")}</span>
             </button>
           );
           const categoryGroups = categories.map((cat) => {
@@ -214,7 +215,7 @@ export function Sidebar() {
                     className="nav-category-head"
                     onClick={() => useStore.getState().toggleCategoryCollapsed(cat)}
                     onContextMenu={(e) => openContextMenu(e, () => categoryMenu(cat))}
-                    title="Click to fold; right-click (or press and hold) to rename or remove"
+                    title={tr("Click to fold; right-click (or press and hold) to rename or remove")}
                     aria-expanded={!shut}
                   >
                     {shut ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
@@ -224,8 +225,8 @@ export function Sidebar() {
                   {!collapsed && (
                     <button
                       className="icon-btn tiny"
-                      title={`New board in ${cat}`}
-                      aria-label={`New board in ${cat}`}
+                      title={tr("New board in {cat}", { cat })}
+                      aria-label={tr("New board in {cat}", { cat })}
                       onClick={() => {
                         if (shut) useStore.getState().toggleCategoryCollapsed(cat);
                         setAddIn(cat);
@@ -240,7 +241,7 @@ export function Sidebar() {
                   <>
                     <BoardList list={inCat} all={live} activeId={activeId} collapsed={collapsed} renaming={renaming} setRenaming={setRenaming} />
                     {addIn === cat && addInput}
-                    {inCat.length === 0 && addIn !== cat && !collapsed && <p className="muted small place-empty">No boards yet</p>}
+                    {inCat.length === 0 && addIn !== cat && !collapsed && <p className="muted small place-empty">{tr("No boards yet")}</p>}
                   </>
                 )}
               </DropGroup>
@@ -255,7 +256,7 @@ export function Sidebar() {
               <BoardsDnd all={live}>
                 {!collapsed && categoryGroups}
                 <DropGroup name="">
-                  {loose.length > 0 && categories.length > 0 && !collapsed && <div className="place-subhead">Other boards</div>}
+                  {loose.length > 0 && categories.length > 0 && !collapsed && <div className="place-subhead">{tr("Other boards")}</div>}
                   <BoardList list={collapsed ? live : loose} all={live} activeId={activeId} collapsed={collapsed} renaming={renaming} setRenaming={setRenaming} />
                   {loose.length === 0 && categories.length > 0 && !collapsed && <NoSectionDrop />}
                 </DropGroup>
@@ -266,7 +267,7 @@ export function Sidebar() {
                 <input
                   autoFocus
                   className="nav-input"
-                  placeholder="Section name, e.g. Home Projects"
+                  placeholder={tr("Section name, e.g. Home Projects")}
                   value={sectionName}
                   onChange={(e) => setSectionName(e.target.value)}
                   onKeyDown={(e) => {
@@ -279,10 +280,10 @@ export function Sidebar() {
               {!collapsed && (
                 <div className="place-actions">
                   <button className="btn sm ghost" onClick={() => (setAddIn(null), setAdding(true))}>
-                    <Plus size={14} /> Board
+                    <Plus size={14} />{" "}{tr("Board")}
                   </button>
                   <button className="btn sm ghost" onClick={() => setAddingSection(true)}>
-                    <FolderPlus size={14} /> Section
+                    <FolderPlus size={14} />{" "}{tr("Section")}
                   </button>
                 </div>
               )}
@@ -293,8 +294,8 @@ export function Sidebar() {
           return (
             <>
               <div className="nav-heading">
-                <span className="label">Boards</span>
-                <button className="icon-btn tiny" title="New board" onClick={() => (setAddIn(null), setAdding(true))}>
+                <span className="label">{tr("Boards")}</span>
+                <button className="icon-btn tiny" title={tr("New board")} onClick={() => (setAddIn(null), setAdding(true))}>
                   <Plus size={14} />
                 </button>
               </div>
@@ -307,16 +308,16 @@ export function Sidebar() {
         {((isDesktopApp && !isExtraWindow) || (isRemote && !isDeviceWindow)) && <PhoneNav collapsed={collapsed} />}
         {!isServer && !isRemote && !placesMode && !isDeviceWindow && <ServerNav collapsed={collapsed} />}
         {inZomelloApp() && !placesMode && (
-          <button className="nav-item" onClick={() => goToPhone()} title={`Switch to the boards stored on this ${deviceWord}`}>
+          <button className="nav-item" onClick={() => goToPhone()} title={tr("Switch to the boards stored on this {deviceWord}", { deviceWord })}>
             <Smartphone size={16} />
-            <span className="label">Boards on this {deviceWord}</span>
+            <span className="label">{trx("Boards on this {deviceWord}", { deviceWord })}</span>
           </button>
         )}
 
         <div className="sidebar-fade bottom">
-          <button className="sidebar-more" tabIndex={-1} aria-label="Scroll down for more" title="More below" onClick={() => scrollSidebar(asideRef.current, 1)}>
+          <button className="sidebar-more" tabIndex={-1} aria-label={tr("Scroll down for more")} title={tr("More below")} onClick={() => scrollSidebar(asideRef.current, 1)}>
             <ChevronDown size={14} />
-            <span className="label">More</span>
+            <span className="label">{tr("More")}</span>
           </button>
         </div>
       </div>
@@ -330,15 +331,15 @@ export function Sidebar() {
         {(!hideFocus || focusRunning) && <FocusWidget collapsed={collapsed} />}
         <RunningTimer collapsed={collapsed} />
         {(!hideArchive || route.page === "archive") && (
-          <NavItem icon={<Archive size={16} />} label="Archive" on={route.page === "archive"} onClick={() => navigate({ page: "archive" })} />
+          <NavItem icon={<Archive size={16} />} label={tr("Archive")} on={route.page === "archive"} onClick={() => navigate({ page: "archive" })} />
         )}
         {isServer && me?.isAdmin && (
-          <NavItem icon={<Shield size={16} />} label="Admin" on={route.page === "admin"} onClick={() => navigate({ page: "admin" })} />
+          <NavItem icon={<Shield size={16} />} label={tr("Admin")} on={route.page === "admin"} onClick={() => navigate({ page: "admin" })} />
         )}
         {!isDeviceWindow && (
-          <NavItem icon={<Settings size={16} />} label="Settings" on={route.page === "settings"} onClick={() => navigate({ page: "settings" })} />
+          <NavItem icon={<Settings size={16} />} label={tr("Settings")} on={route.page === "settings"} onClick={() => navigate({ page: "settings" })} />
         )}
-        <NavItem icon={<CircleHelp size={16} />} label="Help" kbd="?" onClick={() => setOverlay({ helpOpen: true })} />
+        <NavItem icon={<CircleHelp size={16} />} label={tr("Help")} kbd="?" onClick={() => setOverlay({ helpOpen: true })} />
         {isServer && me && <AccountButton collapsed={collapsed} />}
       </div>
     </aside>
@@ -352,28 +353,28 @@ function ServerNav({ collapsed }: { collapsed: boolean }) {
   return (
     <>
       <div className="nav-heading">
-        <span className="label">{isMobileApp ? "Places" : "Servers"}</span>
-        <button className="icon-btn tiny" title="Add or manage servers" onClick={() => useStore.getState().navigate({ page: "settings" })}>
+        <span className="label">{isMobileApp ? tr("Places") : tr("Servers")}</span>
+        <button className="icon-btn tiny" title={tr("Add or manage servers")} onClick={() => useStore.getState().navigate({ page: "settings" })}>
           <Plus size={14} />
         </button>
       </div>
       {isMobileApp && (
-        <button className="nav-item active" title={`The boards stored on this ${deviceWord}`}>
+        <button className="nav-item active" title={tr("The boards stored on this {deviceWord}", { deviceWord })}>
           <Smartphone size={16} />
-          <span className="ellipsis label">This {deviceWord}</span>
+          <span className="ellipsis label">{trx("This {deviceWord}", { deviceWord })}</span>
         </button>
       )}
       {servers.map((s) => (
         <button
           key={s.id}
           className="nav-item"
-          title={collapsed ? s.name : `Open ${s.url}`}
+          title={collapsed ? s.name : tr("Open {url}", { url: s.url })}
           onClick={() => void openServer(s)}
           onContextMenu={(e) =>
             openContextMenu(e, () => [
-              { label: "Open", icon: <ExternalLink size={14} />, onClick: () => void openServer(s) },
+              { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => void openServer(s) },
               {
-                label: "Remove from this list",
+                label: tr("Remove from this list"),
                 icon: <X size={14} />,
                 onClick: () =>
                   useStore.getState().updateSettings({ servers: (useStore.getState().data.settings.servers ?? []).filter((x) => x.id !== s.id) }),
@@ -397,7 +398,7 @@ function RunningTimer({ collapsed }: { collapsed: boolean }) {
   const { card } = run;
   const total = card.time.reduce((s, t) => s + ((t.end ?? now) - t.start), 0);
   return (
-    <div className="running-timer" title={`Timer running: ${card.title}`}>
+    <div className="running-timer" title={tr("Timer running: {title}", { title: card.title })}>
       <span className="pulse" />
       {!collapsed && (
         <button className="grow ellipsis link-plain" onClick={() => useStore.getState().openCard(card.id)}>
@@ -405,7 +406,7 @@ function RunningTimer({ collapsed }: { collapsed: boolean }) {
         </button>
       )}
       <span className="timer-text">{formatDuration(total, true)}</span>
-      <button className="icon-btn tiny" title="Pause timer (time so far is kept)" onClick={() => useStore.getState().stopTimer()}>
+      <button className="icon-btn tiny" title={tr("Pause timer (time so far is kept)")} onClick={() => useStore.getState().stopTimer()}>
         <Pause size={13} />
       </button>
     </div>
@@ -428,23 +429,23 @@ function FocusWidget({ collapsed }: { collapsed: boolean }) {
     return (
       <Popover
         trigger={(_, t) => (
-          <button className="nav-item" onClick={t} title={collapsed ? "Focus timer" : undefined}>
+          <button className="nav-item" onClick={t} title={collapsed ? tr("Focus timer") : undefined}>
             <Hourglass size={16} />
-            <span className="label">Focus timer</span>
+            <span className="label">{tr("Focus timer")}</span>
           </button>
         )}
       >
         {(close) => (
           <div className="menu focus-menu">
-            <span className="menu-heading">Start a countdown</span>
-            <input placeholder="What are you focusing on? (optional)" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <span className="menu-heading">{tr("Start a countdown")}</span>
+            <input placeholder={tr("What are you focusing on? (optional)")} value={label} onChange={(e) => setLabel(e.target.value)} />
             <div className="focus-presets">
               {[5, 10, 15, 25, 30, 45, 60].map((m) => (
                 <button
                   key={m}
                   className={`chip-btn ${m === defaultMin ? "default" : ""}`}
                   onClick={() => {
-                    startFocus(m, null, label.trim() || "Focus");
+                    startFocus(m, null, label.trim() || tr("Focus"));
                     setLabel("");
                     close();
                   }}
@@ -459,18 +460,18 @@ function FocusWidget({ collapsed }: { collapsed: boolean }) {
                 e.preventDefault();
                 const m = parseDuration(custom);
                 if (!m) return;
-                startFocus(m, null, label.trim() || "Focus");
+                startFocus(m, null, label.trim() || tr("Focus"));
                 setCustom("");
                 setLabel("");
                 close();
               }}
             >
-              <input className="grow" placeholder="Custom: 20, 1h, 1:15…" value={custom} onChange={(e) => setCustom(e.target.value)} />
+              <input className="grow" placeholder={tr("Custom: 20, 1h, 1:15…")} value={custom} onChange={(e) => setCustom(e.target.value)} />
               <button className="btn sm primary" type="submit">
-                Start
+                {tr("Start")}
               </button>
             </form>
-            <p className="muted small">Tip: start one from a card to also track the time on it.</p>
+            <p className="muted small">{tr("Tip: start one from a card to also track the time on it.")}</p>
           </div>
         )}
       </Popover>
@@ -494,17 +495,17 @@ function FocusWidget({ collapsed }: { collapsed: boolean }) {
         <div className="focus-actions">
           {focus.endsAt ? (
             <button className="btn sm ghost" onClick={pauseFocus}>
-              <Pause size={12} /> Pause
+              <Pause size={12} />{" "}{tr("Pause")}
             </button>
           ) : (
             <button className="btn sm ghost" onClick={resumeFocus}>
-              <Play size={12} /> Resume
+              <Play size={12} />{" "}{tr("Resume")}
             </button>
           )}
           <button className="btn sm ghost" onClick={() => extendFocus(5)}>
             +5m
           </button>
-          <button className="btn sm ghost" title="Cancel the countdown" onClick={() => endFocus(false)}>
+          <button className="btn sm ghost" title={tr("Cancel the countdown")} onClick={() => endFocus(false)}>
             <X size={12} />
           </button>
         </div>
@@ -582,13 +583,13 @@ function BoardLink({
         void openBoardWindow(board.id, board.title);
       }}
       onContextMenu={(e) => openContextMenu(e, menu)}
-      title={collapsed ? board.title : "Drag to reorder · double-click to rename · middle-click for a new window · right-click for more"}
+      title={collapsed ? board.title : tr("Drag to reorder · double-click to rename · middle-click for a new window · right-click for more")}
     >
       {icon}
       <span className="ellipsis label">{board.title}</span>
       {!collapsed && (board.members?.length ?? 0) > 1 && <SharedMark board={board} />}
       {!collapsed && board.private && (
-        <span className="private-mark muted" title="Private: only on this device" aria-label="Private">
+        <span className="private-mark muted" title={tr("Private: only on this device")} aria-label={tr("Private")}>
           <Lock size={12} />
         </span>
       )}
@@ -603,8 +604,8 @@ function SharedMark({ board }: { board: Board }) {
   return (
     <span
       className="shared-icon"
-      aria-label="Shared"
-      title={mine ? `Shared with ${board.members!.length - 1} ${board.members!.length === 2 ? "person" : "people"}` : `${owner?.displayName ?? "Someone"}'s board`}
+      aria-label={tr("Shared")}
+      title={mine ? (board.members!.length === 2 ? tr("Shared with 1 person") : tr("Shared with {n} people", { n: board.members!.length - 1 })) : tr("{n}'s board", { n: owner?.displayName ?? tr("Someone") })}
     >
       <Users size={12} />
     </span>
@@ -708,7 +709,7 @@ function BoardsDnd({ all, children }: { all: Board[]; children: ReactNode }) {
           // Desktop: dropped on a connected phone's heading.
           const place = placesMode || isDesktopApp ? placeAt(e) : undefined;
           markPlace(undefined);
-          if (place?.dataset.device) return void dropOnPhone(String(active.id), { id: place.dataset.device, name: place.dataset.placeName ?? "your phone" });
+          if (place?.dataset.device) return void dropOnPhone(String(active.id), { id: place.dataset.device, name: place.dataset.placeName ?? tr("your phone") });
           if (place) return void dropOnPlace(String(active.id), { key: place.dataset.place!, name: place.dataset.placeName ?? "" });
           if (!over) return;
           const a = String(active.id);
@@ -754,7 +755,7 @@ function markPlace(el: HTMLElement | undefined) {
 async function dropOnPhone(boardId: string, phone: { id: string; name: string }) {
   const board = useStore.getState().data.boards[boardId];
   if (!board) return;
-  const pick = await askChoice(`Move “${board.title}” to ${phone.name}? Or keep it here and put a copy there.`, "Move", "Copy");
+  const pick = await askChoice(tr("Move “{title}” to {name}? Or keep it here and put a copy there.", { title: board.title, name: phone.name }), tr("Move"), tr("Copy"));
   if (pick) void sendBoardToPhone(boardId, phone, pick === "ok");
 }
 
@@ -763,10 +764,10 @@ async function dropOnPlace(boardId: string, to: { key: string; name: string }) {
   const board = useStore.getState().data.boards[boardId];
   if (!board) return;
   if (!ownsBoard(board)) {
-    if (await ask(`Copy “${board.title}” to ${to.name}?`, { okText: "Copy" })) void sendBoard(boardId, to, false);
+    if (await ask(tr("Copy “{title}” to {name}?", { title: board.title, name: to.name }), { okText: tr("Copy") })) void sendBoard(boardId, to, false);
     return;
   }
-  const pick = await askChoice(`Move “${board.title}” to ${to.name}? Or keep it here and put a copy there.`, "Move", "Copy");
+  const pick = await askChoice(tr("Move “{title}” to {name}? Or keep it here and put a copy there.", { title: board.title, name: to.name }), tr("Move"), tr("Copy"));
   if (pick) void sendBoard(boardId, to, pick === "ok");
 }
 
@@ -788,7 +789,7 @@ function NoSectionDrop() {
   if (!st?.dragging) return null;
   return (
     <DropGroup name="" className="no-section-drop">
-      Drop here for no section
+      {tr("Drop here for no section")}
     </DropGroup>
   );
 }
@@ -799,7 +800,7 @@ function AccountButton({ collapsed }: { collapsed: boolean }) {
   return (
     <Popover
       trigger={(_, t) => (
-        <button className="nav-item account-btn" onClick={t} title={collapsed ? name : "Your account"}>
+        <button className="nav-item account-btn" onClick={t} title={collapsed ? name : tr("Your account")}>
           <Avatar name={name} size={20} />
           <span className="label ellipsis">{name}</span>
         </button>
@@ -807,7 +808,7 @@ function AccountButton({ collapsed }: { collapsed: boolean }) {
     >
       {(close) => (
         <div className="menu">
-          <span className="menu-heading">Signed in as @{me?.username}</span>
+          <span className="menu-heading">{trx("Signed in as @{username}", { username: me?.username })}</span>
           <button
             className="menu-item"
             onClick={() => {
@@ -816,7 +817,7 @@ function AccountButton({ collapsed }: { collapsed: boolean }) {
               setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ behavior: "smooth" }), 100);
             }}
           >
-            <UserCog size={14} /> <span>Your account</span>
+            <UserCog size={14} /> <span>{tr("Your account")}</span>
           </button>
           <button
             className="menu-item"
@@ -827,7 +828,7 @@ function AccountButton({ collapsed }: { collapsed: boolean }) {
               location.reload();
             }}
           >
-            <LogOut size={14} /> <span>Sign out</span>
+            <LogOut size={14} /> <span>{tr("Sign out")}</span>
           </button>
         </div>
       )}

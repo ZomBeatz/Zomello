@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { parsePastedCards, pasteCards, readClipboard } from "../cardClipboard";
 import { byOrder, plural } from "../utils";
 import { Modal } from "./ui";
+import { tr } from "../i18n";
 
 /**
  * Paste cards: copied cards (from this or another device), an AI's reply, or any list. Fills in the
@@ -48,21 +49,21 @@ export function PasteCardsDialog({ boardId, listId, text: initial = "" }: { boar
     if (extra.length) st.updateSettings({ people: [...people, ...extra] });
     const n = pasteCards(found, boardId, bucket);
     close();
-    st.toast(`Added ${plural(n, "card")} to ${lists[bucket]?.title ?? "the board"}`, { undo: true });
+    st.toast(tr("Added {count} to {n}", { count: plural(n, "card"), n: lists[bucket]?.title ?? tr("the board") }), { undo: true });
   };
 
   if (!board) return null;
   return (
     <Modal onClose={close} width={560} className="paste-cards">
       <header className="customize-head">
-        <h2>Paste cards</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <h2>{tr("Paste cards")}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         <label className="field">
-          <span className="cf-name">Into</span>
+          <span className="cf-name">{tr("Into")}</span>
           <select value={bucket} onChange={(e) => setBucket(e.target.value)}>
             {buckets.map((l) => (
               <option key={l.id} value={l.id}>
@@ -72,13 +73,13 @@ export function PasteCardsDialog({ boardId, listId, text: initial = "" }: { boar
           </select>
         </label>
         <label className="field">
-          <span className="cf-name">Cards</span>
+          <span className="cf-name">{tr("Cards")}</span>
           <textarea
             className="paste-box"
             rows={9}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={"Paste cards copied from Zomello here (press and hold, then Paste).\nA plain list works too: one card per line."}
+            placeholder={tr("Paste cards copied from Zomello here (press and hold, then Paste).\nA plain list works too: one card per line.")}
             spellCheck={false}
           />
         </label>
@@ -91,10 +92,10 @@ export function PasteCardsDialog({ boardId, listId, text: initial = "" }: { boar
         )}
         <div className="row end gap">
           <button className="btn" onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </button>
           <button className="btn primary" disabled={!found.length || !bucket} onClick={add}>
-            <ClipboardPaste size={15} /> {found.length ? `Add ${plural(found.length, "card")}` : "Add cards"}
+            <ClipboardPaste size={15} /> {found.length ? tr("Add {count}", { count: plural(found.length, "card") }) : tr("Add cards")}
           </button>
         </div>
       </div>

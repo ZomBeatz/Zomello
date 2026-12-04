@@ -7,6 +7,7 @@ import {
 import { inTauri, openExternal } from "../storage";
 import { useStore } from "../store";
 import { AutoTextarea, useSaveOnUnmount } from "./ui";
+import { tr } from "../i18n";
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -26,7 +27,7 @@ DOMPurify.addHook("afterSanitizeAttributes", (node) => {
   node.removeAttribute("src");
   node.setAttribute("data-remote-src", src);
   node.setAttribute("class", "remote-img");
-  let host = "the web";
+  let host = tr("the web");
   try {
     host = new URL(src).host;
   } catch {
@@ -44,7 +45,7 @@ const PURIFY = {
 export const noteHtml = (text: string) => DOMPurify.sanitize(marked.parse(text, { async: false }) as string, PURIFY);
 
 /** Clipboard API first; falls back to the old selection + copy command (works in more webviews). */
-export async function copyText(text: string, done = "Copied to clipboard") {
+export async function copyText(text: string, done = tr("Copied to clipboard")) {
   let ok = false;
   try {
     if (inTauri) {
@@ -63,7 +64,7 @@ export async function copyText(text: string, done = "Copied to clipboard") {
       ta.remove();
     }
   }
-  useStore.getState().toast(ok ? done : "Couldn't copy. Select the text and press Ctrl+C.", { key: "copy" });
+  useStore.getState().toast(ok ? done : tr("Couldn't copy. Select the text and press Ctrl+C."), { key: "copy" });
 }
 const copy = copyText;
 
@@ -90,15 +91,15 @@ export function Markdown({
       const btn = document.createElement("button");
       btn.className = "code-copy";
       btn.type = "button";
-      btn.textContent = "Copy";
-      btn.title = "Copy code";
+      btn.textContent = tr("Copy");
+      btn.title = tr("Copy code");
       pre.appendChild(btn);
     });
     el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((cb, i) => {
       cb.disabled = !onToggleTask;
       cb.dataset.task = String(i);
     });
-    el.querySelectorAll(":not(pre) > code").forEach((c) => c.setAttribute("title", "Click to copy"));
+    el.querySelectorAll(":not(pre) > code").forEach((c) => c.setAttribute("title", tr("Click to copy")));
   }, [html, onToggleTask]);
 
   return (
@@ -201,20 +202,20 @@ function block(ta: HTMLTextAreaElement, text: string, cursorOffset: number) {
 }
 
 const ACTIONS: (Action | "sep")[] = [
-  { icon: <Bold size={15} />, title: "Bold (Ctrl+B)", key: "b", run: (t) => wrap(t, "**") },
-  { icon: <Italic size={15} />, title: "Italic (Ctrl+I)", key: "i", run: (t) => wrap(t, "_") },
-  { icon: <Strikethrough size={15} />, title: "Strikethrough", run: (t) => wrap(t, "~~") },
-  { icon: <Heading2 size={15} />, title: "Heading", run: (t) => prefixLines(t, () => "## ", /^#{1,6}\s/) },
+  { icon: <Bold size={15} />, title: tr("Bold (Ctrl+B)"), key: "b", run: (t) => wrap(t, "**") },
+  { icon: <Italic size={15} />, title: tr("Italic (Ctrl+I)"), key: "i", run: (t) => wrap(t, "_") },
+  { icon: <Strikethrough size={15} />, title: tr("Strikethrough"), run: (t) => wrap(t, "~~") },
+  { icon: <Heading2 size={15} />, title: tr("Heading"), run: (t) => prefixLines(t, () => "## ", /^#{1,6}\s/) },
   "sep",
-  { icon: <List size={15} />, title: "Bulleted list", run: (t) => prefixLines(t, () => "- ", /^[-*+]\s(?!\[)/) },
-  { icon: <ListOrdered size={15} />, title: "Numbered list", run: (t) => prefixLines(t, (i) => `${i + 1}. `, /^\d+\.\s/) },
-  { icon: <ListChecks size={15} />, title: "Checklist", run: (t) => prefixLines(t, () => "- [ ] ", /^[-*+]\s\[[ xX]\]\s/) },
-  { icon: <Quote size={15} />, title: "Quote", run: (t) => prefixLines(t, () => "> ", /^>\s?/) },
+  { icon: <List size={15} />, title: tr("Bulleted list"), run: (t) => prefixLines(t, () => "- ", /^[-*+]\s(?!\[)/) },
+  { icon: <ListOrdered size={15} />, title: tr("Numbered list"), run: (t) => prefixLines(t, (i) => `${i + 1}. `, /^\d+\.\s/) },
+  { icon: <ListChecks size={15} />, title: tr("Checklist"), run: (t) => prefixLines(t, () => "- [ ] ", /^[-*+]\s\[[ xX]\]\s/) },
+  { icon: <Quote size={15} />, title: tr("Quote"), run: (t) => prefixLines(t, () => "> ", /^>\s?/) },
   "sep",
-  { icon: <Code size={15} />, title: "Inline code (Ctrl+E)", key: "e", run: (t) => wrap(t, "`", "`", "code") },
+  { icon: <Code size={15} />, title: tr("Inline code (Ctrl+E)"), key: "e", run: (t) => wrap(t, "`", "`", "code") },
   {
     icon: <SquareCode size={15} />,
-    title: "Code block",
+    title: tr("Code block"),
     run: (t) => {
       const sel = t.value.slice(t.selectionStart, t.selectionEnd);
       block(t, "```\n" + (sel || "") + "\n```\n", 4);
@@ -222,21 +223,21 @@ const ACTIONS: (Action | "sep")[] = [
   },
   {
     icon: <Link2 size={15} />,
-    title: "Link (Ctrl+K)",
+    title: tr("Link (Ctrl+K)"),
     key: "k",
     run: (t) => {
       const { selectionStart: s, selectionEnd: e, value } = t;
       const sel = value.slice(s, e);
       const isUrl = /^https?:\/\//.test(sel);
-      const text = isUrl ? `[link](${sel})` : `[${sel || "link text"}](https://)`;
+      const text = isUrl ? tr("[link]({sel})", { sel }) : tr("[{n}](https://)", { n: sel || tr("link text") });
       insert(t, text, s, e);
       // Select the part that still needs typing.
       if (isUrl) t.setSelectionRange(s + 1, s + 5);
       else t.setSelectionRange(s + text.length - 9, s + text.length - 1);
     },
   },
-  { icon: <Table size={15} />, title: "Table", run: (t) => block(t, "| Column | Column |\n| --- | --- |\n| | |\n", 2) },
-  { icon: <Minus size={15} />, title: "Divider", run: (t) => block(t, "\n---\n", 5) },
+  { icon: <Table size={15} />, title: tr("Table"), run: (t) => block(t, tr("| Column | Column |\n| --- | --- |\n| | |\n"), 2) },
+  { icon: <Minus size={15} />, title: tr("Divider"), run: (t) => block(t, "\n---\n", 5) },
 ];
 
 /** Textarea with a formatting toolbar. */
@@ -264,7 +265,7 @@ export function MarkdownEditor({
         if (!e.currentTarget.contains(e.relatedTarget as Node)) onBlur?.(e);
       }}
     >
-      <div className="md-toolbar" role="toolbar" aria-label="Formatting">
+      <div className="md-toolbar" role="toolbar" aria-label={tr("Formatting")}>
         {ACTIONS.map((a, i) =>
           a === "sep" ? (
             <span key={i} className="md-sep" />
@@ -362,7 +363,7 @@ export function MarkdownField({
             }
           }}
         />
-        <span className="muted small">Click outside or press Esc to finish. Markdown works too.</span>
+        <span className="muted small">{tr("Click outside or press Esc to finish. Markdown works too.")}</span>
       </div>
     );
   return (
@@ -378,7 +379,7 @@ export function MarkdownField({
     >
       {value ? (
         <>
-          <button className="icon-btn tiny md-edit-btn" title="Edit" onClick={start}>
+          <button className="icon-btn tiny md-edit-btn" title={tr("Edit")} onClick={start}>
             <Pencil size={13} />
           </button>
           <Markdown text={value} onToggleTask={(i) => onSave(toggleTask(value, i))} />

@@ -1,4 +1,5 @@
 import type { AppData, Board, Card, ID, List, MemberRole } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Talking to a Zomello Server (several people, accounts, shared boards). The server marks its page
@@ -154,7 +155,7 @@ export const admin = {
 export async function loadData(): Promise<string> {
   const res = await fetch("/api/data", { credentials: "same-origin" });
   if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-  if (!res.ok) throw new Error(`Couldn't load your boards (${res.status})`);
+  if (!res.ok) throw new Error(tr("Couldn't load your boards ({status})", { status: res.status }));
   return res.text();
 }
 

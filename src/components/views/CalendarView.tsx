@@ -7,7 +7,6 @@ import {
   differenceInCalendarDays,
   endOfMonth,
   endOfWeek,
-  format,
   isSameDay,
   isSameMonth,
   isToday,
@@ -23,6 +22,7 @@ import { useStore } from "../../store";
 import { cardSpan, fromISO, prettyTime, progressMeta, toISO } from "../../utils";
 import { ProgressIcon } from "../ui";
 import { openCardMenu } from "../ContextMenu";
+import { format, tr, trx } from "../../i18n";
 
 type CalView = "month" | "week" | "day";
 const VIEW_KEY = "zomello-calendar-view";
@@ -116,7 +116,7 @@ function Block({ card, color, style, onOpen, label, endMinutes, onResize }: {
       <span className="ev-time">{label}</span>
       <span
         className="block-resize"
-        title="Drag to change when it ends"
+        title={tr("Drag to change when it ends")}
         aria-hidden
         // Not a move: keep the drag-and-drop from starting.
         onMouseDown={stop}
@@ -149,7 +149,7 @@ function Block({ card, color, style, onOpen, label, endMinutes, onResize }: {
 /** A calendar-feed event: read-only, in its calendar's color. */
 function EventChip({ event: e, style }: { event: FeedEvent; style?: React.CSSProperties }) {
   const time = e.allDay ? "" : format(e.start, "p").replace(":00", "").replace(" ", "").toLowerCase();
-  const when = e.allDay ? "All day" : `${format(e.start, "p")}${e.end ? ` to ${format(e.end, "p")}` : ""}`;
+  const when = e.allDay ? tr("All day") : (e.end ? tr("{start} to {end}", { start: format(e.start, "p"), end: format(e.end, "p") }) : format(e.start, "p"));
   return (
     <div
       className={`cal-event ${e.allDay ? "all-day" : ""} ${style ? "in-grid" : ""}`}
@@ -324,7 +324,7 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
   );
   const addOn = (iso: string, extra: Partial<Card> = {}) => {
     if (!lists.length) return;
-    openCard(createCard(lists[0].id, "New task", { dueDate: iso, ...extra }));
+    openCard(createCard(lists[0].id, tr("New task"), { dueDate: iso, ...extra }));
   };
 
   const step = (n: number) =>
@@ -333,7 +333,7 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
     view === "month"
       ? format(cursor, "MMMM yyyy")
       : view === "week"
-        ? `${format(days[0], "MMM d")} to ${format(days[6], isSameMonth(days[0], days[6]) ? "d, yyyy" : "MMM d, yyyy")}`
+        ? tr("{start} to {end}", { start: format(days[0], "MMM d"), end: format(days[6], isSameMonth(days[0], days[6]) ? "d, yyyy" : "MMM d, yyyy") })
         : format(cursor, "EEEE, MMM d");
   const unit = view === "month" ? "month" : view === "week" ? "week" : "day";
 
@@ -371,31 +371,31 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
     <div className="calendar-wrap">
       <div className="calendar">
         <div className="cal-toolbar">
-          <button className="icon-btn" title={`Previous ${unit}`} aria-label={`Previous ${unit}`} onClick={() => step(-1)}>
+          <button className="icon-btn" title={tr("Previous " + unit)} aria-label={tr("Previous " + unit)} onClick={() => step(-1)}>
             <ChevronLeft size={18} />
           </button>
           <h2>{title}</h2>
-          <button className="icon-btn" title={`Next ${unit}`} aria-label={`Next ${unit}`} onClick={() => step(1)}>
+          <button className="icon-btn" title={tr("Next " + unit)} aria-label={tr("Next " + unit)} onClick={() => step(1)}>
             <ChevronRight size={18} />
           </button>
           <button className="btn sm" onClick={() => setCursor(startOfDay(new Date()))}>
-            Today
+            {tr("Today")}
           </button>
-          <div className="seg cal-views" role="group" aria-label="Calendar view">
+          <div className="seg cal-views" role="group" aria-label={tr("Calendar view")}>
             {(["day", "week", "month"] as CalView[]).map((v) => (
               <button key={v} className={view === v ? "active" : ""} aria-pressed={view === v} onClick={() => setView(v)}>
-                {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
+                {v === "day" ? tr("Day") : v === "week" ? tr("Week") : tr("Month")}
               </button>
             ))}
           </div>
           {feeds.hasFeeds && (
-            <button className="btn ghost sm" title="Fetch the calendars again now" onClick={feeds.reload}>
-              <RefreshCw size={13} /> Calendars
+            <button className="btn ghost sm" title={tr("Fetch the calendars again now")} onClick={feeds.reload}>
+              <RefreshCw size={13} />{" "}{tr("Calendars")}
             </button>
           )}
           {feeds.errors.length > 0 && (
             <span className="small danger-text" title={feeds.errors.map((e) => `${e.feed.name}: ${e.message}`).join("\n")}>
-              Couldn't load {feeds.errors.map((e) => e.feed.name).join(", ")}
+              {trx("Couldn't load {map}", { map: feeds.errors.map((e) => e.feed.name).join(", ") })}
             </span>
           )}
         </div>
@@ -426,8 +426,8 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
         )}
       </div>
       <DropCell id="unscheduled" className="cal-side">
-        <h3>Unscheduled</h3>
-        <p className="muted small">Drag onto a day to set a due date, or onto a time in Week or Day. Drop here to clear it.</p>
+        <h3>{tr("Unscheduled")}</h3>
+        <p className="muted small">{tr("Drag onto a day to set a due date, or onto a time in Week or Day. Drop here to clear it.")}</p>
         {unscheduled.map(chip)}
       </DropCell>
     </div>
@@ -474,7 +474,7 @@ function MonthGrid({ days, month, multi, byDay, eventsByDay, colorOf, chip, onOp
                     <div className="cal-day-head">
                       <span className="num">{format(d, "d")}</span>
                       {onAdd && (
-                        <button className="icon-btn tiny" title="Add card due this day" aria-label="Add card due this day" onClick={() => onAdd(iso)}>
+                        <button className="icon-btn tiny" title={tr("Add card due this day")} aria-label={tr("Add card due this day")} onClick={() => onAdd(iso)}>
                           <Plus size={13} />
                         </button>
                       )}
@@ -555,14 +555,14 @@ function TimeGrid({ days, cards, multi, feedEvents, colorOf, onOpen, onAdd, onPi
       <div className="cal-time-head" style={cols}>
         <div />
         {days.map((d) => (
-          <button key={toISO(d)} className={`cal-col-head ${isToday(d) ? "today" : ""}`} onClick={() => onPickDay(d)} title="Show this day">
+          <button key={toISO(d)} className={`cal-col-head ${isToday(d) ? "today" : ""}`} onClick={() => onPickDay(d)} title={tr("Show this day")}>
             <span className="dow">{format(d, "EEE")}</span>
             <span className="num">{format(d, "d")}</span>
           </button>
         ))}
       </div>
       <div className="cal-allday" style={{ ...cols, minHeight: Math.max(30, 6 + lanes * BAR_PX + chipRows * BAR_PX) }}>
-        <div className="cal-hour-label">All day</div>
+        <div className="cal-hour-label">{tr("All day")}</div>
         {days.map((d) => {
           const iso = toISO(d);
           return (
@@ -651,7 +651,7 @@ function TimeGrid({ days, cards, multi, feedEvents, colorOf, onOpen, onAdd, onPi
                       color={colorOf(b.card)}
                       style={style}
                       onOpen={() => onOpen(b.card.id)}
-                      label={`${format(b.start, "p")} to ${format(b.end, "p")}`}
+                      label={tr("{start} to {end}", { start: format(b.start, "p"), end: format(b.end, "p") })}
                       endMinutes={isSameDay(b.start, b.end) ? b.end.getHours() * 60 + b.end.getMinutes() : 24 * 60 - 1}
                       onResize={(end) => {
                         const startMin = b.start.getHours() * 60 + b.start.getMinutes();

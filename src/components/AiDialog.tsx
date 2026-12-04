@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { format } from "date-fns";
+
 import { AlertTriangle, Bot, ClipboardCopy, Download, Sparkles, Wand2, X } from "lucide-react";
 import { useStore, type AiDialogState } from "../store";
 import type { Card, ID } from "../types";
@@ -11,6 +11,7 @@ import {
 } from "../ai";
 import { copyText } from "./Markdown";
 import { Modal } from "./ui";
+import { tr, trx, format } from "../i18n";
 
 /** AI hand-off: build prompts / exports to paste into any AI, and apply what it sends back. */
 export function AiDialog({ init }: { init: AiDialogState }) {
@@ -20,21 +21,21 @@ export function AiDialog({ init }: { init: AiDialogState }) {
     <Modal onClose={close} width={760} className="ai-dialog">
       <header className="customize-head">
         <h2>
-          <Bot size={20} /> AI tools
+          <Bot size={20} />{" "}{tr("AI tools")}
         </h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="ai-tabs seg">
         <button className={tab === "ask" ? "active" : ""} onClick={() => setTab("ask")}>
-          <Sparkles size={14} /> Ask AI for cards
+          <Sparkles size={14} />{" "}{tr("Ask AI for cards")}
         </button>
         <button className={tab === "export" ? "active" : ""} onClick={() => setTab("export")}>
-          <ClipboardCopy size={14} /> Export for AI
+          <ClipboardCopy size={14} />{" "}{tr("Export for AI")}
         </button>
         <button className={tab === "apply" ? "active" : ""} onClick={() => setTab("apply")}>
-          <Wand2 size={14} /> Apply AI reply
+          <Wand2 size={14} />{" "}{tr("Apply AI reply")}
         </button>
       </div>
       <div className="customize-body">
@@ -42,8 +43,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
         {tab === "export" && <ExportTab init={init} onNext={() => setTab("apply")} />}
         {tab === "apply" && <ApplyTab init={init} onDone={close} />}
         <p className="muted small ai-note">
-          Zomello doesn't connect to any AI. Copy the text into whichever assistant you like, then paste its reply under
-          “Apply AI reply”. Nothing changes until you press Apply, and Ctrl+Z undoes it.
+          {tr("Zomello doesn't connect to any AI. Copy the text into whichever assistant you like, then paste its reply under “Apply AI reply”. Nothing changes until you press Apply, and Ctrl+Z undoes it.")}
         </p>
       </div>
     </Modal>
@@ -69,25 +69,25 @@ function Output({ text, fileName, onNext }: { text: string; fileName: string; on
       <textarea readOnly value={text} spellCheck={false} onFocus={(e) => e.target.select()} />
       <div className="row gap-sm wrap">
         <button className="btn primary" onClick={() => copyText(text)}>
-          <ClipboardCopy size={14} /> Copy
+          <ClipboardCopy size={14} />{" "}{tr("Copy")}
         </button>
         <button
           className="btn"
           onClick={async () => {
             const path = await exportFile(text, fileName, (share) =>
-              useStore.getState().toast("The file is ready.", { action: { label: "Share", run: share } }),
+              useStore.getState().toast(tr("The file is ready."), { action: { label: tr("Share"), run: share } }),
             );
-            if (path) useStore.getState().toast(`Saved ${path}`);
+            if (path) useStore.getState().toast(tr("Saved {path}", { path }));
           }}
         >
-          <Download size={14} /> Save as file
+          <Download size={14} />{" "}{tr("Save as file")}
         </button>
         <span className="muted small grow">
-          {text.length.toLocaleString()} characters · ~{Math.ceil(text.length / 4).toLocaleString()} tokens
+          {trx("{textCount} characters · ~{ceil} tokens", { textCount: text.length.toLocaleString(), ceil: Math.ceil(text.length / 4).toLocaleString() })}
         </span>
         {onNext && (
           <button className="btn ghost" onClick={onNext}>
-            Got a reply? Apply it →
+            {tr("Got a reply? Apply it →")}
           </button>
         )}
       </div>
@@ -112,16 +112,16 @@ function AskTab({ init, onNext }: { init: AiDialogState; onNext: () => void }) {
     <>
       <div className="seg">
         <button className={mode === "cards" ? "active" : ""} onClick={() => setMode("cards")} disabled={!boards.length}>
-          Add cards to a bucket
+          {tr("Add cards to a bucket")}
         </button>
         <button className={mode === "board" ? "active" : ""} onClick={() => setMode("board")}>
-          Build a new board
+          {tr("Build a new board")}
         </button>
       </div>
       {mode === "cards" && (
         <div className="row gap wrap">
           <label className="field grow">
-            <span className="cf-name">Board</span>
+            <span className="cf-name">{tr("Board")}</span>
             <select value={boardId} onChange={(e) => setBoardId(e.target.value)}>
               {boards.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -131,7 +131,7 @@ function AskTab({ init, onNext }: { init: AiDialogState; onNext: () => void }) {
             </select>
           </label>
           <label className="field grow">
-            <span className="cf-name">Bucket</span>
+            <span className="cf-name">{tr("Bucket")}</span>
             <select value={effList} onChange={(e) => setListId(e.target.value)}>
               {lists.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -143,13 +143,13 @@ function AskTab({ init, onNext }: { init: AiDialogState; onNext: () => void }) {
         </div>
       )}
       <label className="field">
-        <span className="cf-name">{mode === "board" ? "What's the board for?" : "What do you need?"}</span>
+        <span className="cf-name">{mode === "board" ? tr("What's the board for?") : tr("What do you need?")}</span>
         <textarea
           rows={3}
           placeholder={
             mode === "board"
-              ? "e.g. Plan the launch of my new podcast: recording setup, first 5 episodes, artwork, publishing…"
-              : "e.g. Cards for setting up a home media server with Jellyfin, including hardware and backups"
+              ? tr("e.g. Plan the launch of my new podcast: recording setup, first 5 episodes, artwork, publishing…")
+              : tr("e.g. Cards for setting up a home media server with Jellyfin, including hardware and backups")
           }
           value={request}
           onChange={(e) => setRequest(e.target.value)}
@@ -186,12 +186,12 @@ function ExportTab({ init, onNext }: { init: AiDialogState; onNext: () => void }
 
   const scopeName =
     scope === "list"
-      ? `Bucket: ${data.lists[effList ?? ""]?.title ?? ""}`
+      ? tr("Bucket: {n}", { n: data.lists[effList ?? ""]?.title ?? "" })
       : scope === "cards"
         ? cards.length === 1
-          ? `Card: ${cards[0].title}`
+          ? tr("Card: {title}", { title: cards[0].title })
           : plural(cards.length, "card")
-        : `${data.boards[boardId ?? ""]?.title ?? ""}${scope === "filtered" ? " (filtered)" : ""}`;
+        : `${data.boards[boardId ?? ""]?.title ?? ""}${scope === "filtered" ? tr(" (filtered)") : ""}`;
   const text = useMemo(
     () => (boardId ? promptDelegate(boardId, done ? cards : cards.filter((c) => c.progress !== "completed"), task, custom, scopeName) : ""),
     [boardId, cards, task, custom, scopeName, done],
@@ -201,7 +201,7 @@ function ExportTab({ init, onNext }: { init: AiDialogState; onNext: () => void }
     <>
       <div className="row gap wrap">
         <label className="field grow">
-          <span className="cf-name">Board</span>
+          <span className="cf-name">{tr("Board")}</span>
           <select
             value={boardId}
             onChange={(e) => {
@@ -217,17 +217,17 @@ function ExportTab({ init, onNext }: { init: AiDialogState; onNext: () => void }
           </select>
         </label>
         <label className="field grow">
-          <span className="cf-name">What to export</span>
+          <span className="cf-name">{tr("What to export")}</span>
           <select value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-            <option value="board">The whole board</option>
-            <option value="list">One bucket</option>
-            <option value="filtered">Cards matching the board's current filter</option>
-            {init.cardIds?.length ? <option value="cards">The selected card{init.cardIds.length > 1 ? "s" : ""}</option> : null}
+            <option value="board">{tr("The whole board")}</option>
+            <option value="list">{tr("One bucket")}</option>
+            <option value="filtered">{tr("Cards matching the board's current filter")}</option>
+            {init.cardIds?.length ? <option value="cards">{init.cardIds.length > 1 ? tr("The selected cards") : tr("The selected card")}</option> : null}
           </select>
         </label>
         {scope === "list" && (
           <label className="field grow">
-            <span className="cf-name">Bucket</span>
+            <span className="cf-name">{tr("Bucket")}</span>
             <select value={effList} onChange={(e) => setListId(e.target.value)}>
               {lists.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -240,7 +240,7 @@ function ExportTab({ init, onNext }: { init: AiDialogState; onNext: () => void }
       </div>
       <div className="row gap wrap">
         <label className="field grow">
-          <span className="cf-name">Ask the AI to…</span>
+          <span className="cf-name">{tr("Ask the AI to…")}</span>
           <select value={task} onChange={(e) => setTask(e.target.value as DelegateTask)}>
             {DELEGATE_TASKS.map((t) => (
               <option key={t.id} value={t.id}>
@@ -250,13 +250,13 @@ function ExportTab({ init, onNext }: { init: AiDialogState; onNext: () => void }
           </select>
         </label>
         <label className="check-row">
-          <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> Include completed cards
+          <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />{" "}{tr("Include completed cards")}
         </label>
       </div>
       {task === "custom" && (
-        <textarea rows={2} placeholder="What should the AI do with these cards?" value={custom} onChange={(e) => setCustom(e.target.value)} />
+        <textarea rows={2} placeholder={tr("What should the AI do with these cards?")} value={custom} onChange={(e) => setCustom(e.target.value)} />
       )}
-      <p className="muted small">{cards.length} card{cards.length === 1 ? "" : "s"} included.</p>
+      <p className="muted small">{cards.length === 1 ? tr("1 card included.") : tr("{cardsCount} cards included.", { cardsCount: cards.length })}</p>
       <Output
         text={text}
         fileName={`zomello-${(scopeName || "export").replace(/[^\w-]+/g, "-").toLowerCase()}-${format(new Date(), "yyyyMMdd")}.md`}
@@ -290,9 +290,9 @@ function ApplyTab({ init, onDone }: { init: AiDialogState; onDone: () => void })
     const st = useStore.getState();
     try {
       const res = applyReply(parsed.reply, { boardId: boardId ?? null, listId: effList ?? null });
-      const parts = [res.created && `${res.created} card${res.created === 1 ? "" : "s"} added`, res.updated && `${res.updated} updated`].filter(Boolean);
-      st.toast(`AI reply applied: ${parts.join(", ") || "nothing to change"}`, { undo: true });
-      if (res.missing.length) st.toast(`Couldn't find card id${res.missing.length > 1 ? "s" : ""}: ${res.missing.join(", ")}`);
+      const parts = [res.created && (res.created === 1 ? tr("1 card added") : tr("{created} cards added", { created: res.created })), res.updated && tr("{updated} updated", { updated: res.updated })].filter(Boolean);
+      st.toast(tr("AI reply applied: {n}", { n: parts.join(", ") || tr("nothing to change") }), { undo: true });
+      if (res.missing.length) st.toast((res.missing.length > 1 ? tr("Couldn't find card ids: {missing}", { missing: res.missing.join(", ") }) : tr("Couldn't find card id: {missing}", { missing: res.missing.join(", ") })));
       if (res.boardId) st.navigate({ page: "board", boardId: res.boardId });
       else if (boardId) st.navigate({ page: "board", boardId });
       onDone();
@@ -304,12 +304,12 @@ function ApplyTab({ init, onDone }: { init: AiDialogState; onDone: () => void })
   return (
     <>
       <label className="field">
-        <span className="cf-name">Paste the AI's reply</span>
+        <span className="cf-name">{tr("Paste the AI's reply")}</span>
         <textarea
           className="ai-paste"
           rows={9}
           spellCheck={false}
-          placeholder={'Paste the whole reply. Zomello finds the ```json block. A plain bulleted list works too (indented bullets become checklist items).'}
+          placeholder={tr("Paste the whole reply. Zomello finds the ```json block. A plain bulleted list works too (indented bullets become checklist items).")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -321,21 +321,21 @@ function ApplyTab({ init, onDone }: { init: AiDialogState; onDone: () => void })
       )}
       {sum && (
         <div className="ai-preview">
-          <b>This will:</b>
+          <b>{tr("This will:")}</b>
           <ul>
             {sum.board && (
               <li>
-                Create a new board “{sum.board.title}” with {sum.board.buckets} buckets and {sum.board.cards} cards
+                {trx("Create a new board “{title}” with {buckets} buckets and {cards} cards", { title: sum.board.title, buckets: sum.board.buckets, cards: sum.board.cards })}
               </li>
             )}
-            {sum.cards > 0 && <li>Add {sum.cards} card{sum.cards === 1 ? "" : "s"} (sub-tasks included) to the bucket below</li>}
-            {sum.updates > 0 && <li>Update {sum.updates} existing card{sum.updates === 1 ? "" : "s"} on the board below</li>}
-            {!sum.board && !sum.cards && !sum.updates && <li>No cards or updates were found.</li>}
+            {sum.cards > 0 && <li>{sum.cards === 1 ? tr("Add 1 card (sub-tasks included) to the bucket below") : tr("Add {cards} cards (sub-tasks included) to the bucket below", { cards: sum.cards })}</li>}
+            {sum.updates > 0 && <li>{sum.updates === 1 ? tr("Update 1 existing card on the board below") : tr("Update {updates} existing cards on the board below", { updates: sum.updates })}</li>}
+            {!sum.board && !sum.cards && !sum.updates && <li>{tr("No cards or updates were found.")}</li>}
           </ul>
           {needsTarget && (
             <div className="row gap wrap">
               <label className="field grow">
-                <span className="cf-name">Board</span>
+                <span className="cf-name">{tr("Board")}</span>
                 <select value={boardId} onChange={(e) => setBoardId(e.target.value)}>
                   {boards.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -346,7 +346,7 @@ function ApplyTab({ init, onDone }: { init: AiDialogState; onDone: () => void })
               </label>
               {sum.cards > 0 && (
                 <label className="field grow">
-                  <span className="cf-name">Add new cards to</span>
+                  <span className="cf-name">{tr("Add new cards to")}</span>
                   <select value={effList} onChange={(e) => setListId(e.target.value)}>
                     {lists.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -360,7 +360,7 @@ function ApplyTab({ init, onDone }: { init: AiDialogState; onDone: () => void })
           )}
           <div className="row end">
             <button className="btn primary" disabled={!sum.board && !sum.cards && !sum.updates} onClick={apply}>
-              <Wand2 size={14} /> Apply
+              <Wand2 size={14} />{" "}{tr("Apply")}
             </button>
           </div>
         </div>

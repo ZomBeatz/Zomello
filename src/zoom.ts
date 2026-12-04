@@ -1,5 +1,6 @@
 import { useStore } from "./store";
 import { isDesktopApp } from "./storage";
+import { tr } from "./i18n";
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 2;
@@ -29,7 +30,7 @@ export function setZoom(z: number) {
   if (next !== st.data.settings.zoom) st.updateSettings({ zoom: next });
   // One toast for a burst of wheel steps.
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => st.toast(`Zoom ${Math.round(next * 100)}%  ·  Ctrl+0 to reset`, { key: "zoom" }), 250);
+  toastTimer = setTimeout(() => st.toast(tr("Zoom {round}%  ·  Ctrl+0 to reset", { round: Math.round(next * 100) }), { key: "zoom" }), 250);
 }
 export const zoomBy = (delta: number) => setZoom(useStore.getState().data.settings.zoom + delta);
 

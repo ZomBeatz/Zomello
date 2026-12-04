@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 /**
  * Running on a phone or tablet: the page is served by Zomello on the computer (see remote.rs), which marks
  * index.html with `__ZOMELLO_REMOTE__`. Data, live updates and files all go through its /api.
@@ -114,6 +115,6 @@ export function guessDeviceName(): string {
   const ua = navigator.userAgent;
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
   if (/iPhone/.test(ua)) return "iPhone";
-  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android phone" : "Android tablet";
-  return "Browser";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? tr("Android phone") : tr("Android tablet");
+  return tr("Browser");
 }
