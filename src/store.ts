@@ -15,14 +15,15 @@ import { isServer, mergeOps, pushChanges, rebaseSnapshot, setBase, type Ops } fr
 import {
   blockLoopReason, byOrder, defaultPriority, emptyFilter, fromISO, inverseLink, isBlocked, isLate, nextRecurrenceDate, PALETTE, subtaskLoopReason, toISO, todayISO, uid,
 } from "./utils";
+import { tr } from "./i18n";
 
 const DEFAULT_LABELS = [
-  { name: "Bug", color: "#ef4444" },
-  { name: "Feature", color: "#22c55e" },
-  { name: "Design", color: "#a855f7" },
-  { name: "Research", color: "#0ea5e9" },
-  { name: "Blocked", color: "#f97316" },
-  { name: "Idea", color: "#eab308" },
+  { name: tr("Bug"), color: "#ef4444" },
+  { name: tr("Feature"), color: "#22c55e" },
+  { name: tr("Design"), color: "#a855f7" },
+  { name: tr("Research"), color: "#0ea5e9" },
+  { name: tr("Blocked"), color: "#f97316" },
+  { name: tr("Idea"), color: "#eab308" },
 ];
 
 export const defaultDisplay = (): BoardDisplay => ({
@@ -46,8 +47,8 @@ export const defaultDisplay = (): BoardDisplay => ({
 
 export const defaultSettings = (): Settings => ({
   theme: "system",
-  me: "Me",
-  people: ["Me"],
+  me: tr("Me"),
+  people: [tr("Me")],
   accent: null,
   density: "normal",
   weekStartsOn: 1,
@@ -104,9 +105,9 @@ const newList = (boardId: ID, title: string, order: number): List => ({
 
 /** New boards: To do → In progress → Done, where the last two set progress when cards arrive. */
 const defaultBuckets = (boardId: ID): List[] => [
-  newList(boardId, "To do", 0),
-  { ...newList(boardId, "In progress", 1), autoProgress: "inProgress" },
-  { ...newList(boardId, "Done", 2), autoProgress: "completed" },
+  newList(boardId, tr("To do"), 0),
+  { ...newList(boardId, tr("In progress"), 1), autoProgress: "inProgress" },
+  { ...newList(boardId, tr("Done"), 2), autoProgress: "completed" },
 ];
 
 /** Labels from a bucket rule added to a card's own, skipping any the board no longer has. */
@@ -245,54 +246,54 @@ const newCard = (boardId: ID, listId: ID, title: string, order: number, extra: P
 
 function sampleData(): AppData {
   // The tutorial board: each card shows one thing worth knowing.
-  const board = newBoard("Getting started", PALETTE[6], 0);
-  board.description = "A tour of Zomello. Each card shows one feature; delete this board when you're done with it.";
+  const board = newBoard(tr("Getting started"), PALETTE[6], 0);
+  board.description = tr("A tour of Zomello. Each card shows one feature; delete this board when you're done with it.");
   const lists = defaultBuckets(board.id);
   const [todo, doing, done] = lists;
   const d = (n: number) => toISO(addDays(new Date(), n));
   const [, feature, design, research] = board.labels;
   const cards = [
-    newCard(board.id, todo.id, "Open me: how cards work", 0, {
+    newCard(board.id, todo.id, tr("Open me: how cards work"), 0, {
       description:
-        "A card is one task. Everything on it saves as you type.\n\n- **Mark complete** is at the top\n- Checklists, dates, people, labels, files and notes are below\n- Close with **Esc** or by clicking outside",
+        tr("A card is one task. Everything on it saves as you type.\n\n- **Mark complete** is at the top\n- Checklists, dates, people, labels, files and notes are below\n- Close with **Esc** or by clicking outside"),
       labelIds: [feature.id],
       checklist: [
-        { id: uid(), text: "Open this card", done: true },
-        { id: uid(), text: "Tick this item", done: false },
-        { id: uid(), text: "Add a due date on the right", done: false },
+        { id: uid(), text: tr("Open this card"), done: true },
+        { id: uid(), text: tr("Tick this item"), done: false },
+        { id: uid(), text: tr("Add a due date on the right"), done: false },
       ],
     }),
-    newCard(board.id, todo.id, "Drag me to In progress", 1, {
+    newCard(board.id, todo.id, tr("Drag me to In progress"), 1, {
       description:
-        "Drag cards between buckets (and buckets by their title). Dropping a card in **In progress** or **Done** updates its progress for you. Each bucket's ⋯ menu decides what it does.",
+        tr("Drag cards between buckets (and buckets by their title). Dropping a card in **In progress** or **Done** updates its progress for you. Each bucket's ⋯ menu decides what it does."),
       dueDate: d(2),
       priority: "important",
     }),
-    newCard(board.id, todo.id, isPhoneOrTablet ? "Press and hold me" : "Right-click me", 2, {
+    newCard(board.id, todo.id, isPhoneOrTablet ? tr("Press and hold me") : tr("Right-click me"), 2, {
       description: isPhoneOrTablet
-        ? "Cards, buckets and boards all have a menu with their options: press and hold them. (On a computer, right-click.)"
-        : "Cards, buckets and boards all have a right-click menu with their options. On a phone or tablet, press and hold instead.",
+        ? tr("Cards, buckets and boards all have a menu with their options: press and hold them. (On a computer, right-click.)")
+        : tr("Cards, buckets and boards all have a right-click menu with their options. On a phone or tablet, press and hold instead."),
       labelIds: [design.id],
     }),
-    newCard(board.id, todo.id, isPhoneOrTablet ? "Tap + to add a task from anywhere" : "Press N to add a task from anywhere", 3, {
+    newCard(board.id, todo.id, isPhoneOrTablet ? tr("Tap + to add a task from anywhere") : tr("Press N to add a task from anywhere"), 3, {
       description: isPhoneOrTablet
-        ? "Quick add (the **+** at the top) puts a task on any board without leaving what you're doing. **Undo** on the message that pops up brings back anything, even a delete."
-        : "Quick add puts a task on any board without leaving what you're doing. **Ctrl+Z** undoes anything, even a delete.",
+        ? tr("Quick add (the **+** at the top) puts a task on any board without leaving what you're doing. **Undo** on the message that pops up brings back anything, even a delete.")
+        : tr("Quick add puts a task on any board without leaving what you're doing. **Ctrl+Z** undoes anything, even a delete."),
       labelIds: [research.id],
     }),
-    newCard(board.id, doing.id, "Try the Calendar and Timeline views", 0, {
-      description: "The view tabs at the top show this board as a list, a calendar, a timeline or charts. Nothing changes but the view.",
+    newCard(board.id, doing.id, tr("Try the Calendar and Timeline views"), 0, {
+      description: tr("The view tabs at the top show this board as a list, a calendar, a timeline or charts. Nothing changes but the view."),
       progress: "inProgress",
       startDate: d(-2),
       dueDate: d(4),
     }),
-    newCard(board.id, doing.id, isPhoneOrTablet ? "Tap the magnifier to search everything" : "Press Ctrl+K to search everything", 1, {
-      description: "Search finds cards on every board, including their checklists and notes. This card is late on purpose: see how it shows up on Home.",
+    newCard(board.id, doing.id, isPhoneOrTablet ? tr("Tap the magnifier to search everything") : tr("Press Ctrl+K to search everything"), 1, {
+      description: tr("Search finds cards on every board, including their checklists and notes. This card is late on purpose: see how it shows up on Home."),
       progress: "inProgress",
       dueDate: d(-1),
       priority: "urgent",
     }),
-    newCard(board.id, done.id, "Install Zomello", 0, { progress: "completed", completedAt: Date.now() }),
+    newCard(board.id, done.id, tr("Install Zomello"), 0, { progress: "completed", completedAt: Date.now() }),
   ];
   return {
     version: 1,
@@ -310,7 +311,7 @@ function sampleData(): AppData {
 /** Fill in any fields missing from older / hand-edited / imported files. */
 export function normalize(raw: unknown): AppData {
   const d = (raw ?? {}) as Partial<AppData>;
-  if (typeof d !== "object" || !d.boards || !d.lists || !d.cards) throw new Error("Not a Zomello data file");
+  if (typeof d !== "object" || !d.boards || !d.lists || !d.cards) throw new Error(tr("Not a Zomello data file"));
   const boards: AppData["boards"] = {};
   for (const b of Object.values(d.boards)) {
     const display = { ...defaultDisplay(), ...b.display };
@@ -333,7 +334,7 @@ export function normalize(raw: unknown): AppData {
       const first = Object.values(lists).filter((l) => l.boardId === c.boardId).sort(byOrder)[0];
       if (first) listId = first.id;
       else {
-        const rescue = newList(c.boardId, "Recovered", 0);
+        const rescue = newList(c.boardId, tr("Recovered"), 0);
         lists[rescue.id] = rescue;
         listId = rescue.id;
       }
@@ -1011,7 +1012,7 @@ export const useStore = create<State>((set, get) => {
       }
       const order = Math.max(-1, ...Object.values(get().data.boards).map((b) => b.order)) + 1;
       const board = newBoard(title, color ?? PALETTE[order % PALETTE.length], order);
-      const lists = start === BASIC_START ? defaultBuckets(board.id) : [newList(board.id, "To do", 0)];
+      const lists = start === BASIC_START ? defaultBuckets(board.id) : [newList(board.id, tr("To do"), 0)];
       mut((d) => ({
         ...d,
         boards: { ...d.boards, [board.id]: board },
@@ -1158,7 +1159,7 @@ export const useStore = create<State>((set, get) => {
       if (before[id]?.progress !== "completed" && after[id]?.progress === "completed") {
         const freed = freedBy(id, before, after);
         if (freed.length)
-          get().toast(freed.length === 1 ? `No longer blocked: ${freed[0].title}` : `${freed.length} tasks are no longer blocked`, { key: "unblocked" });
+          get().toast(freed.length === 1 ? tr("No longer blocked: {title}", { title: freed[0].title }) : tr("{freedCount} tasks are no longer blocked", { freedCount: freed.length }), { key: "unblocked" });
       }
     },
     deleteCard(id) {
@@ -1352,7 +1353,7 @@ export const useStore = create<State>((set, get) => {
     startFocus(minutes, cardId = null, label) {
       const durationMs = Math.round(minutes * 60_000);
       const card = cardId ? get().data.cards[cardId] : undefined;
-      set({ focus: { cardId, label: label ?? card?.title ?? "Focus", durationMs, endsAt: Date.now() + durationMs, remainingMs: durationMs } });
+      set({ focus: { cardId, label: label ?? card?.title ?? tr("Focus"), durationMs, endsAt: Date.now() + durationMs, remainingMs: durationMs } });
       if (cardId && !card?.time.some((t) => t.end === null)) get().startTimer(cardId);
     },
     pauseFocus() {
@@ -1380,7 +1381,7 @@ export const useStore = create<State>((set, get) => {
       if (!f) return;
       set({ focus: null });
       if (f.cardId && get().data.cards[f.cardId]?.time.some((t) => t.end === null)) get().stopTimer();
-      if (completed) get().toast(`Time's up: ${f.label}`);
+      if (completed) get().toast(tr("Time's up: {label}", { label: f.label }));
     },
     applyCardOrder(ids, movedId, patch) {
       mut((d) => {
@@ -1394,7 +1395,7 @@ export const useStore = create<State>((set, get) => {
     linkCards(a, b, type) {
       if (a === b) return;
       const loop = blockLoopReason(a, b, type, get().data.cards);
-      if (loop) return get().toast(`Can't link: ${loop}.`);
+      if (loop) return get().toast(tr("Can't link: {loop}.", { loop }));
       mut((d) => {
         const ca = d.cards[a], cb = d.cards[b];
         if (!ca || !cb) return d;
@@ -1420,7 +1421,7 @@ export const useStore = create<State>((set, get) => {
       const c = get().data.cards[cardId];
       if (target) {
         const loop = subtaskLoopReason(cardId, target, get().data.cards);
-        if (loop) return get().toast(`Can't link: ${loop}.`);
+        if (loop) return get().toast(tr("Can't link: {loop}.", { loop }));
       }
       const t = target ? get().data.cards[target] : null;
       get().updateCard(cardId, {
@@ -1447,7 +1448,7 @@ export const useStore = create<State>((set, get) => {
     addToParent(parentId, childId) {
       const d = get().data;
       const loop = subtaskLoopReason(parentId, childId, d.cards);
-      if (loop) return get().toast(`Can't add: ${loop}.`);
+      if (loop) return get().toast(tr("Can't add: {loop}.", { loop }));
       const child = d.cards[childId];
       get().updateCard(parentId, {
         checklist: [

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { format, formatDistanceToNow } from "date-fns";
+
 import { invoke } from "@tauri-apps/api/core";
 import { Download, KeyRound, QrCode, RefreshCw, ShieldCheck, Smartphone, Unlink, X } from "lucide-react";
 import { useStore } from "../store";
 import { ask, CommitInput, InlineEdit, Modal } from "./ui";
 import { copyText } from "./Markdown";
 import { DeviceBackups } from "./DeviceBackups";
+import { tr, trx, format, formatDistanceToNow } from "../i18n";
 
 interface DeviceInfo {
   id: string;
@@ -52,7 +53,7 @@ interface PairingInfo {
   expires_in: number;
 }
 
-const FIREWALL_NAME = { ufw: "ufw", firewalld: "firewalld", windows: "Windows Firewall", macos: "The macOS firewall", none: "" };
+const FIREWALL_NAME = { ufw: "ufw", firewalld: "firewalld", windows: tr("Windows Firewall"), macos: tr("The macOS firewall"), none: "" };
 const CUSTOM = "\u0000custom";
 
 /** Settings → Phones & tablets (desktop app only): the home-network server, pairing, certificate and unlinking. */
@@ -78,7 +79,7 @@ export function DevicesPanel() {
       const b = await listen("zomello://device-paired", () => {
         refresh();
         setPairing((p) => {
-          if (p) toast("Device connected");
+          if (p) toast(tr("Device connected"));
           return null;
         });
       });
@@ -117,31 +118,31 @@ export function DevicesPanel() {
     }
   };
   const unlink = async (d: DeviceInfo) => {
-    if (!(await ask(`Unlink “${d.name}”? It's disconnected right away and would need to pair again.`, { okText: "Unlink", danger: true })))
+    if (!(await ask(tr("Unlink “{name}”? It's disconnected right away and would need to pair again.", { name: d.name }), { okText: tr("Unlink"), danger: true })))
       return;
     await run(() => invoke("remote_unlink", { id: d.id }));
   };
   const openFirewall = async () => {
     setBusy("firewall");
-    await run(() => invoke("remote_open_firewall"), "Phones and tablets can now get through the firewall");
+    await run(() => invoke("remote_open_firewall"), tr("Phones and tablets can now get through the firewall"));
     setBusy("");
   };
   const regenerate = async () => {
     if (
       !(await ask(
-        "Make a new security certificate? Every phone and tablet that installed the current one will need to install the new one (and can remove the old one).",
-        { okText: "Make a new one", danger: true },
+        tr("Make a new security certificate? Every phone and tablet that installed the current one will need to install the new one (and can remove the old one)."),
+        { okText: tr("Make a new one"), danger: true },
       ))
     )
       return;
     setBusy("cert");
-    await run(() => invoke("remote_regenerate_cert"), "New certificate made. Install it on your devices again.");
+    await run(() => invoke("remote_regenerate_cert"), tr("New certificate made. Install it on your devices again."));
     setBusy("");
   };
   const exportCert = async () => {
     try {
       const path = await invoke<string>("remote_export_cert");
-      toast(`Saved ${path}`);
+      toast(tr("Saved {path}", { path }));
       const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
       await revealItemInDir(path).catch(() => {});
     } catch (e) {
@@ -158,29 +159,28 @@ export function DevicesPanel() {
   return (
     <section className="panel" id="set-devices">
       <h3>
-        <Smartphone size={16} /> Phones &amp; tablets
+        <Smartphone size={16} />{" "}{tr("Phones & tablets")}
       </h3>
       <p className="muted small">
-        Use Zomello from phones and tablets on your home network, and install it on them as an app. It works while this
-        computer is on and Zomello is open; your data stays here, and only devices you pair can connect.
+        {tr("Use Zomello from phones and tablets on your home network, and install it on them as an app. It works while this computer is on and Zomello is open; your data stays here, and only devices you pair can connect.")}
       </p>
 
       <ol className="setup-steps">
         <li className={on ? "done" : "current"}>
-          <div className="step-title">Turn it on</div>
+          <div className="step-title">{tr("Turn it on")}</div>
           <label className="row gap-sm">
             <input type="checkbox" checked={st.enabled} onChange={(e) => void setEnabled(e.target.checked)} />
-            Allow access from phones and tablets on this network
+            {tr("Allow access from phones and tablets on this network")}
           </label>
           {st.error && <p className="small danger-text">{st.error}</p>}
           {on && !runInBackground && (
             <p className="small muted">
-              Tip: turn on <b>Desktop app → Keep running in the tray</b> so devices still connect after you close this window.
+              {tr("Tip: turn on")}{" "}<b>{tr("Desktop app → Keep running in the tray")}</b>{" "}{tr("so devices still connect after you close this window.")}
             </p>
           )}
 
           <div className="address-row small">
-            <span className="muted">Devices connect to</span>
+            <span className="muted">{tr("Devices connect to")}</span>
             {custom !== null ? (
               <form
                 className="row gap-sm"
@@ -192,14 +192,14 @@ export function DevicesPanel() {
                 <input
                   autoFocus
                   className="address-input"
-                  placeholder="e.g. 192.168.1.20 or mypc.lan"
+                  placeholder={tr("e.g. 192.168.1.20 or mypc.lan")}
                   value={custom}
                   onChange={(e) => setCustom(e.target.value)}
                   onKeyDown={(e) => e.key === "Escape" && setCustom(null)}
                 />
-                <button className="btn sm primary">Use</button>
+                <button className="btn sm primary">{tr("Use")}</button>
                 <button type="button" className="btn sm ghost" onClick={() => setCustom(null)}>
-                  Cancel
+                  {tr("Cancel")}
                 </button>
               </form>
             ) : (
@@ -207,17 +207,17 @@ export function DevicesPanel() {
                 value={st.address ?? ""}
                 onChange={(e) => (e.target.value === CUSTOM ? setCustom(st.address ?? "") : void setAddress(e.target.value || null))}
               >
-                <option value="">Automatic ({st.addresses[0] ?? "not found"})</option>
+                <option value="">{trx("Automatic ({n})", { n: st.addresses[0] ?? tr("not found") })}</option>
                 {st.addresses.map((a) => (
                   <option key={a} value={a}>
                     {a}
                   </option>
                 ))}
                 {st.address && !st.addresses.includes(st.address) && <option value={st.address}>{st.address}</option>}
-                <option value={CUSTOM}>Custom address or name…</option>
+                <option value={CUSTOM}>{tr("Custom address or name…")}</option>
               </select>
             )}
-            <span className="muted">port</span>
+            <span className="muted">{tr("port")}</span>
             <input
               className="port-input"
               inputMode="numeric"
@@ -225,35 +225,33 @@ export function DevicesPanel() {
               value={port}
               onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))}
               onKeyDown={(e) => e.key === "Enter" && st.enabled && void setEnabled(true)}
-              title="Change only if something else uses this port. Press Enter to apply."
+              title={tr("Change only if something else uses this port. Press Enter to apply.")}
             />
           </div>
           <p className="small muted">
-            Automatic uses the address this computer reaches the internet with. Pick another if it has several (Wi‑Fi and
-            Ethernet, or a VPN), or type a name your router gives it. Ask your router for a fixed address (a
-            “DHCP reservation”) so it never changes.
+            {tr("Automatic uses the address this computer reaches the internet with. Pick another if it has several (Wi‑Fi and Ethernet, or a VPN), or type a name your router gives it. Ask your router for a fixed address (a “DHCP reservation”) so it never changes.")}
           </p>
         </li>
 
         <li className={!on ? "" : fw.allowed ? "done" : "current"}>
-          <div className="step-title">Let it through the firewall</div>
+          <div className="step-title">{tr("Let it through the firewall")}</div>
           {fw.kind === "none" ? (
-            <p className="small muted">No firewall is blocking it. Nothing to do.</p>
+            <p className="small muted">{tr("No firewall is blocking it. Nothing to do.")}</p>
           ) : fw.allowed ? (
-            <p className="small ok-text">Allowed through {FIREWALL_NAME[fw.kind]}.</p>
+            <p className="small ok-text">{trx("Allowed through {n}.", { n: FIREWALL_NAME[fw.kind] })}</p>
           ) : (
             <>
               <p className="small muted">
-                {FIREWALL_NAME[fw.kind]} blocks phones until you allow Zomello.{" "}
-                {fw.kind === "windows" ? "Windows will ask you to confirm." : "You'll be asked for your password."}
+                {trx("{n} blocks phones until you allow Zomello.", { n: FIREWALL_NAME[fw.kind] })}
+                {fw.kind === "windows" ? tr("Windows will ask you to confirm.") : tr("You'll be asked for your password.")}
               </p>
               <button className="btn" disabled={!on || busy === "firewall"} onClick={() => void openFirewall()}>
-                <ShieldCheck size={14} /> {busy === "firewall" ? "Waiting for your OK…" : "Allow through firewall"}
+                <ShieldCheck size={14} /> {busy === "firewall" ? tr("Waiting for your OK…") : tr("Allow through firewall")}
               </button>
               {fw.command && (
                 <details className="small muted">
-                  <summary>Or do it yourself</summary>
-                  <code className="copyable" onClick={() => void copyText(fw.command!)} title="Copy">
+                  <summary>{tr("Or do it yourself")}</summary>
+                  <code className="copyable" onClick={() => void copyText(fw.command!)} title={tr("Copy")}>
                     {fw.command}
                   </code>
                 </details>
@@ -263,60 +261,56 @@ export function DevicesPanel() {
         </li>
 
         <li className={on && fw.allowed ? (st.devices.length ? "done" : "current") : ""}>
-          <div className="step-title">Pair a phone or tablet</div>
+          <div className="step-title">{tr("Pair a phone or tablet")}</div>
           <p className="small muted">
-            Scan the QR code with the device. It opens a short setup page there: install this computer's security
-            certificate (once per device), then <b>Install app</b> in Chrome, or <b>Add to Home Screen</b> on iPhone/iPad.
+            {tr("Scan the QR code with the device. It opens a short setup page there: install this computer's security certificate (once per device), then")}{" "}<b>{tr("Install app")}</b>{" "}{tr("in Chrome, or")}{" "}<b>{tr("Add to Home Screen")}</b>{" "}{tr("on iPhone/iPad.")}
           </p>
           <button className="btn primary" disabled={!on} onClick={startPairing}>
-            <Smartphone size={14} /> Pair a device
+            <Smartphone size={14} />{" "}{tr("Pair a device")}
           </button>
         </li>
       </ol>
 
       <div className="cert-box">
         <div className="step-title">
-          <KeyRound size={14} /> Security certificate
+          <KeyRound size={14} />{" "}{tr("Security certificate")}
         </div>
         <p className="small muted">
-          Devices install this once so their browser trusts this computer's secure (https) address, which installing as an
-          app needs. It only works for home-network addresses, so it can't vouch for any real website.
+          {tr("Devices install this once so their browser trusts this computer's secure (https) address, which installing as an app needs. It only works for home-network addresses, so it can't vouch for any real website.")}
         </p>
         {st.cert && (
           <p className="small muted">
-            Made {st.cert.created ? format(st.cert.created * 1000, "MMM d, yyyy") : "earlier"} · fingerprint{" "}
+            {tr("Made")}{" "}{st.cert.created ? format(st.cert.created * 1000, "MMM d, yyyy") : tr("earlier")}{" "}{tr("· fingerprint")}
             <code title={st.cert.fingerprint}>{st.cert.fingerprint.slice(0, 23)}…</code>
           </p>
         )}
         {st.cert && !st.cert.covers_address && (
           <p className="small danger-text">
-            This certificate doesn't cover <b>{st.host}</b>. Make a new one to use that address securely.
+            {tr("This certificate doesn't cover")}{" "}<b>{st.host}</b>{tr(". Make a new one to use that address securely.")}
           </p>
         )}
         <div className="row gap-sm wrap">
           <button className="btn sm" disabled={!on} onClick={() => void showCertQr()}>
-            <QrCode size={14} /> Put it on a device
+            <QrCode size={14} />{" "}{tr("Put it on a device")}
           </button>
           <button className="btn sm" onClick={() => void exportCert()}>
-            <Download size={14} /> Save certificate file
+            <Download size={14} />{" "}{tr("Save certificate file")}
           </button>
           <button className="btn sm" disabled={busy === "cert"} onClick={() => void regenerate()}>
-            <RefreshCw size={14} /> Make a new certificate
+            <RefreshCw size={14} />{" "}{tr("Make a new certificate")}
           </button>
         </div>
         <details className="small muted">
-          <summary>Installing the saved file by hand</summary>
-          <p>Send it to the device (USB cable, email, AirDrop, a cloud drive) and then:</p>
+          <summary>{tr("Installing the saved file by hand")}</summary>
+          <p>{tr("Send it to the device (USB cable, email, AirDrop, a cloud drive) and then:")}</p>
           <p>
-            <b>Android:</b> Settings → search “CA certificate” → Install anyway → choose <code>zomello-ca.crt</code>.
+            <b>{tr("Android:")}</b>{" "}{tr("Settings → search “CA certificate” → Install anyway → choose")}{" "}<code>{"zomello-ca.crt"}</code>.
           </p>
           <p>
-            <b>iPhone/iPad:</b> open the file → Settings → General → VPN &amp; Device Management → Install; then Settings →
-            General → About → Certificate Trust Settings → turn on Zomello.
+            <b>{tr("iPhone/iPad:")}</b>{" "}{tr("open the file → Settings → General → VPN & Device Management → Install; then Settings → General → About → Certificate Trust Settings → turn on Zomello.")}
           </p>
           <p>
-            <b>Windows / Mac / Linux computers:</b> open it and add it as a trusted root certificate (Windows: “Trusted Root
-            Certification Authorities”; Mac: Keychain Access → Always Trust).
+            <b>{tr("Windows / Mac / Linux computers:")}</b>{" "}{tr("open it and add it as a trusted root certificate (Windows: “Trusted Root Certification Authorities”; Mac: Keychain Access → Always Trust).")}
           </p>
         </details>
       </div>
@@ -332,8 +326,7 @@ export function DevicesPanel() {
                   onSave={(name) => void (name.trim() && run(() => invoke("remote_rename", { id: d.id, name })))}
                 />
                 <span className="muted small">
-                  Paired {formatDistanceToNow(d.created * 1000, { addSuffix: true })} · last seen{" "}
-                  {formatDistanceToNow(d.last_seen * 1000, { addSuffix: true })}
+                  {trx("Paired {formatDistanceToNow} · last seen {formatDistanceToNow2}", { formatDistanceToNow: formatDistanceToNow(d.created * 1000, { addSuffix: true }), formatDistanceToNow2: formatDistanceToNow(d.last_seen * 1000, { addSuffix: true }) })}
                 </span>
                 <PersonPicker device={d} onSet={(person) => void run(() => invoke("remote_set_person", { id: d.id, person }))} />
                 {d.can_link && !d.person && (
@@ -343,12 +336,12 @@ export function DevicesPanel() {
                       checked={d.show_boards}
                       onChange={(e) => void run(() => invoke("remote_show_boards", { id: d.id, show: e.target.checked }))}
                     />
-                    Show its boards on this computer while it's connected
+                    {tr("Show its boards on this computer while it's connected")}
                   </label>
                 )}
               </span>
               <button className="btn sm" onClick={() => void unlink(d)}>
-                <Unlink size={14} /> Unlink
+                <Unlink size={14} />{" "}{tr("Unlink")}
               </button>
             </li>
           ))}
@@ -374,17 +367,17 @@ export function DevicesPanel() {
       {certQr && (
         <Modal onClose={() => setCertQr(null)} width={440} className="pairing">
           <header className="customize-head">
-            <h2>Put the certificate on a device</h2>
-            <button className="icon-btn" title="Close" aria-label="Close" onClick={() => setCertQr(null)}>
+            <h2>{tr("Put the certificate on a device")}</h2>
+            <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={() => setCertQr(null)}>
               <X size={18} />
             </button>
           </header>
           <div className="customize-body pairing-body">
-            <p className="small">Scan with the phone or tablet. Its setup page has the download and the steps:</p>
+            <p className="small">{tr("Scan with the phone or tablet. Its setup page has the download and the steps:")}</p>
             {/* Generated by the app itself (qrcode crate). */}
             <div className="qr" dangerouslySetInnerHTML={{ __html: certQr }} />
             <p className="small muted">
-              Or open <code>{st.setup_url}</code> on it.
+              {tr("Or open")}{" "}<code>{st.setup_url}</code>{" "}{tr("on it.")}
             </p>
           </div>
         </Modal>
@@ -402,27 +395,27 @@ function PairingWindow({ info, setupUrl, onClose }: { info: PairingInfo; setupUr
   return (
     <Modal onClose={onClose} width={440} className="pairing">
       <header className="customize-head">
-        <h2>Pair a device</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
+        <h2>{tr("Pair a device")}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={onClose}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body pairing-body">
         {left === 0 ? (
-          <p className="muted">This code expired. Close this and choose Pair a device again.</p>
+          <p className="muted">{tr("This code expired. Close this and choose Pair a device again.")}</p>
         ) : (
           <>
-            <p className="small">Scan with the phone or tablet camera, on the same network as this computer:</p>
+            <p className="small">{tr("Scan with the phone or tablet camera, on the same network as this computer:")}</p>
             {/* Generated by the app itself (qrcode crate), not from user input. */}
             <div className="qr" dangerouslySetInnerHTML={{ __html: info.qr_svg }} />
             <p className="small muted">
-              Or open <code>{setupUrl}</code> in its browser and enter:
+              {tr("Or open")}{" "}<code>{setupUrl}</code>{" "}{tr("in its browser and enter:")}
             </p>
             <div className="pair-big-code">
               {info.code.slice(0, 3)} {info.code.slice(3)}
             </div>
             <p className="small muted">
-              Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} · works once
+              {trx("Expires in {floor}:{padStart} · works once", { floor: Math.floor(left / 60), padStart: String(left % 60).padStart(2, "0") })}
             </p>
           </>
         )}
@@ -447,12 +440,12 @@ function PersonPicker({ device, onSet }: { device: DeviceInfo; onSet: (person: s
   };
   return (
     <label className="check-row small person-picker">
-      Whose is it?
+      {tr("Whose is it?")}
       {adding ? (
         <CommitInput
           autoFocus
           value=""
-          placeholder="Their name, e.g. Sam"
+          placeholder={tr("Their name, e.g. Sam")}
           onCommit={(name) => {
             setAdding(false);
             if (name.trim() && name.trim() !== me) choose(name.trim());
@@ -464,13 +457,13 @@ function PersonPicker({ device, onSet }: { device: DeviceInfo; onSet: (person: s
           value={device.person ?? ""}
           onChange={(e) => (e.target.value === "\u0000new" ? setAdding(true) : choose(e.target.value || null))}
         >
-          <option value="">Mine (sees every board)</option>
+          <option value="">{tr("Mine (sees every board)")}</option>
           {[...new Set([...others, ...(device.person ? [device.person] : [])])].map((p) => (
             <option key={p} value={p}>
-              {p}'s (only boards shared with {p})
+              {trx("{p}'s (only boards shared with {p2})", { p, p2: p })}
             </option>
           ))}
-          <option value={"\u0000new"}>Someone else…</option>
+          <option value={"\u0000new"}>{tr("Someone else…")}</option>
         </select>
       )}
     </label>
@@ -488,42 +481,42 @@ function UploadSettings({ st, onSet }: { st: RemoteStatus; onSet: (r: UploadRule
   const used = Object.entries(st.uploaded ?? {}).filter(([, b]) => b > 0);
   return (
     <div className="upload-settings">
-      <h4>Files from other people's phones</h4>
+      <h4>{tr("Files from other people's phones")}</h4>
       <label className="check-row">
         <input type="checkbox" checked={r.allow} onChange={(e) => onSet({ ...r, allow: e.target.checked })} />
-        Let them attach files to cards
+        {tr("Let them attach files to cards")}
       </label>
       {r.allow && (
         <>
           <label className="check-row small">
-            Kinds of file
+            {tr("Kinds of file")}
             <select value={r.kinds} onChange={(e) => onSet({ ...r, kinds: e.target.value as UploadRules["kinds"] })}>
-              <option value="images">Pictures only</option>
-              <option value="documents">Pictures and documents (PDF, Office, text, audio and video)</option>
-              <option value="any">Anything that doesn't run</option>
+              <option value="images">{tr("Pictures only")}</option>
+              <option value="documents">{tr("Pictures and documents (PDF, Office, text, audio and video)")}</option>
+              <option value="any">{tr("Anything that doesn't run")}</option>
             </select>
           </label>
           <label className="check-row small">
-            Up to
+            {tr("Up to")}
             <input type="number" min={1} max={100000} value={r.maxMb} onChange={(e) => onSet({ ...r, maxMb: Math.max(1, Number(e.target.value) || 1) })} />
-            MB from each person in all
+            {tr("MB from each person in all")}
           </label>
           {used.length > 0 && (
-            <p className="muted small">Sent so far: {used.map(([p, b]) => `${p} ${mb(b)} MB`).join(", ")}</p>
+            <p className="muted small">{trx("Sent so far: {map}", { map: used.map(([p, b]) => `${p} ${mb(b)} MB`).join(", ") })}</p>
           )}
-          <p className="muted small">Programs, scripts, installers, shortcuts and web pages are never taken from other people's phones.</p>
+          <p className="muted small">{tr("Programs, scripts, installers, shortcuts and web pages are never taken from other people's phones.")}</p>
         </>
       )}
       <label className="check-row">
         <input type="checkbox" checked={r.scan} onChange={(e) => onSet({ ...r, scan: e.target.checked })} />
-        Check files from phones for viruses
+        {tr("Check files from phones for viruses")}
       </label>
       <p className="muted small">
         {st.scanner
-          ? `Using ${st.scanner}. A file with a threat in it is removed straight away and the phone is told.`
-          : navigator.userAgent.includes("Mac")
-            ? "macOS checks files itself when they're opened."
-            : "No virus scanner found on this computer. On Linux, install ClamAV (the clamav package) and Zomello uses it."}
+          ? tr("Using {scanner}. A file with a threat in it is removed straight away and the phone is told.", { scanner: st.scanner })
+          : navigator.userAgent.includes(tr("Mac"))
+            ? tr("macOS checks files itself when they're opened.")
+            : tr("No virus scanner found on this computer. On Linux, install ClamAV (the clamav package) and Zomello uses it.")}
       </p>
     </div>
   );

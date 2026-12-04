@@ -6,16 +6,17 @@ import {
   cancelInvite, directory, invite, leaveBoard, me, removeMember, setMemberRole, sharing, transferBoard, type DirectoryUser, type Member,
 } from "../server";
 import { ask, Avatar, Modal } from "./ui";
+import { tr, trx } from "../i18n";
 
 type Sharing = Awaited<ReturnType<typeof sharing>>;
 
 /** What someone on a server board may do (the same levels as People on this board at home). */
 const LEVELS: { role: Exclude<MemberRole, "owner">; name: string; hint: string }[] = [
-  { role: "member", name: "Can edit", hint: "Add, change, move and complete anything on the board" },
-  { role: "check", name: "Check off", hint: "Comment on any card; on cards assigned to them, set the status and tick checklist items" },
-  { role: "view", name: "View only", hint: "See the board and its cards, change nothing" },
+  { role: "member", name: tr("Can edit"), hint: tr("Add, change, move and complete anything on the board") },
+  { role: "check", name: tr("Check off"), hint: tr("Comment on any card; on cards assigned to them, set the status and tick checklist items") },
+  { role: "view", name: tr("View only"), hint: tr("See the board and its cards, change nothing") },
 ];
-const levelName = (role?: MemberRole) => LEVELS.find((l) => l.role === role)?.name ?? "Can edit";
+const levelName = (role?: MemberRole) => LEVELS.find((l) => l.role === role)?.name ?? tr("Can edit");
 
 function LevelPicker({ value, onChange, label }: { value: MemberRole; onChange: (r: MemberRole) => void; label: string }) {
   return (
@@ -63,8 +64,8 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
   return (
     <Modal onClose={onClose} width={520} className="share">
       <header className="customize-head">
-        <h2>Share “{board.title}”</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
+        <h2>{trx("Share “{title}”", { title: board.title })}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={onClose}>
           <X size={18} />
         </button>
       </header>
@@ -76,12 +77,12 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
               e.preventDefault();
               const u = username.trim();
               if (!u) return;
-              void run(() => invite(board.id, u, role), `Invited ${people.find((p) => p.username === u.toLowerCase())?.displayName ?? u}. They'll see it on their Home page.`).then(() => setUsername(""));
+              void run(() => invite(board.id, u, role), tr("Invited {n}. They'll see it on their Home page.", { n: people.find((p) => p.username === u.toLowerCase())?.displayName ?? u })).then(() => setUsername(""));
             }}
           >
             <input
               list="share-people"
-              placeholder="Username to invite"
+              placeholder={tr("Username to invite")}
               autoCapitalize="none"
               spellCheck={false}
               value={username}
@@ -94,26 +95,26 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
                 </option>
               ))}
             </datalist>
-            <LevelPicker value={role} onChange={setRole} label="What they can do" />
+            <LevelPicker value={role} onChange={setRole} label={tr("What they can do")} />
             <button className="btn primary" disabled={!username.trim()}>
-              <Send size={14} /> Invite
+              <Send size={14} />{" "}{tr("Invite")}
             </button>
           </form>
         )}
         {msg && <p className={`small ${msg.error ? "danger-text" : "ok-text"}`}>{msg.text}</p>}
 
-        <h4>On this board</h4>
+        <h4>{tr("On this board")}</h4>
         <ul className="share-list">
           {info?.members.map((m: Member) => (
             <li key={m.userId}>
               <Avatar name={m.displayName} size={26} />
               <span className="grow">
                 {m.displayName} <span className="muted small">@{m.username}</span>
-                {m.userId === me?.id && <span className="muted small"> (you)</span>}
+                {m.userId === me?.id && <span className="muted small">{" "}{tr("(you)")}</span>}
               </span>
               {m.role === "owner" ? (
                 <span className="chip small">
-                  <Crown size={12} /> Owner
+                  <Crown size={12} />{" "}{tr("Owner")}
                 </span>
               ) : !canManage ? (
                 m.role !== "member" && <span className="chip small">{levelName(m.role)}</span>
@@ -122,28 +123,28 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
                   <>
                     <LevelPicker
                       value={m.role}
-                      label={`What ${m.displayName} can do`}
+                      label={tr("What {displayName} can do", { displayName: m.displayName })}
                       onChange={(r) => void run(() => setMemberRole(board.id, m.userId, r), `${m.displayName}: ${levelName(r).toLowerCase()}`)}
                     />
                     {owner && (
                       <button
                         className="btn sm ghost"
-                        title={`Give the board to ${m.displayName} (you stay on it)`}
+                        title={tr("Give the board to {displayName} (you stay on it)", { displayName: m.displayName })}
                         onClick={async () => {
-                          if (await ask(`Make ${m.displayName} the owner of “${board.title}”? You'll stay on the board, but only they can invite people or delete it.`, { okText: "Make owner" }))
-                            void run(() => transferBoard(board.id, m.userId), `${m.displayName} owns the board now`);
+                          if (await ask(tr("Make {displayName} the owner of “{title}”? You'll stay on the board, but only they can invite people or delete it.", { displayName: m.displayName, title: board.title }), { okText: tr("Make owner") }))
+                            void run(() => transferBoard(board.id, m.userId), tr("{displayName} owns the board now", { displayName: m.displayName }));
                         }}
                       >
-                        <Crown size={13} /> Make owner
+                        <Crown size={13} />{" "}{tr("Make owner")}
                       </button>
                     )}
                     <button
                       className="icon-btn"
-                      title={`Remove ${m.displayName}`}
-                      aria-label={`Remove ${m.displayName}`}
+                      title={tr("Remove {displayName}", { displayName: m.displayName })}
+                      aria-label={tr("Remove {displayName}", { displayName: m.displayName })}
                       onClick={async () => {
-                        if (await ask(`Remove ${m.displayName} from “${board.title}”? The board disappears for them.`, { okText: "Remove", danger: true }))
-                          void run(() => removeMember(board.id, m.userId), `Removed ${m.displayName}`);
+                        if (await ask(tr("Remove {displayName} from “{title}”? The board disappears for them.", { displayName: m.displayName, title: board.title }), { okText: tr("Remove"), danger: true }))
+                          void run(() => removeMember(board.id, m.userId), tr("Removed {displayName}", { displayName: m.displayName }));
                       }}
                     >
                       <UserMinus size={15} />
@@ -157,17 +158,17 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
 
         {!!info?.pending.length && (
           <>
-            <h4>Invited</h4>
+            <h4>{tr("Invited")}</h4>
             <ul className="share-list">
               {info.pending.map((p) => (
                 <li key={p.id}>
                   <Avatar name={p.displayName} size={26} />
                   <span className="grow">
-                    {p.displayName} <span className="muted small">@{p.username} · {levelName(p.role).toLowerCase()} · waiting</span>
+                    {p.displayName} <span className="muted small">{trx("@{username} · {toLowerCase} · waiting", { username: p.username, toLowerCase: levelName(p.role).toLowerCase() })}</span>
                   </span>
                   {canManage && (
-                    <button className="btn sm ghost" onClick={() => void run(() => cancelInvite(p.id), "Invitation cancelled")}>
-                      Cancel
+                    <button className="btn sm ghost" onClick={() => void run(() => cancelInvite(p.id), tr("Invitation cancelled"))}>
+                      {tr("Cancel")}
                     </button>
                   )}
                 </li>
@@ -180,23 +181,21 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
           <button
             className="btn danger-outline"
             onClick={async () => {
-              if (!(await ask(`Leave “${board.title}”? It disappears from your boards until someone invites you again.`, { okText: "Leave board", danger: true }))) return;
+              if (!(await ask(tr("Leave “{title}”? It disappears from your boards until someone invites you again.", { title: board.title }), { okText: tr("Leave board"), danger: true }))) return;
               try {
                 await leaveBoard(board.id);
                 onClose();
-                useStore.getState().toast(`You left “${board.title}”`);
+                useStore.getState().toast(tr("You left “{title}”", { title: board.title }));
               } catch (e) {
                 setMsg({ text: String(e instanceof Error ? e.message : e), error: true });
               }
             }}
           >
-            <LogOut size={14} /> Leave this board
+            <LogOut size={14} />{" "}{tr("Leave this board")}
           </button>
         )}
         <p className="muted small">
-          <b>Can edit:</b> add, change and complete anything. <b>Check off:</b> comment on any card, and set the status and tick
-          checklist items on cards assigned to them. <b>View only:</b> see everything, change nothing. Only the owner can invite
-          people, change what they can do, remove them, or delete the board.
+          <b>{tr("Can edit:")}</b>{" "}{tr("add, change and complete anything.")}{" "}<b>{tr("Check off:")}</b>{" "}{tr("comment on any card, and set the status and tick checklist items on cards assigned to them.")}{" "}<b>{tr("View only:")}</b>{" "}{tr("see everything, change nothing. Only the owner can invite people, change what they can do, remove them, or delete the board.")}
         </p>
       </div>
     </Modal>

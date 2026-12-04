@@ -35,8 +35,8 @@ import {
   X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock } from "lucide-react";
 import type { Board, Card, DueFilter, FieldDef, FieldValue, Filter, GroupBy, ID, ViewMode } from "../types";
 import { useBoardUi, useStore } from "../store";
-import { addDays, format, nextMonday, parseISO } from "date-fns";
-import { byOrder, emptyFilter, filterChoiceCount, filterIsActive, isLate, matchesFilter, todayISO, PALETTE, priorityList, PROGRESS, relatedSet, toISO, uid } from "../utils";
+import { addDays, nextMonday, parseISO } from "date-fns";
+import { plural as pluralWord, byOrder, emptyFilter, filterChoiceCount, filterIsActive, isLate, matchesFilter, todayISO, PALETTE, priorityList, PROGRESS, relatedSet, toISO, uid } from "../utils";
 import { ask, Avatar, ColorPicker, InlineEdit, MenuItem, Popover } from "./ui";
 import { KanbanView } from "./views/KanbanView";
 import { cardsOnScreen } from "./CardTile";
@@ -53,21 +53,22 @@ import { parsePastedCards } from "../cardClipboard";
 import { isBoardWindow, openBoardWindow } from "../windows";
 import { boardBackground } from "./BoardCustomize";
 import { okToComplete } from "../blocked";
+import { tr, trx, format } from "../i18n";
 
 const VIEWS: { id: ViewMode; name: string; icon: React.ReactNode }[] = [
-  { id: "board", name: "Board", icon: <Kanban size={15} /> },
-  { id: "list", name: "List", icon: <Rows3 size={15} /> },
-  { id: "calendar", name: "Calendar", icon: <CalendarDays size={15} /> },
-  { id: "timeline", name: "Timeline", icon: <GanttChart size={15} /> },
-  { id: "charts", name: "Charts", icon: <BarChart3 size={15} /> },
+  { id: "board", name: tr("Board"), icon: <Kanban size={15} /> },
+  { id: "list", name: tr("List"), icon: <Rows3 size={15} /> },
+  { id: "calendar", name: tr("Calendar"), icon: <CalendarDays size={15} /> },
+  { id: "timeline", name: tr("Timeline"), icon: <GanttChart size={15} /> },
+  { id: "charts", name: tr("Charts"), icon: <BarChart3 size={15} /> },
 ];
 const GROUPS: { id: GroupBy; name: string }[] = [
-  { id: "bucket", name: "Bucket" },
-  { id: "progress", name: "Progress" },
-  { id: "priority", name: "Priority" },
-  { id: "assignee", name: "Assigned to" },
-  { id: "label", name: "Label" },
-  { id: "due", name: "Due date" },
+  { id: "bucket", name: tr("Bucket") },
+  { id: "progress", name: tr("Progress") },
+  { id: "priority", name: tr("Priority") },
+  { id: "assignee", name: tr("Assigned to") },
+  { id: "label", name: tr("Label") },
+  { id: "due", name: tr("Due date") },
 ];
 
 export function BoardPage({ boardId }: { boardId: ID }) {
@@ -175,12 +176,12 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
       <BoardPeople board={board} />
       <button
         className={`icon-btn ${board.starred ? "starred" : ""}`}
-        title={board.starred ? "Unstar" : "Star"}
+        title={board.starred ? tr("Unstar") : tr("Star")}
         onClick={() => updateBoard(board.id, { starred: !board.starred })}
       >
         <Star size={17} fill={board.starred ? "currentColor" : "none"} />
       </button>
-      <nav className="view-tabs" aria-label="Board views">
+      <nav className="view-tabs" aria-label={tr("Board views")}>
         {VIEWS.map((v, i) => viewShown({ features }, v.id) && (
           <button
             key={v.id}
@@ -197,13 +198,13 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
       </nav>
       <div className="grow" />
       <LabelManager board={board} />
-      <button className="btn ghost sm" title="Customize (B)" aria-label="Customize" onClick={() => useStore.getState().setOverlay({ customizeBoardId: board.id })}>
-        <Palette size={14} /> <span className="btn-label">Customize</span>
+      <button className="btn ghost sm" title={tr("Customize (B)")} aria-label={tr("Customize")} onClick={() => useStore.getState().setOverlay({ customizeBoardId: board.id })}>
+        <Palette size={14} /> <span className="btn-label">{tr("Customize")}</span>
       </button>
       <Popover
         align="right"
         trigger={(_, toggle) => (
-          <button className="icon-btn" onClick={toggle} title="Board menu">
+          <button className="icon-btn" onClick={toggle} title={tr("Board menu")}>
             <MoreHorizontal size={18} />
           </button>
         )}
@@ -217,7 +218,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 useStore.getState().setOverlay({ customizeBoardId: board.id });
               }}
             >
-              Customize board…
+              {tr("Customize board…")}
             </MenuItem>
             {isServer && (
               <MenuItem
@@ -227,11 +228,11 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                   useStore.getState().setOverlay({ shareBoardId: board.id });
                 }}
               >
-                {ownsBoard(board) ? "Share…" : "People on this board…"}
+                {ownsBoard(board) ? tr("Share…") : tr("People on this board…")}
               </MenuItem>
             )}
             <MenuItem icon={<Copy size={14} />} onClick={() => (close(), navigate({ page: "board", boardId: duplicateBoard(board.id) }))}>
-              Duplicate board
+              {tr("Duplicate board")}
             </MenuItem>
             {!isBoardWindow && !isMobileApp && (
               <MenuItem
@@ -241,7 +242,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                   void openBoardWindow(board.id, board.title);
                 }}
               >
-                Open in new window
+                {tr("Open in new window")}
               </MenuItem>
             )}
             {ai && (
@@ -253,17 +254,17 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                     useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id } });
                   }}
                 >
-                  AI tools (prompts & export)…
+                  {tr("AI tools (prompts & export)…")}
                 </MenuItem>
                 <MenuItem
                   icon={<ClipboardCopy size={14} />}
                   onClick={() => {
                     close();
                     const all = Object.values(useStore.getState().data.cards).filter((c) => c.boardId === board.id);
-                    copyText(workOrder(board.id, all, `${board.title}: open items`));
+                    copyText(workOrder(board.id, all, tr("{title}: open items", { title: board.title })));
                   }}
                 >
-                  Copy work order (all open cards)
+                  {tr("Copy work order (all open cards)")}
                 </MenuItem>
               </>
             )}
@@ -274,7 +275,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 useStore.getState().setOverlay({ pasteCards: { boardId: board.id } });
               }}
             >
-              Paste cards…
+              {tr("Paste cards…")}
             </MenuItem>
             <MenuItem
               icon={<LayoutTemplate size={14} />}
@@ -282,11 +283,11 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 close();
                 navigate({
                   page: "board",
-                  boardId: duplicateBoard(board.id, { title: `New ${board.title}`, withCards: false }),
+                  boardId: duplicateBoard(board.id, { title: tr("New {title}", { title: board.title }), withCards: false }),
                 });
               }}
             >
-              New board with this layout
+              {tr("New board with this layout")}
             </MenuItem>
             <MenuItem
               icon={<FileDown size={14} />}
@@ -295,7 +296,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 void exportBoard(board.id);
               }}
             >
-              Save as board file…
+              {tr("Save as board file…")}
             </MenuItem>
             {ownsBoard(board) ? (
               <>
@@ -306,7 +307,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                     archiveBoard(board);
                   }}
                 >
-                  Archive board
+                  {tr("Archive board")}
                 </MenuItem>
                 <MenuItem
                   danger
@@ -316,7 +317,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                     void deleteBoardAction(board);
                   }}
                 >
-                  Delete board
+                  {tr("Delete board")}
                 </MenuItem>
               </>
             ) : (
@@ -325,10 +326,10 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 icon={<LogOut size={14} />}
                 onClick={() => {
                   close();
-                  void leaveBoard(board.id).then(() => useStore.getState().toast(`You left “${board.title}”`));
+                  void leaveBoard(board.id).then(() => useStore.getState().toast(tr("You left “{title}”", { title: board.title })));
                 }}
               >
-                Leave board
+                {tr("Leave board")}
               </MenuItem>
             )}
           </div>
@@ -345,14 +346,14 @@ function LabelManager({ board }: { board: Board }) {
     <Popover
       align="right"
       trigger={(_, toggle) => (
-        <button className="btn ghost sm" onClick={toggle} title="Labels" aria-label="Labels">
-          <Tag size={14} /> <span className="btn-label">Labels</span>
+        <button className="btn ghost sm" onClick={toggle} title={tr("Labels")} aria-label={tr("Labels")}>
+          <Tag size={14} /> <span className="btn-label">{tr("Labels")}</span>
         </button>
       )}
     >
       {() => (
         <div className="menu label-manager">
-          <span className="menu-heading">Board labels</span>
+          <span className="menu-heading">{tr("Board labels")}</span>
           {board.labels.map((l) => (
             <div key={l.id} className="label-edit-row">
               <Popover
@@ -376,7 +377,7 @@ function LabelManager({ board }: { board: Board }) {
               />
               <button
                 className="icon-btn tiny"
-                title="Delete label"
+                title={tr("Delete label")}
                 onClick={() => {
                   setLabels(board.labels.filter((x) => x.id !== l.id));
                   // Strip it from cards too.
@@ -396,7 +397,7 @@ function LabelManager({ board }: { board: Board }) {
               setLabels([...board.labels, { id: uid(), name: "", color: PALETTE[board.labels.length % PALETTE.length] }])
             }
           >
-            <Plus size={14} /> <span>Add label</span>
+            <Plus size={14} /> <span>{tr("Add label")}</span>
           </button>
         </div>
       )}
@@ -446,12 +447,12 @@ function Toolbar({
       <div className="search-box">
         <Search size={15} />
         <input
-          placeholder="Filter cards…" spellCheck={false}
+          placeholder={tr("Filter cards…")} spellCheck={false}
           value={f.text}
           onChange={(e) => setFilter(board.id, { text: e.target.value })}
         />
         {f.text && (
-          <button className="icon-btn tiny" title="Clear" aria-label="Clear" onClick={() => setFilter(board.id, { text: "" })}>
+          <button className="icon-btn tiny" title={tr("Clear")} aria-label={tr("Clear")} onClick={() => setFilter(board.id, { text: "" })}>
             <X size={13} />
           </button>
         )}
@@ -460,15 +461,15 @@ function Toolbar({
       <DueChips board={board} due={f.due} />
       {/* Phones have no Ctrl+click: Select starts picking cards with a tap. */}
       {phone && (
-        <button className="btn sm ghost" onClick={() => useStore.getState().startSelecting()} title="Pick several cards">
-          <ListChecks size={14} /> <span className="btn-label">Select</span>
+        <button className="btn sm ghost" onClick={() => useStore.getState().startSelecting()} title={tr("Pick several cards")}>
+          <ListChecks size={14} /> <span className="btn-label">{tr("Select")}</span>
         </button>
       )}
 
       <Popover
         trigger={(_, t) => (
           <button className={`btn sm ${nActive ? "accent" : "ghost"}`} onClick={t}>
-            <FilterIcon size={14} /> <span className="btn-label">Filter</span>{nActive ? ` (${nActive})` : ""}
+            <FilterIcon size={14} /> <span className="btn-label">{tr("Filter")}</span>{nActive ? ` (${nActive})` : ""}
           </button>
         )}
       >
@@ -476,7 +477,7 @@ function Toolbar({
           <div className="menu filter-menu">
             {(saved.length > 0 || active) && (
               <>
-                <span className="menu-heading">Saved filters</span>
+                <span className="menu-heading">{tr("Saved filters")}</span>
                 {saved.map((s) => (
                   <div key={s.id} className="row">
                     <button
@@ -488,7 +489,7 @@ function Toolbar({
                     >
                       <Bookmark size={14} /> <span>{s.name}</span>
                     </button>
-                    <button className="icon-btn tiny" title="Delete this saved filter" onClick={() => deleteSavedFilter(s.id)}>
+                    <button className="icon-btn tiny" title={tr("Delete this saved filter")} onClick={() => deleteSavedFilter(s.id)}>
                       <X size={13} />
                     </button>
                   </div>
@@ -505,26 +506,26 @@ function Toolbar({
                   >
                     <input
                       className="grow"
-                      placeholder="Save this filter as…"
+                      placeholder={tr("Save this filter as…")}
                       value={saveName}
                       onChange={(e) => setSaveName(e.target.value)}
                     />
                     <button className="btn sm" type="submit" disabled={!saveName.trim()}>
-                      Save
+                      {tr("Save")}
                     </button>
                   </form>
                 )}
               </>
             )}
-            <span className="menu-heading">Due</span>
+            <span className="menu-heading">{tr("Due")}</span>
             <div className="seg wrap">
               {(
                 [
-                  ["any", "Any"],
-                  ["overdue", "Late"],
-                  ["today", "Today"],
-                  ["week", "Next 7 days"],
-                  ["none", "No date"],
+                  ["any", tr("Any")],
+                  ["overdue", tr("Late")],
+                  ["today", tr("Today")],
+                  ["week", tr("Next 7 days")],
+                  ["none", tr("No date")],
                 ] as [DueFilter, string][]
               ).map(([id, name]) => (
                 <button key={id} className={f.due === id ? "active" : ""} onClick={() => setFilter(board.id, { due: id })}>
@@ -532,7 +533,7 @@ function Toolbar({
                 </button>
               ))}
             </div>
-            <span className="menu-heading">Progress</span>
+            <span className="menu-heading">{tr("Progress")}</span>
             {PROGRESS.map((p) => (
               <label key={p.id} className="menu-item">
                 <input type="checkbox" checked={f.progress.includes(p.id)} onChange={() => toggle("progress", p.id)} />
@@ -540,7 +541,7 @@ function Toolbar({
                 <span>{p.name}</span>
               </label>
             ))}
-            <span className="menu-heading">Priority</span>
+            <span className="menu-heading">{tr("Priority")}</span>
             {priorityList(board).map((p) => (
               <label key={p.id} className="menu-item">
                 <input type="checkbox" checked={f.priorities.includes(p.id)} onChange={() => toggle("priorities", p.id)} />
@@ -550,13 +551,13 @@ function Toolbar({
             ))}
             {(linking || (f.blocked ?? "any") !== "any") && (
               <>
-                <span className="menu-heading">Blocked</span>
+                <span className="menu-heading">{tr("Blocked")}</span>
                 <div className="seg wrap">
                   {(
                     [
-                      ["any", "Any"],
-                      ["blocked", "Blocked"],
-                      ["notBlocked", "Not blocked"],
+                      ["any", tr("Any")],
+                      ["blocked", tr("Blocked")],
+                      ["notBlocked", tr("Not blocked")],
                     ] as const
                   ).map(([id, name]) => (
                     <button key={id} className={(f.blocked ?? "any") === id ? "active" : ""} onClick={() => setFilter(board.id, { blocked: id })}>
@@ -566,10 +567,10 @@ function Toolbar({
                 </div>
               </>
             )}
-            <span className="menu-heading">Labels</span>
+            <span className="menu-heading">{tr("Labels")}</span>
             <label className="menu-item">
               <input type="checkbox" checked={!!f.noLabels} onChange={(e) => setFilter(board.id, { noLabels: e.target.checked })} />
-              <span>No labels</span>
+              <span>{tr("No labels")}</span>
             </label>
             {board.labels.map((l) => {
               const not = notLabels.includes(l.id);
@@ -578,12 +579,12 @@ function Toolbar({
                   <label className="menu-item grow">
                     <input type="checkbox" checked={f.labelIds.includes(l.id)} disabled={not} onChange={() => toggle("labelIds", l.id)} />
                     <span className={`label-pill ${not ? "excluded" : ""}`} style={{ background: l.color }}>
-                      {l.name || "Unnamed"}
+                      {l.name || tr("Unnamed")}
                     </span>
                   </label>
                   <button
                     className={`btn xs ${not ? "accent" : "ghost"}`}
-                    title={not ? "Stop hiding cards with this label" : "Hide cards with this label"}
+                    title={not ? tr("Stop hiding cards with this label") : tr("Hide cards with this label")}
                     aria-pressed={not}
                     onClick={() =>
                       setFilter(board.id, {
@@ -592,15 +593,15 @@ function Toolbar({
                       })
                     }
                   >
-                    Not
+                    {tr("Not")}
                   </button>
                 </div>
               );
             })}
-            <span className="menu-heading">Assigned to</span>
+            <span className="menu-heading">{tr("Assigned to")}</span>
             <label className="menu-item">
               <input type="checkbox" checked={f.assignees.includes("")} onChange={() => toggle("assignees", "")} />
-              <span>Unassigned</span>
+              <span>{tr("Unassigned")}</span>
             </label>
             {people.map((p) => (
               <label key={p} className="menu-item">
@@ -612,10 +613,10 @@ function Toolbar({
             {filterFields.map((fd) => {
               const choices: [string, string][] =
                 fd.type === "select"
-                  ? fd.options.map((o) => [o.id, o.label || "Unnamed"])
+                  ? fd.options.map((o) => [o.id, o.label || tr("Unnamed")])
                   : fd.type === "checkbox"
-                    ? [["yes", "Ticked"], ["no", "Not ticked"]]
-                    : [["set", "Filled in"], ["empty", "Empty"]];
+                    ? [["yes", tr("Ticked")], ["no", tr("Not ticked")]]
+                    : [["set", tr("Filled in")], ["empty", tr("Empty")]];
               return (
                 <Fragment key={fd.id}>
                   <span className="menu-heading">{fd.name}</span>
@@ -634,29 +635,29 @@ function Toolbar({
       </Popover>
 
       {f.relatedTo && (
-        <span className="related-chip" title="Showing only this card and the cards related to it">
+        <span className="related-chip" title={tr("Showing only this card and the cards related to it")}>
           <GitFork size={13} />
-          <span className="ellipsis">Related to “{relatedTitle ?? "deleted card"}”</span>
-          <label className="check-row small" title="Follow the relations all the way (sub-tasks of sub-tasks, etc.)">
+          <span className="ellipsis">{trx("Related to “{n}”", { n: relatedTitle ?? tr("deleted card") })}</span>
+          <label className="check-row small" title={tr("Follow the relations all the way (sub-tasks of sub-tasks, etc.)")}>
             <input type="checkbox" checked={f.relatedDeep} onChange={(e) => setFilter(board.id, { relatedDeep: e.target.checked })} />
-            Whole chain
+            {tr("Whole chain")}
           </label>
-          <button className="icon-btn tiny" title="Stop filtering by related tasks" onClick={() => setFilter(board.id, { relatedTo: null, relatedDeep: false })}>
+          <button className="icon-btn tiny" title={tr("Stop filtering by related tasks")} onClick={() => setFilter(board.id, { relatedTo: null, relatedDeep: false })}>
             <X size={12} />
           </button>
         </span>
       )}
       {active && (
         <button className="btn ghost sm" onClick={() => setBoardUi(board.id, { filter: emptyFilter() })}>
-          <X size={14} /> Clear
+          <X size={14} />{" "}{tr("Clear")}
         </button>
       )}
-      {active && <span className="muted small">{count} {count === 1 ? "match" : "matches"}</span>}
+      {active && <span className="muted small">{count === 1 ? tr("1 match") : tr("{count} matches", { count })}</span>}
 
       <div className="grow" />
       {ui.view === "board" && (
         <label className="group-by">
-          <span className="gb-label">Group by</span>
+          <span className="gb-label">{tr("Group by")}</span>
           <select value={ui.groupBy} onChange={(e) => setBoardUi(board.id, { groupBy: e.target.value as GroupBy })}>
             {GROUPS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -683,13 +684,13 @@ function AccessChip({ board }: { board: Board }) {
       className="access-chip"
       title={
         level === "view"
-          ? "You can see this board. Changes you make here aren't kept."
+          ? tr("You can see this board. Changes you make here aren't kept.")
           : level === "check"
-            ? "You can comment on any card. On cards assigned to you, you can set the status and tick checklist items. Other changes aren't kept."
-            : "The board's owner chose what you can do here. Changes you can't make aren't kept."
+            ? tr("You can comment on any card. On cards assigned to you, you can set the status and tick checklist items. Other changes aren't kept.")
+            : tr("The board's owner chose what you can do here. Changes you can't make aren't kept.")
       }
     >
-      <Lock size={12} /> {level === "view" ? "View only" : level === "check" ? "Check off" : "Limited"}
+      <Lock size={12} /> {level === "view" ? tr("View only") : level === "check" ? tr("Check off") : tr("Limited")}
     </span>
   );
 }
@@ -709,7 +710,7 @@ function BoardPeople({ board }: { board: Board }) {
   return (
     <div className="board-people">
       {shared && (
-        <button className="board-faces" onClick={open} title={`On this board: ${names.join(", ")}`} aria-label={`People on this board: ${names.join(", ")}`}>
+        <button className="board-faces" onClick={open} title={tr("On this board: {names}", { names: names.join(", ") })} aria-label={tr("People on this board: {names}", { names: names.join(", ") })}>
           {shown.map((n) => (
             <Avatar key={n} name={n} size={24} />
           ))}
@@ -717,8 +718,8 @@ function BoardPeople({ board }: { board: Board }) {
         </button>
       )}
       {owner && (
-        <button className="btn ghost sm" onClick={open} title="Invite people and choose what they can do">
-          <Users size={14} /> <span className="btn-label">Share</span>
+        <button className="btn ghost sm" onClick={open} title={tr("Invite people and choose what they can do")}>
+          <Users size={14} /> <span className="btn-label">{tr("Share")}</span>
         </button>
       )}
     </div>
@@ -745,7 +746,7 @@ function DueChips({ board, due }: { board: Board; due: DueFilter }) {
       <button
         className={`btn sm due-chip ${kind} ${due === kind ? "on" : ""}`}
         aria-pressed={due === kind}
-        title={due === kind ? "Show all cards again" : `Show only the cards ${kind === "today" ? "due today" : "past their due date"}`}
+        title={due === kind ? tr("Show all cards again") : tr("Show only the cards {n}", { n: kind === "today" ? tr("due today") : tr("past their due date") })}
         onClick={() => useStore.getState().setFilter(board.id, { due: due === kind ? "any" : kind })}
       >
         {kind === "overdue" ? <AlertTriangle size={13} /> : <CalendarClock size={13} />} {n} {text}
@@ -753,8 +754,8 @@ function DueChips({ board, due }: { board: Board; due: DueFilter }) {
     );
   return (
     <>
-      {chip("overdue", late, "late")}
-      {chip("today", today, "due today")}
+      {chip("overdue", late, tr("late"))}
+      {chip("today", today, tr("due today"))}
     </>
   );
 }
@@ -773,14 +774,14 @@ function SelectionField({ field: f, cards, onSet }: { field: FieldDef; cards: Ca
       <span className="grow">{f.name}</span>
       {f.type === "checkbox" ? (
         <select value={shared === undefined ? "" : shared ? "yes" : "no"} onChange={(e) => e.target.value && onSet(e.target.value === "yes")}>
-          {shared === undefined && <option value="">(mixed)</option>}
-          <option value="yes">Ticked</option>
-          <option value="no">Not ticked</option>
+          {shared === undefined && <option value="">{tr("(mixed)")}</option>}
+          <option value="yes">{tr("Ticked")}</option>
+          <option value="no">{tr("Not ticked")}</option>
         </select>
       ) : f.type === "select" ? (
         <select value={shared === undefined ? "" : (shared ?? "none") as string} onChange={(e) => e.target.value && onSet(e.target.value === "none" ? null : e.target.value)}>
-          {shared === undefined && <option value="">(mixed)</option>}
-          <option value="none">None</option>
+          {shared === undefined && <option value="">{tr("(mixed)")}</option>}
+          <option value="none">{tr("None")}</option>
           {f.options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -793,7 +794,7 @@ function SelectionField({ field: f, cards, onSet }: { field: FieldDef; cards: Ca
         <input
           type={f.type === "number" ? "number" : "text"}
           value={text}
-          placeholder={shared === undefined ? "(mixed)" : "Enter to set"}
+          placeholder={shared === undefined ? "(mixed)" : tr("Enter to set")}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && commit()}
           onBlur={() => text !== (shared == null ? "" : String(shared)) && commit()}
@@ -811,16 +812,16 @@ function SelectingHead() {
   if (!phone || (!selecting && !n)) return null;
   const st = useStore.getState();
   return (
-    <div className="selecting-head" role="toolbar" aria-label="Picking cards">
-      <button className="icon-btn" aria-label="Done" title="Done" onClick={() => st.clearSelected()}>
+    <div className="selecting-head" role="toolbar" aria-label={tr("Picking cards")}>
+      <button className="icon-btn" aria-label={tr("Done")} title={tr("Done")} onClick={() => st.clearSelected()}>
         <X size={18} />
       </button>
-      <b>{n ? `${n} selected` : "Tap cards to select"}</b>
+      <b>{n ? tr("{n} selected", { n }) : tr("Tap cards to select")}</b>
       <button className="btn sm ghost" onClick={() => st.selectCards(cardsOnScreen())}>
-        Select all
+        {tr("Select all")}
       </button>
       <button className="btn sm primary" onClick={() => st.clearSelected()}>
-        Done
+        {tr("Done")}
       </button>
     </div>
   );
@@ -838,20 +839,20 @@ function SelectionBar({ boardId }: { boardId: ID }) {
   const picked = selected.map((id) => cards[id]).filter(Boolean);
   if (!picked.length || !board) return null;
   const n = picked.length;
-  const plural = `${n} card${n === 1 ? "" : "s"}`;
+  const plural = pluralWord(n, "card");
   const each = (patch: (c: Card) => Partial<Card> | null, done: string) => {
     let changed = 0;
     for (const c of picked) {
       const p = patch(c);
       if (p) (updateCard(c.id, p), changed++);
     }
-    toast(changed ? `${done} ${changed} card${changed === 1 ? "" : "s"}` : "Nothing to change", { undo: changed > 0 });
+    toast(changed ? `${done} ${pluralWord(changed, "card")}` : tr("Nothing to change"), { undo: changed > 0 });
   };
   // Labels (and people) on every picked card show as ticked; ticking adds to all, unticking removes from all.
   const shared = board.labels.filter((l) => picked.every((c) => c.labelIds.includes(l.id))).map((l) => l.id);
   const people = useStore.getState().data.settings.people;
   const today = new Date();
-  const due = (d: Date | null) => each(() => ({ dueDate: d ? toISO(d) : null }), d ? `Due ${format(d, "EEE MMM d")}:` : "Removed the due date from");
+  const due = (d: Date | null) => each(() => ({ dueDate: d ? toISO(d) : null }), d ? tr("Due {format}:", { format: format(d, "EEE MMM d") }) : tr("Removed the due date from"));
   // Pushes every date on a card back (start, due), keeping how long it runs; cards with no dates stay as they are.
   const later = (days: number) =>
     each(
@@ -862,19 +863,19 @@ function SelectionBar({ boardId }: { boardId: ID }) {
               startDate: c.startDate && toISO(addDays(parseISO(c.startDate), days)),
             }
           : null,
-      `Moved ${days === 1 ? "a day" : "a week"} later:`,
+      tr("Moved {n} later:", { n: days === 1 ? tr("a day") : tr("a week") }),
     );
   return (
-    <div className="selection-bar" role="toolbar" aria-label="Selected cards">
-      <span className="sel-count">{n} selected</span>
-      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><CircleDot size={14} /> Progress</button>}>
+    <div className="selection-bar" role="toolbar" aria-label={tr("Selected cards")}>
+      <span className="sel-count">{trx("{n} selected", { n })}</span>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><CircleDot size={14} />{" "}{tr("Progress")}</button>}>
         {(close) => (
           <div className="menu">
             {PROGRESS.map((p) => (
               <MenuItem key={p.id} icon={<span className="dot" style={{ background: p.color }} />} onClick={async () => {
                   close();
                   if (p.id === "completed" && !(await okToComplete(picked.map((c) => c.id)))) return;
-                  each(() => ({ progress: p.id }), `Set to ${p.name}:`);
+                  each(() => ({ progress: p.id }), tr("Set to {name}:", { name: p.name }));
                 }}>
                 {p.name}
               </MenuItem>
@@ -882,18 +883,18 @@ function SelectionBar({ boardId }: { boardId: ID }) {
           </div>
         )}
       </Popover>
-      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Flag size={14} /> Priority</button>}>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Flag size={14} />{" "}{tr("Priority")}</button>}>
         {(close) => (
           <div className="menu">
             {priorityList(board).map((p) => (
-              <MenuItem key={p.id} icon={<span className="dot" style={{ background: p.color }} />} onClick={() => (each(() => ({ priority: p.id }), `Set to ${p.name}:`), close())}>
+              <MenuItem key={p.id} icon={<span className="dot" style={{ background: p.color }} />} onClick={() => (each(() => ({ priority: p.id }), tr("Set to {name}:", { name: p.name })), close())}>
                 {p.name}
               </MenuItem>
             ))}
           </div>
         )}
       </Popover>
-      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Tag size={14} /> Labels</button>}>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Tag size={14} />{" "}{tr("Labels")}</button>}>
         {() => (
           <LabelPicker
             board={board}
@@ -901,32 +902,32 @@ function SelectionBar({ boardId }: { boardId: ID }) {
             onToggle={(id, on) =>
               each(
                 (c) => (on ? (c.labelIds.includes(id) ? null : { labelIds: [...c.labelIds, id] }) : c.labelIds.includes(id) ? { labelIds: c.labelIds.filter((x) => x !== id) } : null),
-                on ? "Labeled" : "Unlabeled",
+                on ? tr("Labeled") : tr("Unlabeled"),
               )
             }
           />
         )}
       </Popover>
-      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><CalendarDays size={14} /> Dates</button>}>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><CalendarDays size={14} />{" "}{tr("Dates")}</button>}>
         {(close) => (
           <div className="menu">
-            <MenuItem onClick={() => (due(today), close())}>Due today</MenuItem>
-            <MenuItem onClick={() => (due(addDays(today, 1)), close())}>Due tomorrow</MenuItem>
-            <MenuItem onClick={() => (due(nextMonday(today)), close())}>Due next Monday</MenuItem>
+            <MenuItem onClick={() => (due(today), close())}>{tr("Due today")}</MenuItem>
+            <MenuItem onClick={() => (due(addDays(today, 1)), close())}>{tr("Due tomorrow")}</MenuItem>
+            <MenuItem onClick={() => (due(nextMonday(today)), close())}>{tr("Due next Monday")}</MenuItem>
             <label className="menu-item">
-              <span>Due on</span>
+              <span>{tr("Due on")}</span>
               <input type="date" className="sel-date" onChange={(e) => e.target.value && (due(parseISO(e.target.value)), close())} />
             </label>
             <div className="menu-sep" />
-            <MenuItem onClick={() => (later(1), close())}>A day later</MenuItem>
-            <MenuItem onClick={() => (later(7), close())}>A week later</MenuItem>
+            <MenuItem onClick={() => (later(1), close())}>{tr("A day later")}</MenuItem>
+            <MenuItem onClick={() => (later(7), close())}>{tr("A week later")}</MenuItem>
             <div className="menu-sep" />
-            <MenuItem onClick={() => (due(null), close())}>Remove due date</MenuItem>
+            <MenuItem onClick={() => (due(null), close())}>{tr("Remove due date")}</MenuItem>
           </div>
         )}
       </Popover>
       {people.length > 0 && (
-        <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Users size={14} /> People</button>}>
+        <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Users size={14} />{" "}{tr("People")}</button>}>
           {() => (
             <div className="menu">
               {people.map((p) => {
@@ -939,7 +940,7 @@ function SelectionBar({ boardId }: { boardId: ID }) {
                       onChange={() =>
                         each(
                           (c) => (all ? { assignees: c.assignees.filter((x) => x !== p) } : c.assignees.includes(p) ? null : { assignees: [...c.assignees, p] }),
-                          all ? `Unassigned ${p} from` : `Assigned ${p} to`,
+                          all ? tr("Unassigned {p} from", { p }) : tr("Assigned {p} to", { p }),
                         )
                       }
                     />
@@ -953,7 +954,7 @@ function SelectionBar({ boardId }: { boardId: ID }) {
         </Popover>
       )}
       {(fieldsOn || board.fields.some((f) => picked.some((c) => c.fields[f.id] != null))) && board.fields.length > 0 && (
-        <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><SlidersHorizontal size={14} /> Fields</button>}>
+        <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><SlidersHorizontal size={14} />{" "}{tr("Fields")}</button>}>
           {() => (
             <div className="menu sel-fields">
               {board.fields.map((f) => (
@@ -961,14 +962,14 @@ function SelectionBar({ boardId }: { boardId: ID }) {
                   key={f.id}
                   field={f}
                   cards={picked}
-                  onSet={(v) => each((c) => ((c.fields[f.id] ?? null) === v ? null : { fields: { ...c.fields, [f.id]: v } }), `Set ${f.name} on`)}
+                  onSet={(v) => each((c) => ((c.fields[f.id] ?? null) === v ? null : { fields: { ...c.fields, [f.id]: v } }), tr("Set {name} on", { name: f.name }))}
                 />
               ))}
             </div>
           )}
         </Popover>
       )}
-      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><ArrowRightLeft size={14} /> Move</button>}>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><ArrowRightLeft size={14} />{" "}{tr("Move")}</button>}>
         {(close) => (
           <BucketPicker
             defaultBoardId={boardId}
@@ -981,7 +982,7 @@ function SelectionBar({ boardId }: { boardId: ID }) {
                 if (to.boardId === c.boardId) st.moveCardToList(c.id, listId);
                 else st.moveCardToBoard(c.id, to.boardId, listId);
               }
-              toast(`Moved ${plural} to ${to.title}`, { undo: true });
+              toast(tr("Moved {plural} to {title}", { plural, title: to.title }), { undo: true });
               close();
               clearSelected();
             }}
@@ -991,37 +992,37 @@ function SelectionBar({ boardId }: { boardId: ID }) {
       <button
         className="btn sm"
         onClick={() => {
-          each(() => ({ archived: true }), "Archived");
+          each(() => ({ archived: true }), tr("Archived"));
           clearSelected();
         }}
       >
-        <Archive size={14} /> Archive
+        <Archive size={14} />{" "}{tr("Archive")}
       </button>
       <button
         className="btn sm danger"
         onClick={async () => {
-          if (!(await ask(`Delete ${plural}? You can undo this right after.`, { okText: "Delete", danger: true }))) return;
+          if (!(await ask(tr("Delete {plural}? You can undo this right after.", { plural }), { okText: "Delete", danger: true }))) return;
           for (const c of picked) useStore.getState().deleteCard(c.id);
-          toast(`Deleted ${plural}`, { undo: true });
+          toast(tr("Deleted {plural}", { plural }), { undo: true });
           clearSelected();
         }}
       >
-        <Trash2 size={14} /> Delete
+        <Trash2 size={14} />{" "}{tr("Delete")}
       </button>
-      <Popover align="right" trigger={(_, t) => <button className="icon-btn" title="More" aria-label="More" onClick={t}><MoreHorizontal size={15} /></button>}>
+      <Popover align="right" trigger={(_, t) => <button className="icon-btn" title={tr("More")} aria-label={tr("More")} onClick={t}><MoreHorizontal size={15} /></button>}>
         {(close) => (
           <div className="menu">
-            <MenuItem icon={<Sun size={14} />} onClick={() => (each(() => ({ myDay: toISO(today) }), "Added to My Day:"), close())}>
-              Add to My Day
+            <MenuItem icon={<Sun size={14} />} onClick={() => (each(() => ({ myDay: toISO(today) }), tr("Added to My Day:")), close())}>
+              {tr("Add to My Day")}
             </MenuItem>
             {(automation || picked.some((c) => c.skipRules)) &&
               (picked.every((c) => c.skipRules) ? (
-                <MenuItem icon={<Zap size={14} />} onClick={() => (each(() => ({ skipRules: undefined }), "Bucket rules apply again to"), close())}>
-                  Follow bucket rules
+                <MenuItem icon={<Zap size={14} />} onClick={() => (each(() => ({ skipRules: undefined }), tr("Bucket rules apply again to")), close())}>
+                  {tr("Follow bucket rules")}
                 </MenuItem>
               ) : (
-                <MenuItem icon={<ZapOff size={14} />} onClick={() => (each((c) => (c.skipRules ? null : { skipRules: true }), "Bucket rules now skip"), close())}>
-                  Skip bucket rules
+                <MenuItem icon={<ZapOff size={14} />} onClick={() => (each((c) => (c.skipRules ? null : { skipRules: true }), tr("Bucket rules now skip")), close())}>
+                  {tr("Skip bucket rules")}
                 </MenuItem>
               ))}
             <MenuItem
@@ -1029,33 +1030,33 @@ function SelectionBar({ boardId }: { boardId: ID }) {
               onClick={() => {
                 const st = useStore.getState();
                 const copies = picked.map((c) => st.duplicateCard(c.id));
-                toast(`Duplicated ${plural}`, { undo: true });
+                toast(tr("Duplicated {plural}", { plural }), { undo: true });
                 close();
                 // The copies are picked now, so they can be moved or changed straight away.
                 clearSelected();
                 st.selectCards(copies);
               }}
             >
-              Duplicate
+              {tr("Duplicate")}
             </MenuItem>
             {ai && (
               <>
                 <div className="menu-sep" />
-                <MenuItem icon={<ClipboardCopy size={14} />} onClick={() => (copyText(workOrder(boardId, picked, `${n} selected cards`)), close())}>
-                  Copy work order
+                <MenuItem icon={<ClipboardCopy size={14} />} onClick={() => (copyText(workOrder(boardId, picked, tr("{n} selected cards", { n }))), close())}>
+                  {tr("Copy work order")}
                 </MenuItem>
                 <MenuItem icon={<Bot size={14} />} onClick={() => (setOverlay({ aiDialog: { tab: "export", boardId, cardIds: selected } }), close())}>
-                  Hand to AI…
+                  {tr("Hand to AI…")}
                 </MenuItem>
               </>
             )}
           </div>
         )}
       </Popover>
-      <button className="icon-btn" title="Clear selection (Esc)" aria-label="Clear selection" onClick={clearSelected}>
+      <button className="icon-btn" title={tr("Clear selection (Esc)")} aria-label={tr("Clear selection")} onClick={clearSelected}>
         <X size={15} />
       </button>
-      <span className="muted small sel-hint">Click cards to add or remove, Shift+click for a range. Esc or a click on empty space clears.</span>
+      <span className="muted small sel-hint">{tr("Click cards to add or remove, Shift+click for a range. Esc or a click on empty space clears.")}</span>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { deviceWord, isApplePhoneOrTablet, isMobileApp } from "./storage";
+import { tr } from "./i18n";
 
 /**
  * Phones and tablets: one app, several places for boards. "This phone" is the app's own boards; it can
@@ -39,7 +40,7 @@ export function placeFromInput(text: string): { origin: string; code: string | n
   const u = new URL(/^[a-z]+:\/\//i.test(t) ? t : `https://${t}`);
   // The QR code on your computer opens its setup page over http; the boards are on https at the same address.
   if (u.protocol === "http:" && u.pathname.startsWith("/setup")) u.protocol = "https:";
-  if (u.protocol !== "https:") throw new Error("Use the https:// address, so your boards travel encrypted.");
+  if (u.protocol !== "https:") throw new Error(tr("Use the https:// address, so your boards travel encrypted."));
   return { origin: u.origin, code };
 }
 
@@ -75,8 +76,8 @@ export async function ensureLocalNetwork(): Promise<boolean> {
 export const saveSignIn = () => android()?.saveSignIn?.();
 
 export const LOCAL_NETWORK_HELP = isApplePhoneOrTablet
-  ? `Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the ${deviceWord}'s Settings → Privacy & Security → Local Network → Zomello, then try again.`
-  : `Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the ${deviceWord}'s Settings → Apps → Zomello → Permissions → Nearby devices (or Local network), then try again.`;
+  ? tr("Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the {deviceWord}'s Settings → Privacy & Security → Local Network → Zomello, then try again.", { deviceWord })
+  : tr("Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the {deviceWord}'s Settings → Apps → Zomello → Permissions → Nearby devices (or Local network), then try again.", { deviceWord });
 
 /** Is the place there, with a certificate this phone trusts? (An opaque reply is enough to know.) */
 export async function reachable(origin: string, ms = 4000): Promise<boolean> {

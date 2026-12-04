@@ -6,6 +6,7 @@ import { noteSettings } from "./deviceLook";
 import { isRemote } from "./remote";
 import { isDeviceWindow } from "./windows";
 import type { ServerEntry } from "./types";
+import { tr } from "./i18n";
 
 /**
  * Phones and tablets: the menu shows each place's boards in its own section. Each place's page saves
@@ -36,7 +37,7 @@ export interface Places {
 export const placesMode = isMobileApp || inZomelloApp();
 
 export const call = async <T,>(cmd: string, args?: Record<string, unknown> | Uint8Array, options?: { headers: Record<string, string> }): Promise<T> => {
-  if (!(await waitForAppBridge())) throw new Error("not in the app");
+  if (!(await waitForAppBridge())) throw new Error(tr("not in the app"));
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args, options);
 };

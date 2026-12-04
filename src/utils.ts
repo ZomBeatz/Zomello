@@ -1,5 +1,6 @@
-import { addDays, addMonths, addYears, differenceInCalendarDays, format, parseISO, startOfWeek } from "date-fns";
+import { addDays, addMonths, addYears, differenceInCalendarDays, parseISO, startOfWeek } from "date-fns";
 import type { Board, Card, DueFilter, FieldValue, Filter, GroupBy, LinkType, List, Priority, PriorityDef, Progress, Recurrence } from "./types";
+import { tr, format } from "./i18n";
 
 /** Random v4 UUID. `crypto.randomUUID` only exists on secure origins, and phones reach the PC over plain http. */
 export const uid = (): string => {
@@ -63,10 +64,10 @@ export function cardSpan(c: Card): { start: Date; end: Date; allDay: boolean } |
 
 /** The standard priorities, for boards without their own list (Customize > Priorities). */
 export const PRIORITIES: PriorityDef[] = [
-  { id: "urgent", name: "Urgent", color: "#ef4444", icon: "!!" },
-  { id: "important", name: "Important", color: "#f97316", icon: "!" },
-  { id: "medium", name: "Medium", color: "#3b82f6" },
-  { id: "low", name: "Low", color: "#94a3b8", icon: "↓" },
+  { id: "urgent", name: tr("Urgent"), color: "#ef4444", icon: "!!" },
+  { id: "important", name: tr("Important"), color: "#f97316", icon: "!" },
+  { id: "medium", name: tr("Medium"), color: "#3b82f6" },
+  { id: "low", name: tr("Low"), color: "#94a3b8", icon: "↓" },
 ];
 /** A board's priorities, most important first. */
 export const priorityList = (board?: Pick<Board, "priorities"> | null): PriorityDef[] =>
@@ -83,11 +84,11 @@ export const defaultPriority = (board?: Pick<Board, "priorities"> | null): Prior
   return list.some((p) => p.id === "medium") ? "medium" : list[Math.floor((list.length - 1) / 2)].id;
 };
 export const PROGRESS: { id: Progress; name: string; color: string }[] = [
-  { id: "notStarted", name: "Not started", color: "#94a3b8" },
-  { id: "inProgress", name: "In progress", color: "#3b82f6" },
-  { id: "waiting", name: "Waiting", color: "#f59e0b" },
-  { id: "onHold", name: "On hold", color: "#a855f7" },
-  { id: "completed", name: "Completed", color: "#22c55e" },
+  { id: "notStarted", name: tr("Not started"), color: "#94a3b8" },
+  { id: "inProgress", name: tr("In progress"), color: "#3b82f6" },
+  { id: "waiting", name: tr("Waiting"), color: "#f59e0b" },
+  { id: "onHold", name: tr("On hold"), color: "#a855f7" },
+  { id: "completed", name: tr("Completed"), color: "#22c55e" },
 ];
 export const priorityMeta = (p: Priority, board?: Pick<Board, "priorities"> | null): PriorityDef =>
   priorityList(board).find((x) => x.id === p) ?? PRIORITIES.find((x) => x.id === p) ?? { id: p, name: p, color: "#94a3b8" };
@@ -238,7 +239,7 @@ export function buildGroups(
       return [
         {
           id: "assignee:",
-          title: "Unassigned",
+          title: tr("Unassigned"),
           cards: sorted.filter((c) => c.assignees.length === 0),
           patch: () => ({ assignees: [] }),
         },
@@ -255,13 +256,13 @@ export function buildGroups(
       return [
         {
           id: "label:",
-          title: "No label",
+          title: tr("No label"),
           cards: sorted.filter((c) => c.labelIds.length === 0),
           patch: null,
         },
         ...board.labels.map((l) => ({
           id: `label:${l.id}`,
-          title: l.name || "Unnamed",
+          title: l.name || tr("Unnamed"),
           color: l.color,
           cards: sorted.filter((c) => c.labelIds.includes(l.id)),
           patch: null,
@@ -271,15 +272,15 @@ export function buildGroups(
       const today = new Date();
       const iso = (n: number) => toISO(addDays(today, n));
       const buckets: { id: string; title: string; color?: string; test: (c: Card) => boolean; due: string | null }[] = [
-        { id: "late", title: "Late", color: "#ef4444", test: (c) => isLate(c), due: iso(-1) },
-        { id: "today", title: "Today", color: "#f97316", test: (c) => c.dueDate === iso(0), due: iso(0) },
-        { id: "tomorrow", title: "Tomorrow", color: "#eab308", test: (c) => c.dueDate === iso(1), due: iso(1) },
+        { id: "late", title: tr("Late"), color: "#ef4444", test: (c) => isLate(c), due: iso(-1) },
+        { id: "today", title: tr("Today"), color: "#f97316", test: (c) => c.dueDate === iso(0), due: iso(0) },
+        { id: "tomorrow", title: tr("Tomorrow"), color: "#eab308", test: (c) => c.dueDate === iso(1), due: iso(1) },
         {
-          id: "week", title: "This week", color: "#3b82f6",
+          id: "week", title: tr("This week"), color: "#3b82f6",
           test: (c) => !!c.dueDate && c.dueDate > iso(1) && c.dueDate <= iso(7), due: iso(7),
         },
-        { id: "future", title: "Future", test: (c) => !!c.dueDate && c.dueDate > iso(7), due: null },
-        { id: "none", title: "No date", test: (c) => !c.dueDate, due: null },
+        { id: "future", title: tr("Future"), test: (c) => !!c.dueDate && c.dueDate > iso(7), due: null },
+        { id: "none", title: tr("No date"), test: (c) => !c.dueDate, due: null },
       ];
       return buckets.map((b) => ({
         id: `due:${b.id}`,
@@ -316,15 +317,15 @@ export const checklistStats = (c: Card) => ({
 
 export const timeAgo = (ts: number) => {
   const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return tr("just now");
+  if (s < 3600) return tr("{floor}m ago", { floor: Math.floor(s / 60) });
+  if (s < 86400) return tr("{floor}h ago", { floor: Math.floor(s / 3600) });
+  if (s < 86400 * 7) return tr("{floor}d ago", { floor: Math.floor(s / 86400) });
   return format(ts, "MMM d, yyyy");
 };
 
 // ---- Recurrence ----
-export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const WEEKDAYS = [tr("Sun"), tr("Mon"), tr("Tue"), tr("Wed"), tr("Thu"), tr("Fri"), tr("Sat")];
 
 /** The next date after `fromDate` (yyyy-MM-dd) that the rule produces, or null past `until`. */
 export function nextRecurrenceDate(r: Recurrence, fromDate: string): string | null {
@@ -351,30 +352,30 @@ export function nextRecurrenceDate(r: Recurrence, fromDate: string): string | nu
 export function describeRecurrence(r: Recurrence): string {
   const n = Math.max(1, r.interval);
   const unit = { daily: "day", weekly: "week", monthly: "month", yearly: "year" }[r.freq];
-  let s = n === 1 ? { daily: "Daily", weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" }[r.freq] : `Every ${n} ${unit}s`;
+  let s = n === 1 ? { daily: tr("Daily"), weekly: tr("Weekly"), monthly: tr("Monthly"), yearly: tr("Yearly") }[r.freq] : tr("Every {n} " + unit + "s", { n });
   if (r.freq === "weekly" && r.weekdays.length) {
     const days = [...r.weekdays].sort();
-    s += days.join() === "1,2,3,4,5" ? " on weekdays" : ` on ${days.map((d) => WEEKDAYS[d]).join(", ")}`;
+    s += days.join() === "1,2,3,4,5" ? tr(" on weekdays") : tr(" on {days}", { days: days.map((d) => WEEKDAYS[d]).join(", ") });
   }
-  if (r.until) s += ` until ${prettyDate(r.until)}`;
+  if (r.until) s += tr(" until {date}", { date: prettyDate(r.until) });
   return s;
 }
 
 export const RECURRENCE_PRESETS: { name: string; rule: Recurrence | null }[] = [
-  { name: "Does not repeat", rule: null },
-  { name: "Daily", rule: { freq: "daily", interval: 1, weekdays: [], until: null } },
-  { name: "Weekdays", rule: { freq: "weekly", interval: 1, weekdays: [1, 2, 3, 4, 5], until: null } },
-  { name: "Weekly", rule: { freq: "weekly", interval: 1, weekdays: [], until: null } },
-  { name: "Every 2 weeks", rule: { freq: "weekly", interval: 2, weekdays: [], until: null } },
-  { name: "Monthly", rule: { freq: "monthly", interval: 1, weekdays: [], until: null } },
-  { name: "Yearly", rule: { freq: "yearly", interval: 1, weekdays: [], until: null } },
+  { name: tr("Does not repeat"), rule: null },
+  { name: tr("Daily"), rule: { freq: "daily", interval: 1, weekdays: [], until: null } },
+  { name: tr("Weekdays"), rule: { freq: "weekly", interval: 1, weekdays: [1, 2, 3, 4, 5], until: null } },
+  { name: tr("Weekly"), rule: { freq: "weekly", interval: 1, weekdays: [], until: null } },
+  { name: tr("Every 2 weeks"), rule: { freq: "weekly", interval: 2, weekdays: [], until: null } },
+  { name: tr("Monthly"), rule: { freq: "monthly", interval: 1, weekdays: [], until: null } },
+  { name: tr("Yearly"), rule: { freq: "yearly", interval: 1, weekdays: [], until: null } },
 ];
 
 // ---- Links ----
 export const LINK_TYPES: { id: LinkType; name: string; inverse: LinkType }[] = [
-  { id: "relates", name: "Related to", inverse: "relates" },
-  { id: "blocks", name: "Blocks", inverse: "blockedBy" },
-  { id: "blockedBy", name: "Blocked by", inverse: "blocks" },
+  { id: "relates", name: tr("Related to"), inverse: "relates" },
+  { id: "blocks", name: tr("Blocks"), inverse: "blockedBy" },
+  { id: "blockedBy", name: tr("Blocked by"), inverse: "blocks" },
 ];
 export const inverseLink = (t: LinkType) => LINK_TYPES.find((l) => l.id === t)!.inverse;
 export const linkName = (t: LinkType) => LINK_TYPES.find((l) => l.id === t)!.name;
@@ -441,13 +442,13 @@ export const isImage = (name: string, mime?: string) =>
 
 // ---- Bucket sorting (display only; never rewrites a card's custom `order`) ----
 export const SORT_MODES: { id: import("./types").SortMode; name: string; hint: string }[] = [
-  { id: "custom", name: "Custom order", hint: "Drag cards to arrange them" },
-  { id: "due", name: "Due date", hint: "Soonest first; no date last" },
-  { id: "priority", name: "Priority", hint: "Urgent first" },
-  { id: "alpha", name: "Name (A to Z)", hint: "Alphabetical" },
-  { id: "progress", name: "Progress", hint: "In progress, then not started" },
-  { id: "created", name: "Newest", hint: "Most recently created first" },
-  { id: "updated", name: "Recently updated", hint: "Last changed first" },
+  { id: "custom", name: tr("Custom order"), hint: tr("Drag cards to arrange them") },
+  { id: "due", name: tr("Due date"), hint: tr("Soonest first; no date last") },
+  { id: "priority", name: tr("Priority"), hint: tr("Urgent first") },
+  { id: "alpha", name: tr("Name (A to Z)"), hint: tr("Alphabetical") },
+  { id: "progress", name: tr("Progress"), hint: tr("In progress, then not started") },
+  { id: "created", name: tr("Newest"), hint: tr("Most recently created first") },
+  { id: "updated", name: tr("Recently updated"), hint: tr("Last changed first") },
 ];
 const PROG_RANK = { inProgress: 0, waiting: 1, notStarted: 2, onHold: 3, completed: 4 } as const;
 
@@ -486,7 +487,7 @@ export const plainText = (md: string) =>
 export function formatFieldValue(f: import("./types").FieldDef, v: import("./types").FieldValue): string {
   if (v == null || v === "") return "";
   switch (f.type) {
-    case "checkbox": return v ? "Yes" : "No";
+    case "checkbox": return v ? tr("Yes") : tr("No");
     case "select": return f.options.find((o) => o.id === v)?.label ?? "";
     case "date": return prettyDate(String(v));
     case "number": return Number(v).toLocaleString();
@@ -518,10 +519,10 @@ function reaches(from: string, to: string, next: (id: string) => string[]): bool
  * parents, but a chain can never lead back to itself.
  */
 export function subtaskLoopReason(parentId: string, targetId: string, cards: Record<string, Card>): string | null {
-  if (parentId === targetId) return "This is the same task";
-  if (cards[parentId] && subtaskIds(cards[parentId]).includes(targetId)) return "Already in this checklist";
+  if (parentId === targetId) return tr("This is the same task");
+  if (cards[parentId] && subtaskIds(cards[parentId]).includes(targetId)) return tr("Already in this checklist");
   if (reaches(targetId, parentId, (id) => (cards[id] ? subtaskIds(cards[id]) : [])))
-    return "Would create a loop: this task is above it in the chain";
+    return tr("Would create a loop: this task is above it in the chain");
   return null;
 }
 
@@ -530,10 +531,10 @@ const blocksOf = (cards: Record<string, Card>) => (id: string) =>
 
 /** Why "a <type> b" would make a blocking loop (null = fine). Related links are never loops. */
 export function blockLoopReason(a: string, b: string, type: LinkType, cards: Record<string, Card>): string | null {
-  if (a === b) return "This is the same task";
+  if (a === b) return tr("This is the same task");
   if (type === "relates") return null;
   const [blocker, blocked] = type === "blocks" ? [a, b] : [b, a];
-  if (reaches(blocked, blocker, blocksOf(cards))) return "Would create a loop: they'd end up blocking each other";
+  if (reaches(blocked, blocker, blocksOf(cards))) return tr("Would create a loop: they'd end up blocking each other");
   return null;
 }
 
@@ -568,7 +569,7 @@ export function relatedSet(id: string, cards: Record<string, Card>, deep: boolea
 }
 
 /** "1 card", "3 cards". */
-export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? tr(word) : tr(many)}`;
 
 /** Category names in use by these boards, A–Z. */
 /** Every category: those boards are in, plus empty ones made as sections (`extra`). */

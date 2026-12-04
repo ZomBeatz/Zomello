@@ -1,4 +1,5 @@
 import { useStore } from "./store";
+import { tr } from "./i18n";
 
 /**
  * Easter egg: click the Zomello logo five times quickly to drop the bass. The first time unlocks the
@@ -18,11 +19,11 @@ export function logoClicked(): boolean {
   const s = st.data.settings;
   if (!s.unlockedStyles.includes("bassdrop")) {
     st.updateSettings({ style: "bassdrop", unlockedStyles: [...s.unlockedStyles, "bassdrop"] });
-    st.toast("🎧 You found Bass Drop! Switch styles any time in Settings → Appearance.");
+    st.toast(tr("🎧 You found Bass Drop! Switch styles any time in Settings → Appearance."));
     return true;
   }
   const on = s.style !== "bassdrop";
   st.updateSettings({ style: on ? "bassdrop" : "classic" });
-  st.toast(on ? "🎧 Bass Drop on" : "Back to classic Zomello", { key: "style" });
+  st.toast(on ? tr("🎧 Bass Drop on") : tr("Back to classic Zomello"), { key: "style" });
   return on;
 }

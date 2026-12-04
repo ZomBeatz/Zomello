@@ -6,55 +6,56 @@ import { featureOn, viewShown } from "./features";
 import { toISO } from "./utils";
 import type { ViewMode } from "./types";
 import { toggleDone } from "./blocked";
+import { tr } from "./i18n";
 
 export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   {
-    group: "Anywhere",
+    group: tr("Anywhere"),
     items: [
-      ["Ctrl K", "Search everything"],
-      ["N  or  Ctrl N", "Quick-add a task"],
-      ["Ctrl Z", "Undo"],
-      ["Ctrl Shift Z  or  Ctrl Y", "Redo"],
+      [tr("Ctrl K"), tr("Search everything")],
+      [tr("N  or  Ctrl N"), tr("Quick-add a task")],
+      [tr("Ctrl Z"), tr("Undo")],
+      [tr("Ctrl Shift Z  or  Ctrl Y"), tr("Redo")],
       ["H", "Home"],
-      ["M", "My Tasks"],
-      ["D", "My Day"],
-      ["[", "Collapse / expand the sidebar"],
-      ["Ctrl Scroll", "Zoom in / out"],
-      ["Ctrl +  or  Ctrl −", "Zoom in / out"],
-      ["Ctrl 0", "Reset zoom"],
-      ["?", "Help and these shortcuts"],
-      ["Esc", "Close dialogs and menus"],
+      ["M", tr("My Tasks")],
+      ["D", tr("My Day")],
+      ["[", tr("Collapse / expand the sidebar")],
+      [tr("Ctrl Scroll"), tr("Zoom in / out")],
+      [tr("Ctrl +  or  Ctrl −"), tr("Zoom in / out")],
+      [tr("Ctrl 0"), tr("Reset zoom")],
+      ["?", tr("Help and these shortcuts")],
+      [tr("Esc"), tr("Close dialogs and menus")],
     ],
   },
   {
-    group: "On a board",
+    group: tr("On a board"),
     items: [
-      ["1 to 5", "Board / List / Calendar / Timeline / Charts"],
-      ["/", "Filter cards"],
-      ["B", "Customize the board"],
+      [tr("1 to 5"), tr("Board / List / Calendar / Timeline / Charts")],
+      ["/", tr("Filter cards")],
+      ["B", tr("Customize the board")],
     ],
   },
   {
-    group: "Hovering a card",
+    group: tr("Hovering a card"),
     items: [
-      ["Enter  or  E", "Open it"],
-      ["C", "Complete / un-complete"],
-      ["T", "Start / pause its timer"],
-      ["F", "Start a focus countdown on it"],
-      ["D", "Due today (again: tomorrow)"],
-      ["A", "Archive"],
-      ["Shift D", "Duplicate"],
-      ["Right-click", "All card actions"],
-      ["Ctrl click", "Select cards (then copy a work order / hand to AI)"],
-      ["Shift Space", "Pick up a focused card / bucket, then arrows to move, Space to drop, Esc to cancel"],
+      [tr("Enter  or  E"), tr("Open it")],
+      ["C", tr("Complete / un-complete")],
+      ["T", tr("Start / pause its timer")],
+      ["F", tr("Start a focus countdown on it")],
+      ["D", tr("Due today (again: tomorrow)")],
+      ["A", tr("Archive")],
+      [tr("Shift D"), tr("Duplicate")],
+      [tr("Right-click"), tr("All card actions")],
+      [tr("Ctrl click"), tr("Select cards (then copy a work order / hand to AI)")],
+      [tr("Shift Space"), tr("Pick up a focused card / bucket, then arrows to move, Space to drop, Esc to cancel")],
     ],
   },
   {
-    group: "In a card",
+    group: tr("In a card"),
     items: [
-      ["Alt ←", "Back to the card you came from"],
-      ["Ctrl Enter", "Add the note you typed"],
-      ["Esc", "Close"],
+      [tr("Alt ←"), tr("Back to the card you came from")],
+      [tr("Ctrl Enter"), tr("Add the note you typed")],
+      [tr("Esc"), tr("Close")],
     ],
   },
 ];
@@ -92,7 +93,7 @@ export function handleShortcut(e: KeyboardEvent) {
     e.preventDefault();
     const redo = key === "y" || e.shiftKey;
     const ok = redo ? st.redo() : st.undo();
-    if (ok) st.toast(redo ? "Redone" : "Undone");
+    if (ok) st.toast(redo ? tr("Redone") : tr("Undone"));
     return;
   }
   const modalOpen = !!document.querySelector(".modal-backdrop, .ctx-menu, .popover");
@@ -129,7 +130,7 @@ export function handleShortcut(e: KeyboardEvent) {
         return archiveCard(card);
       case "D":
         st.duplicateCard(card.id);
-        return st.toast("Duplicated card", { undo: true });
+        return st.toast(tr("Duplicated card"), { undo: true });
     }
   }
 

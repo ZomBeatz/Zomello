@@ -4,6 +4,7 @@ import { isServer } from "./server";
 import { useStore } from "./store";
 import type { AppData, Card } from "./types";
 import { cardSpan, prettyTime, toISO } from "./utils";
+import { tr } from "./i18n";
 
 /**
  * The My Day home-screen widget (Android; MyDayWidget.kt). This page hands it today's and tomorrow's My Day
@@ -25,7 +26,7 @@ function itemsFor(data: AppData, day: Date): WidgetItem[] {
   const item = (c: Card, isLate: boolean): WidgetItem => {
     const s = cardSpan(c);
     const timed = s && !s.allDay && toISO(s.start) === toISO(day);
-    return { title: c.title, when: isLate ? "Late" : timed ? prettyTime(c.startTime ?? c.dueTime!) : "", late: isLate, board: data.boards[c.boardId]?.title ?? "" };
+    return { title: c.title, when: isLate ? tr("Late") : timed ? prettyTime(c.startTime ?? c.dueTime!) : "", late: isLate, board: data.boards[c.boardId]?.title ?? "" };
   };
   return [...late.map((c) => item(c, true)), ...scheduled.map((c) => item(c, false)), ...added.map((c) => item(c, false))].slice(0, 20);
 }

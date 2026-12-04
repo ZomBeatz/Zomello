@@ -5,6 +5,7 @@ import { inTauri } from "./storage";
 import { isRemote } from "./remote";
 import { isServer } from "./server";
 import { toISO } from "./utils";
+import { tr } from "./i18n";
 
 /**
  * Calendar feeds on a board: read-only events from an iCal (.ics) address, e.g. Google Calendar's
@@ -222,7 +223,7 @@ export function eventsBetween(events: VEvent[], feed: CalendarFeed, from: Date, 
       if (e.rrule && e.recurrenceId == null && moved.get(e.uid)?.has(s.getTime())) continue;
       const end = length ? new Date(s.getTime() + length) : null;
       if ((end ?? s) < from || s >= to) continue;
-      out.push({ title: e.summary || "(no title)", start: s, end, allDay: e.allDay, location: e.location, feed });
+      out.push({ title: e.summary || tr("(no title)"), start: s, end, allDay: e.allDay, location: e.location, feed });
     }
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());

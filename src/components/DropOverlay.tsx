@@ -1,6 +1,7 @@
 import { FileUp, MousePointerClick } from "lucide-react";
 import { useDrop } from "../fileDrop";
 import { useStore } from "../store";
+import { tr, trx } from "../i18n";
 
 /** Full-window hint shown while something is dragged in from outside the app. */
 export function DropOverlay() {
@@ -10,7 +11,7 @@ export function DropOverlay() {
   if (mode === "tile")
     return (
       <div className="drop-banner">
-        <FileUp size={16} /> Drop to attach to <b>“{title}”</b>
+        <FileUp size={16} />{" "}{tr("Drop to attach to")}{" "}<b>“{title}”</b>
       </div>
     );
   return (
@@ -19,15 +20,15 @@ export function DropOverlay() {
         {mode === "card" ? (
           <>
             <FileUp size={40} />
-            <b>Drop to attach</b>
-            <span>to “{title}”</span>
-            <small>Files are copied into Zomello · links are saved as links</small>
+            <b>{tr("Drop to attach")}</b>
+            <span>{trx("to “{title}”", { title })}</span>
+            <small>{tr("Files are copied into Zomello · links are saved as links")}</small>
           </>
         ) : (
           <>
             <MousePointerClick size={36} />
-            <b>Drop onto a card</b>
-            <span>Hover the card you want, or open a card first and drop anywhere.</span>
+            <b>{tr("Drop onto a card")}</b>
+            <span>{tr("Hover the card you want, or open a card first and drop anywhere.")}</span>
           </>
         )}
       </div>

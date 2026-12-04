@@ -5,12 +5,13 @@ import { useFeature } from "../features";
 import type { BadgeKey, BadgeMode, ID } from "../types";
 import { BADGES } from "./BoardCustomize";
 import { Modal } from "./ui";
+import { tr, trx } from "../i18n";
 
 /** Card menu > Card display…: what this one card shows, over its bucket's and board's choices. */
 export const useCardDisplay = create<{ cardId: ID | null }>(() => ({ cardId: null }));
 export const openCardDisplay = (cardId: ID) => useCardDisplay.setState({ cardId });
 
-const label = (m: BadgeMode) => (m === "off" ? "Hidden" : m === "icon" ? "Icon" : "Details");
+const label = (m: BadgeMode) => (m === "off" ? tr("Hidden") : m === "icon" ? tr("Icon") : tr("Details"));
 
 export function CardDisplayHost() {
   const cardId = useCardDisplay((s) => s.cardId);
@@ -30,14 +31,14 @@ export function CardDisplayHost() {
   return (
     <Modal onClose={close} width={560} className="customize">
       <header className="customize-head">
-        <h2>Card display for “{card.title}”</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <h2>{trx("Card display for “{title}”", { title: card.title })}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         <p className="muted small">
-          What this card shows on the board, whatever its bucket and board show. “Usual” follows the bucket and board (shown in brackets).
+          {tr("What this card shows on the board, whatever its bucket and board show. “Usual” follows the bucket and board (shown in brackets).")}
         </p>
         <div className="badge-modes">
           {BADGES.map((b) => {
@@ -47,7 +48,7 @@ export function CardDisplayHost() {
                 <span className="grow">{b.name}</span>
                 <div className="seg">
                   <button className={!own ? "active" : ""} onClick={() => set(b.key, null)}>
-                    Usual ({label(inherited(b.key))})
+                    {trx("Usual ({label})", { label: label(inherited(b.key)) })}
                   </button>
                   {(["off", "icon", "full"] as BadgeMode[]).map((m) => (
                     <button key={m} className={own === m ? "active" : ""} onClick={() => set(b.key, m)}>
@@ -61,7 +62,7 @@ export function CardDisplayHost() {
         </div>
         {card.badges && (
           <button className="btn sm ghost" onClick={() => useStore.getState().updateCard(card.id, { badges: undefined })}>
-            Back to the usual for everything
+            {tr("Back to the usual for everything")}
           </button>
         )}
       </div>
@@ -73,7 +74,7 @@ export function CardDisplayHost() {
  * A small "On card" tick next to a section's name in the card window (like custom fields have): shows
  * that part in full on the card on the board, whatever the bucket and board show.
  */
-export function ShowOnCard({ cardId, kind, label = "On card" }: { cardId: ID; kind: BadgeKey; label?: string }) {
+export function ShowOnCard({ cardId, kind, label = tr("On card") }: { cardId: ID; kind: BadgeKey; label?: string }) {
   const card = useStore((s) => s.data.cards[cardId]);
   // Part of Board looks (Settings > Features): hidden in a simpler setup unless this card already uses it.
   const looks = useFeature("looks");
@@ -92,7 +93,7 @@ export function ShowOnCard({ cardId, kind, label = "On card" }: { cardId: ID; ki
     useStore.getState().updateCard(card.id, { badges: Object.keys(next).length ? next : undefined });
   };
   return (
-    <label className="show-on-card" title="Show this in full on the card on the board" onClick={(e) => e.stopPropagation()}>
+    <label className="show-on-card" title={tr("Show this in full on the card on the board")} onClick={(e) => e.stopPropagation()}>
       <input type="checkbox" checked={now === "full"} onChange={(e) => set(e.target.checked)} />
       {label}
     </label>

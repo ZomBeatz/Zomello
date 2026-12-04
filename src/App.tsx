@@ -57,6 +57,7 @@ import { useWhatsNew, WhatsNew, whatsNewDue } from "./components/WhatsNew";
 import { CardDisplayHost } from "./components/CardDisplay";
 import { PeopleAccessHost } from "./components/PeopleAccess";
 import { AutoAssign } from "./components/AutoAssign";
+import { tr, trx } from "./i18n";
 
 const DENSITY = { compact: "13px", normal: "14px", comfortable: "15.5px" };
 
@@ -130,7 +131,7 @@ export default function App() {
     const rejected = (e: Event) => {
       reload();
       if ((e as CustomEvent<{ limited?: boolean }>).detail?.limited)
-        useStore.getState().toast("Not everything you changed was kept: on this board you can only view or check off. The owner can change that in Share.");
+        useStore.getState().toast(tr("Not everything you changed was kept: on this board you can only view or check off. The owner can change that in Share."));
     };
     window.addEventListener(RELOAD_EVENT, rejected);
     return () => {
@@ -157,7 +158,7 @@ export default function App() {
 
   // Board windows are titled after their board.
   const windowTitle = useStore((s) =>
-    isBoardWindow && s.route.page === "board" ? `${s.data.boards[s.route.boardId]?.title ?? "Board"} · Zomello` : "Zomello",
+    isBoardWindow && s.route.page === "board" ? tr("{n} · Zomello", { n: s.data.boards[s.route.boardId]?.title ?? tr("Board") }) : "Zomello",
   );
   useEffect(() => {
     if (isBoardWindow) void setWindowTitle(windowTitle);
@@ -169,8 +170,8 @@ export default function App() {
     const missed = loaded ? missedPlace() : null;
     if (!missed) return;
     sessionStorage.removeItem("zomello-place-missed");
-    useStore.getState().toast(`Couldn't reach your computer, so here are this ${deviceWord}'s boards.`, {
-      action: { label: "Try again", run: () => void goToPlace(missed) },
+    useStore.getState().toast(tr("Couldn't reach your computer, so here are this {deviceWord}'s boards.", { deviceWord }), {
+      action: { label: tr("Try again"), run: () => void goToPlace(missed) },
     });
   }, [loaded]);
   useEffect(() => (loaded && !isExtraWindow ? installOpenedFiles() : undefined), [loaded]);
@@ -274,8 +275,8 @@ export default function App() {
   if (loadError)
     return (
       <div className="fatal">
-        <h2>Couldn't read your data file</h2>
-        <p>Nothing was overwritten. Fix or move the file, then restart Zomello.</p>
+        <h2>{tr("Couldn't read your data file")}</h2>
+        <p>{tr("Nothing was overwritten. Fix or move the file, then restart Zomello.")}</p>
         <pre>{loadError}</pre>
       </div>
     );
@@ -297,7 +298,7 @@ export default function App() {
         {isDemo && <DemoBanner />}
         {/* On a phone, a dropped connection is retried automatically (the reconnect pill covers it). */}
         {saveError && !((isRemote || isServer) && /fetch|network|load failed/i.test(saveError)) && (
-          <div className="save-error">Saving failed: {saveError}</div>
+          <div className="save-error">{trx("Saving failed: {saveError}", { saveError })}</div>
         )}
         <ErrorBoundary resetKey={route} onHome={() => useStore.getState().navigate({ page: "home" })}>
           {route.page === "home" && <HomePage />}
@@ -346,17 +347,17 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const { setSearchOpen, setOverlay } = useStore.getState();
   return (
     <header className="phone-bar">
-      <button className="icon-btn" onClick={onMenu} aria-label="Menu">
+      <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
         <Menu size={20} />
       </button>
-      <button className="phone-bar-home grow" onClick={() => useStore.getState().navigate({ page: "home" })} aria-label="Home">
+      <button className="phone-bar-home grow" onClick={() => useStore.getState().navigate({ page: "home" })} aria-label={tr("Home")}>
         <LogoMark size={26} />
-        <span className="phone-bar-title">Zomello</span>
+        <span className="phone-bar-title">{tr("Zomello")}</span>
       </button>
-      <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search">
+      <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label={tr("Search")}>
         <Search size={19} />
       </button>
-      <button className="icon-btn" onClick={() => setOverlay({ quickAddOpen: true })} aria-label="Quick add">
+      <button className="icon-btn" onClick={() => setOverlay({ quickAddOpen: true })} aria-label={tr("Quick add")}>
         <Plus size={20} />
       </button>
     </header>
@@ -369,7 +370,7 @@ function HelpWindow() {
   return (
     <Modal onClose={close} width={760} className="help">
       <header className="customize-head">
-        <h2>Help</h2>
+        <h2>{tr("Help")}</h2>
         <button className="icon-btn" onClick={close}>
           <X size={18} />
         </button>
@@ -377,8 +378,8 @@ function HelpWindow() {
       <div className="customize-body">
         <div className="help-start">
           <div>
-            <b>New here, or need a refresher?</b>
-            <p className="muted small">A one-minute tour of boards, buckets, cards and the essentials.</p>
+            <b>{tr("New here, or need a refresher?")}</b>
+            <p className="muted small">{tr("A one-minute tour of boards, buckets, cards and the essentials.")}</p>
           </div>
           <button
             className="btn primary"
@@ -387,84 +388,79 @@ function HelpWindow() {
               useStore.getState().setOverlay({ welcomeOpen: true });
             }}
           >
-            Show the welcome guide
+            {tr("Show the welcome guide")}
           </button>
         </div>
         <div className="help-start">
           <div>
-            <b>Want to know everything Zomello can do?</b>
-            <p className="muted small">The full guide: every feature step by step, with pictures and search.</p>
+            <b>{tr("Want to know everything Zomello can do?")}</b>
+            <p className="muted small">{tr("The full guide: every feature step by step, with pictures and search.")}</p>
           </div>
           <button className="btn" onClick={() => void openExternal(GUIDE_URL)}>
-            Open the full guide
+            {tr("Open the full guide")}
           </button>
         </div>
         <div className="help-start">
           <div>
-            <b>Found a problem, or have an idea?</b>
-            <p className="muted small">Send us an email. Your Zomello version and device are filled in for you.</p>
+            <b>{tr("Found a problem, or have an idea?")}</b>
+            <p className="muted small">{tr("Send us an email. Your Zomello version and device are filled in for you.")}</p>
           </div>
           <button className="btn" onClick={() => void sendFeedback()}>
-            <MessageSquare size={14} /> Send feedback
+            <MessageSquare size={14} />{" "}{tr("Send feedback")}
           </button>
         </div>
-        <h3 className="help-h">Good to know</h3>
+        <h3 className="help-h">{tr("Good to know")}</h3>
         <ul className="help-faq">
           <li>
-            <b>Where did my completed card go?</b> It's tucked under <i>Show completed</i> at the bottom of its bucket. Buckets
-            set to complete their cards (like Done) show them instead; change that from the bucket's ⋯ menu.
+            <b>{tr("Where did my completed card go?")}</b>{" "}{tr("It's tucked under")}{" "}<i>{tr("Show completed")}</i>{" "}{tr("at the bottom of its bucket. Buckets set to complete their cards (like Done) show them instead; change that from the bucket's ⋯ menu.")}
           </li>
           <li>
-            <b>Deleted something by mistake?</b> Press Ctrl+Z, or Undo on the message that pops up. Archived things are under
-            Archive in the sidebar.
+            <b>{tr("Deleted something by mistake?")}</b>{" "}{tr("Press Ctrl+Z, or Undo on the message that pops up. Archived things are under Archive in the sidebar.")}
           </li>
           <li>
-            <b>Where is my data?</b>{" "}
+            <b>{tr("Where is my data?")}</b>{" "}
             {isServer
-              ? "On this Zomello Server, saved as you type. Its admin keeps daily backups."
+              ? tr("On this Zomello Server, saved as you type. Its admin keeps daily backups.")
               : isRemote
-                ? "On your computer: this device works on the boards stored there."
+                ? tr("On your computer: this device works on the boards stored there.")
                 : inTauri
-                  ? "In one file on this device, saved as you type, with automatic backups every 30 minutes. Settings → Data shows where, and can export or restore it."
-                  : "In this browser."}
+                  ? tr("In one file on this device, saved as you type, with automatic backups every 30 minutes. Settings → Data shows where, and can export or restore it.")
+                  : tr("In this browser.")}
           </li>
           <li>
-            <b>Share a board with someone?</b>{" "}
+            <b>{tr("Share a board with someone?")}</b>{" "}
             {isServer ? (
               <>
-                Open the board's ⋯ menu → <i>Share…</i> and invite them by username. They accept on their Home page, and you
-                both see changes as they happen. To hand someone a copy instead, use <i>Save as board file…</i>.
+                {tr("Open the board's ⋯ menu →")}{" "}<i>{tr("Share…")}</i>{" "}{tr("and invite them by username. They accept on their Home page, and you both see changes as they happen. To hand someone a copy instead, use")}{" "}<i>{tr("Save as board file…")}</i>.
               </>
             ) : (
               <>
-                Open the board's ⋯ menu → <i>Save as board file…</i> and send them the file. Opening it in their Zomello adds
-                their own copy, attachments included. To work on one board together, live, use a Zomello Server.
+                {tr("Open the board's ⋯ menu →")}{" "}<i>{tr("Save as board file…")}</i>{" "}{tr("and send them the file. Opening it in their Zomello adds their own copy, attachments included. To work on one board together, live, use a Zomello Server.")}
               </>
             )}
           </li>
           {!isServer && !isRemote && (
             <li>
-              <b>Use a Zomello Server?</b> Add it under Settings → Zomello Servers. It then shows in the sidebar; sign in with
-              the account its owner made for you.
+              <b>{tr("Use a Zomello Server?")}</b>{" "}{tr("Add it under Settings → Zomello Servers. It then shows in the sidebar; sign in with the account its owner made for you.")}
             </li>
           )}
           <li>
-            <b>Use it on a phone or tablet?</b>{" "}
+            <b>{tr("Use it on a phone or tablet?")}</b>{" "}
             {isServer
-              ? "Open this same address on the phone. Chrome: ⋮ → Install app; iPhone and iPad: Share → Add to Home Screen."
+              ? tr("Open this same address on the phone. Chrome: ⋮ → Install app; iPhone and iPad: Share → Add to Home Screen.")
               : isDesktopApp
-                ? "Settings → Phones & tablets walks you through it."
+                ? tr("Settings → Phones & tablets walks you through it.")
                 : isRemote
-                  ? "You're on one now. To add it to your home screen: Chrome ⋮ → Install app, or Safari Share → Add to Home Screen."
-                  : "Install the Zomello app on it, or use a Zomello Server."}
+                  ? tr("You're on one now. To add it to your home screen: Chrome ⋮ → Install app, or Safari Share → Add to Home Screen.")
+                  : tr("Install the Zomello app on it, or use a Zomello Server.")}
           </li>
           <li>
-            <b>Select several cards?</b> Ctrl+click (or Shift+click) them, then use the bar that appears.
+            <b>{tr("Select several cards?")}</b>{" "}{tr("Ctrl+click (or Shift+click) them, then use the bar that appears.")}
           </li>
         </ul>
         {!isPhoneOrTablet && (
           <>
-            <h3 className="help-h">Keyboard shortcuts</h3>
+            <h3 className="help-h">{tr("Keyboard shortcuts")}</h3>
             <ShortcutList />
           </>
         )}
@@ -501,7 +497,7 @@ function Toasts() {
                 dismissToast(t.id);
               }}
             >
-              Undo
+              {tr("Undo")}
             </button>
           )}
           <button className="icon-btn tiny" onClick={() => dismissToast(t.id)}>
@@ -518,18 +514,17 @@ function DeviceOffline() {
   return (
     <div className="pair-screen">
       <Smartphone size={36} className="muted" />
-      <h2>That device isn't connected right now</h2>
+      <h2>{tr("That device isn't connected right now")}</h2>
       <p className="muted">
-        Its boards show here while it's on the same Wi‑Fi as your computer, with Zomello open (and, from another phone or tablet,
-        while it shares its boards). They stay on that device, so nothing is lost.
+        {tr("Its boards show here while it's on the same Wi‑Fi as your computer, with Zomello open (and, from another phone or tablet, while it shares its boards). They stay on that device, so nothing is lost.")}
       </p>
       {isRemote ? (
         <button className="btn" onClick={() => (location.href = "/")}>
-          Back to your computer's boards
+          {tr("Back to your computer's boards")}
         </button>
       ) : (
         <button className="btn" onClick={() => void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().close())}>
-          Close this window
+          {tr("Close this window")}
         </button>
       )}
     </div>

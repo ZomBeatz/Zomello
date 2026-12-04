@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 /**
  * Android: text or a link shared to Zomello from another app (the share sheet's "Add to Zomello") opens
  * Quick add with it filled in. MainActivity keeps it until this page takes it.
@@ -30,7 +31,7 @@ export function sharedTask(text: string, subject: string): { title: string; desc
   if (onlyLink) {
     // No title came with it: name it after the site.
     const host = lines[0].replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#]/)[0];
-    return { title: `Look at ${host}`, description: lines[0] };
+    return { title: tr("Look at {host}", { host }), description: lines[0] };
   }
   const first = lines[0].length > 120 ? `${lines[0].slice(0, 117)}…` : lines[0];
   return { title: first, description: lines.length > 1 || lines[0].length > 120 ? text : "" };

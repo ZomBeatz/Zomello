@@ -2,6 +2,7 @@ import { useStore } from "./store";
 import { fileUrlToPath, inTauri, storeFile, storeFromPath } from "./storage";
 import type { Attachment, ID } from "./types";
 import { isImage, uid } from "./utils";
+import { tr } from "./i18n";
 
 /** What a drag from outside the app can carry. */
 export interface DropPayload {
@@ -34,7 +35,7 @@ export const dropIsEmpty = (p: DropPayload) => !p.files.length && !p.paths.lengt
 export async function attachToCard(cardId: ID, p: DropPayload): Promise<number> {
   const st = useStore.getState();
   const added: Attachment[] = [];
-  const fail = (name: string, e: unknown) => st.toast(`Couldn't attach ${name}: ${e instanceof Error ? e.message : e}`);
+  const fail = (name: string, e: unknown) => st.toast(tr("Couldn't attach {name}: {n}", { name, n: e instanceof Error ? e.message : e }));
   for (const f of p.files) {
     try {
       added.push({ id: uid(), name: f.name, url: await storeFile(f), addedAt: Date.now(), stored: true, size: f.size, mime: f.type });
@@ -75,7 +76,7 @@ export async function attachToCard(cardId: ID, p: DropPayload): Promise<number> 
     // First image becomes the cover if the card has none yet.
     ...(firstImage && !cur.coverImage && !cur.cover ? { coverImage: firstImage.id } : {}),
   });
-  st.toast(`Attached ${added.length} ${added.length === 1 ? "item" : "items"} to “${cur.title}”`, { undo: true, key: "attach" });
+  st.toast((added.length === 1 ? tr("Attached 1 item to “{title}”", { title: cur.title }) : tr("Attached {n} items to “{title}”", { n: added.length, title: cur.title })), { undo: true, key: "attach" });
   return added.length;
 }
 
@@ -91,7 +92,7 @@ export async function storeLinkedFile(cardId: ID, attachmentId: ID) {
       attachments: card.attachments.map((x) => (x.id === a.id ? { ...x, name: s.name, url: s.rel, stored: true, size: s.size } : x)),
     });
   } catch (e) {
-    st.toast(`Couldn't copy it in: ${e}`);
+    st.toast(tr("Couldn't copy it in: {e}", { e }));
   }
 }
 

@@ -7,6 +7,7 @@ import {
 } from "../remote";
 import { isServer, onServerConnection } from "../server";
 import { LogoMark } from "./Logo";
+import { tr } from "../i18n";
 
 type Gate = "checking" | "paired" | "unpaired" | "unreachable";
 
@@ -45,10 +46,10 @@ export function RemoteGate({ children }: { children: ReactNode }) {
     return (
       <div className="pair-screen">
         <WifiOff size={36} className="muted" />
-        <h2>Can't reach Zomello on your computer</h2>
-        <p className="muted">Make sure the computer is on, Zomello is open, and this device is on the same Wi‑Fi.</p>
+        <h2>{tr("Can't reach Zomello on your computer")}</h2>
+        <p className="muted">{tr("Make sure the computer is on, Zomello is open, and this device is on the same Wi‑Fi.")}</p>
         <button className="btn primary" onClick={() => (setGate("checking"), void check())}>
-          Try again
+          {tr("Try again")}
         </button>
         <PhoneBoardsButton />
       </div>
@@ -88,12 +89,12 @@ function PairForm({ onPaired }: { onPaired: () => void }) {
       }}
     >
       <LogoMark size={56} />
-      <h2>Connect this device to Zomello</h2>
+      <h2>{tr("Connect this device to Zomello")}</h2>
       <p className="muted">
-        On your computer, open <b>Settings → Phones &amp; tablets</b> and choose <b>Pair a device</b>. Enter the code it shows.
+        {tr("On your computer, open")}{" "}<b>{tr("Settings → Phones & tablets")}</b>{" "}{tr("and choose")}{" "}<b>{tr("Pair a device")}</b>{tr(". Enter the code it shows.")}
       </p>
       <label>
-        Pairing code
+        {tr("Pairing code")}
         <input
           className="pair-code"
           inputMode="numeric"
@@ -106,17 +107,17 @@ function PairForm({ onPaired }: { onPaired: () => void }) {
         />
       </label>
       <label>
-        Name this device
+        {tr("Name this device")}
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
       </label>
       {error && <p className="pair-error">{error}</p>}
       <button className="btn primary" disabled={busy || code.replace(/\D/g, "").length !== 6}>
-        <Smartphone size={16} /> {busy ? "Connecting…" : "Connect"}
+        <Smartphone size={16} /> {busy ? tr("Connecting…") : tr("Connect")}
       </button>
       <PhoneBoardsButton />
       {!window.isSecureContext && (
         <a className="muted small" href={`/setup${code ? `#pair=${code}` : ""}`}>
-          Want to install Zomello as an app? Set up a secure connection first.
+          {tr("Want to install Zomello as an app? Set up a secure connection first.")}
         </a>
       )}
     </form>
@@ -136,14 +137,14 @@ export function SecureBanner() {
   return (
     <div className="secure-banner">
       <span className="grow">
-        Chrome shows this as <b>Not secure</b>, and Zomello can't be installed as an app yet. One-time setup fixes both.
+        {tr("Chrome shows this as")}{" "}<b>{tr("Not secure")}</b>{tr(", and Zomello can't be installed as an app yet. One-time setup fixes both.")}
       </span>
       <a className="btn sm primary" href="/setup">
-        Set up
+        {tr("Set up")}
       </a>
       <button
         className="icon-btn tiny"
-        aria-label="Hide"
+        aria-label={tr("Hide")}
         onClick={() => {
           try {
             sessionStorage.setItem("zomello-secure-hint", "1");
@@ -195,11 +196,11 @@ export function ConnectionBanner() {
     <div className={`conn-pill ${state}`} role="status">
       {state === "reconnecting" ? (
         <>
-          <span className="conn-spinner" /> Reconnecting… your changes are kept
+          <span className="conn-spinner" />{" "}{tr("Reconnecting… your changes are kept")}
         </>
       ) : (
         <>
-          <Wifi size={14} /> Connected
+          <Wifi size={14} />{" "}{tr("Connected")}
         </>
       )}
     </div>

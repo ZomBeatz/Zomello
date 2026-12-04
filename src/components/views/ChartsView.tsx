@@ -1,9 +1,10 @@
 import type { Board, Card, List } from "../../types";
 import { formatDuration, isLate, priorityList, PROGRESS, trackedMs } from "../../utils";
+import { tr, trx } from "../../i18n";
 
 /** Stacked segments: not started / in progress / completed, with late split out. */
 const SEGMENTS = [
-  { key: "late", name: "Late", color: "#ef4444", test: (c: Card) => isLate(c) },
+  { key: "late", name: tr("Late"), color: "#ef4444", test: (c: Card) => isLate(c) },
   ...PROGRESS.map((p) => ({ key: p.id, name: p.name, color: p.color, test: (c: Card) => c.progress === p.id && !isLate(c) })),
 ];
 
@@ -39,7 +40,7 @@ function Panel({ title, rows }: { title: string; rows: { label: string; cards: C
       {rows.map((r) => (
         <StackedRow key={r.label} label={r.label} cards={r.cards} max={max} />
       ))}
-      {rows.length === 0 && <p className="muted small">Nothing yet.</p>}
+      {rows.length === 0 && <p className="muted small">{tr("Nothing yet.")}</p>}
     </section>
   );
 }
@@ -51,13 +52,13 @@ export function ChartsView({ board, lists, cards, people }: { board: Board; list
   const assignees = Array.from(new Set([...people, ...cards.flatMap((c) => c.assignees)]));
 
   const tiles: { label: string; value: number; sub?: string; color?: string }[] = [
-    { label: "Total tasks", value: cards.length },
+    { label: tr("Total tasks"), value: cards.length },
     // Every status, skipping Waiting / On hold while nothing is in them.
     ...PROGRESS.filter((p) => p.id !== "completed")
       .map((p) => ({ label: p.name, value: count((c) => c.progress === p.id), color: p.color }))
       .filter((t, i) => i < 2 || t.value > 0),
-    { label: "Completed", value: done, sub: `${pct}%`, color: PROGRESS.find((p) => p.id === "completed")!.color },
-    { label: "Late", value: count(isLate), color: "#ef4444" },
+    { label: tr("Completed"), value: done, sub: `${pct}%`, color: PROGRESS.find((p) => p.id === "completed")!.color },
+    { label: tr("Late"), value: count(isLate), color: "#ef4444" },
   ];
 
   return (
@@ -78,8 +79,8 @@ export function ChartsView({ board, lists, cards, people }: { board: Board; list
       </div>
 
       <section className="panel">
-        <h3>Overall progress</h3>
-        <StackedRow label="All tasks" cards={cards} max={cards.length} />
+        <h3>{tr("Overall progress")}</h3>
+        <StackedRow label={tr("All tasks")} cards={cards} max={cards.length} />
         <div className="legend">
           {SEGMENTS.map((s) => (
             <span key={s.key}>
@@ -93,12 +94,12 @@ export function ChartsView({ board, lists, cards, people }: { board: Board; list
       <TimePanel lists={lists} cards={cards} />
 
       <div className="panel-grid">
-        <Panel title="By bucket" rows={lists.map((l) => ({ label: l.title, cards: cards.filter((c) => c.listId === l.id) }))} />
-        <Panel title="By priority" rows={priorityList(board).map((p) => ({ label: p.name, cards: cards.filter((c) => c.priority === p.id) }))} />
+        <Panel title={tr("By bucket")} rows={lists.map((l) => ({ label: l.title, cards: cards.filter((c) => c.listId === l.id) }))} />
+        <Panel title={tr("By priority")} rows={priorityList(board).map((p) => ({ label: p.name, cards: cards.filter((c) => c.priority === p.id) }))} />
         <Panel
-          title="By assignee"
+          title={tr("By assignee")}
           rows={[
-            { label: "Unassigned", cards: cards.filter((c) => c.assignees.length === 0) },
+            { label: tr("Unassigned"), cards: cards.filter((c) => c.assignees.length === 0) },
             ...assignees.map((a) => ({ label: a, cards: cards.filter((c) => c.assignees.includes(a)) })),
           ].filter((r) => r.cards.length > 0)}
         />
@@ -124,7 +125,7 @@ function TimePanel({ lists, cards }: { lists: List[]; cards: Card[] }) {
           <span
             className="chart-seg"
             style={{ flexGrow: 1, background: est && ms > est * 60_000 ? "#ef4444" : "var(--accent)" }}
-            title={`${label}: ${formatDuration(ms)}${est ? ` of ${formatDuration(est * 60_000)} estimated` : ""}`}
+            title={`${label}: ${formatDuration(ms)}${est ? tr(" of {formatDuration} estimated", { formatDuration: formatDuration(est * 60_000) }) : ""}`}
           />
         </div>
       </div>
@@ -134,15 +135,15 @@ function TimePanel({ lists, cards }: { lists: List[]; cards: Card[] }) {
   return (
     <section className="panel">
       <h3>
-        Time tracked <span className="muted small">{formatDuration(total)} total{estimated ? ` · ${formatDuration(estimated)} estimated` : ""}</span>
+        {tr("Time tracked")}{" "}<span className="muted small">{trx("{formatDuration} total", { formatDuration: formatDuration(total) })}{estimated ? tr(" · {formatDuration} estimated", { formatDuration: formatDuration(estimated) }) : ""}</span>
       </h3>
       <div className="panel-grid">
         <div>
-          <h4>By bucket</h4>
+          <h4>{tr("By bucket")}</h4>
           {byList.map((r) => <Bar key={r.label} label={r.label} ms={r.ms} />)}
         </div>
         <div>
-          <h4>Top tasks</h4>
+          <h4>{tr("Top tasks")}</h4>
           {top.map((c) => <Bar key={c.id} label={c.title} ms={trackedMs(c)} est={c.estimate} />)}
         </div>
       </div>

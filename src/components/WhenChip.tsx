@@ -4,6 +4,7 @@ import { readWhen, type When } from "../when";
 import { describeRecurrence, prettyDateTime } from "../utils";
 import { featureOn } from "../features";
 import { useStore } from "../store";
+import { tr, trx } from "../i18n";
 
 /**
  * A new task's title, read for a date at its end ("Dentist tomorrow 3pm"). Shows what it found, with an ×
@@ -17,7 +18,7 @@ export function useWhen(title: string): { when: When | null; chip: React.ReactNo
   const when = found && found.words !== kept ? found : null;
   const chip = when ? (
     <span className="when-chip" role="status">
-      <CalendarClock size={13} /> Due {prettyDateTime(when.dueDate!, when.dueTime)}
+      <CalendarClock size={13} />{" "}{trx("Due {prettyDateTime}", { prettyDateTime: prettyDateTime(when.dueDate!, when.dueTime) })}
       {when.recurrence && (
         <>
           <Repeat size={13} /> {describeRecurrence(when.recurrence)}
@@ -26,8 +27,8 @@ export function useWhen(title: string): { when: When | null; chip: React.ReactNo
       <button
         type="button"
         className="icon-btn tiny"
-        title={`Keep “${when.words}” in the title`}
-        aria-label={`Keep “${when.words}” in the title`}
+        title={tr("Keep “{words}” in the title", { words: when.words })}
+        aria-label={tr("Keep “{words}” in the title", { words: when.words })}
         // Keep the focus in the title box (clicking away there adds the card).
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setKept(when.words)}

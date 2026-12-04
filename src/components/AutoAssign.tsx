@@ -4,6 +4,7 @@ import { isRemote } from "../remote";
 import { isServer } from "../server";
 import { useStore } from "../store";
 import { isExtraWindow } from "../windows";
+import { tr } from "../i18n";
 
 /**
  * Runs Auto-assign (src/assign.ts) where the data lives: the computer's main window, or a phone's own
@@ -26,8 +27,8 @@ export function AutoAssign() {
           given.push(person);
         }
       }
-      if (given.length === 1) st.toast(`Auto-assign gave a card to ${given[0]}`, { key: "auto-assign" });
-      else if (given.length > 1) st.toast(`Auto-assign handed out ${given.length} cards`, { key: "auto-assign" });
+      if (given.length === 1) st.toast(tr("Auto-assign gave a card to {n}", { n: given[0] }), { key: "auto-assign" });
+      else if (given.length > 1) st.toast(tr("Auto-assign handed out {givenCount} cards", { givenCount: given.length }), { key: "auto-assign" });
     }, 400);
     return () => clearTimeout(t);
   }, [data, loaded]);

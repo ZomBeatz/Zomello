@@ -13,6 +13,7 @@ import { useInvites } from "../invites";
 import { FEATURES, featureOn, useFeature } from "../features";
 import { answerInvite, isServer, loadData as serverLoadData } from "../server";
 import { toggleDone } from "../blocked";
+import { tr, trx } from "../i18n";
 
 export function HomePage() {
   const ai = useFeature("ai");
@@ -40,15 +41,15 @@ export function HomePage() {
   const week = toISO(addDays(new Date(), 7));
   const open = liveCards.filter((c) => c.progress !== "completed");
   const sections: { title: string; icon: React.ReactNode; cards: Card[]; tone?: string }[] = [
-    { title: "Late", icon: <AlertTriangle size={16} />, cards: open.filter(isLate), tone: "danger" },
-    { title: "Due today", icon: <Sun size={16} />, cards: open.filter((c) => c.dueDate === today), tone: "warn" },
+    { title: tr("Late"), icon: <AlertTriangle size={16} />, cards: open.filter(isLate), tone: "danger" },
+    { title: tr("Due today"), icon: <Sun size={16} />, cards: open.filter((c) => c.dueDate === today), tone: "warn" },
     {
-      title: "Next 7 days",
+      title: tr("Next 7 days"),
       icon: <CalendarClock size={16} />,
       cards: open.filter((c) => c.dueDate && c.dueDate > today && c.dueDate <= week).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!)),
     },
     {
-      title: me ? `In progress · ${me}` : "In progress",
+      title: me ? tr("In progress · {me}", { me }) : tr("In progress"),
       icon: <Timer size={16} />,
       cards: open.filter((c) => c.progress === "inProgress" && (!me || c.assignees.length === 0 || c.assignees.includes(me))),
     },
@@ -90,15 +91,15 @@ export function HomePage() {
         onMouseDown={(e) => e.button === 1 && e.preventDefault()}
         onAuxClick={(e) => e.button === 1 && void openBoardWindow(b.id, b.title)}
         onContextMenu={(e) => openContextMenu(e, () => boardMenu(b))}
-        title="Middle-click to open in a new window; right-click for more"
+        title={tr("Middle-click to open in a new window; right-click for more")}
       >
         <span className="tile-band" style={{ background: b.color }} />
         <span className="tile-title">
           {b.title}
-          {(b.members?.length ?? 0) > 1 && <Users size={13} className="shared-icon" aria-label="Shared" />}
+          {(b.members?.length ?? 0) > 1 && <Users size={13} className="shared-icon" aria-label={tr("Shared")} />}
         </span>
         <span className="muted small">
-          {done}/{cs.length} done{late ? ` · ${late} late` : ""}
+          {trx("{done}/{csCount} done", { done, csCount: cs.length })}{late ? tr(" · {late} late", { late }) : ""}
         </span>
         <span className="progress-bar">
           <span style={{ width: cs.length ? `${(done / cs.length) * 100}%` : 0, background: b.color }} />
@@ -107,7 +108,7 @@ export function HomePage() {
     );
   };
   const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greet = hour < 12 ? tr("Good morning") : hour < 18 ? tr("Good afternoon") : tr("Good evening");
 
   return (
     <div className="page home">
@@ -116,7 +117,7 @@ export function HomePage() {
         {me ? `, ${me}` : ""}
       </h1>
       <p className="muted">
-        {open.length} open task{open.length === 1 ? "" : "s"} across {boards.length} board{boards.length === 1 ? "" : "s"}.
+        {tr("{tasks} across {boards}.", { tasks: open.length === 1 ? tr("1 open task") : tr("{n} open tasks", { n: open.length }), boards: boards.length === 1 ? tr("1 board") : tr("{n} boards", { n: boards.length }) })}
       </p>
 
       <Invitations />
@@ -128,7 +129,7 @@ export function HomePage() {
               {s.icon} {s.title} <span className="count">{s.cards.length}</span>
             </h3>
             {s.cards.length === 0 ? (
-              <p className="muted small">Nothing here.</p>
+              <p className="muted small">{tr("Nothing here.")}</p>
             ) : (
               <ul className="home-list">
                 {s.cards.slice(0, 12).map((c) => (
@@ -140,7 +141,7 @@ export function HomePage() {
         ))}
       </div>
 
-      <h2>Boards</h2>
+      <h2>{tr("Boards")}</h2>
       {categories.map((cat) => (
         <section key={cat}>
           <h3 className="home-category">
@@ -151,14 +152,14 @@ export function HomePage() {
       ))}
       {categories.length > 0 && (
         <h3 className="home-category">
-          <FolderOpen size={14} /> Other boards
+          <FolderOpen size={14} />{" "}{tr("Other boards")}
         </h3>
       )}
       <div className="board-tiles">
         {boards.filter((b) => !categories.length || !b.category).map(tile)}
         <div className="board-tile new">
           <input
-            placeholder="New board name…"
+            placeholder={tr("New board name…")}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -168,17 +169,17 @@ export function HomePage() {
           <ColorPicker value={newColor} onChange={(c) => (setNewColor(c), setColorPicked(true))} />
           <StartPicker start={start} onChange={setStart} />
           <button className="btn primary sm" disabled={!newTitle.trim()} onClick={makeBoard}>
-            <Plus size={14} /> Create board
+            <Plus size={14} />{" "}{tr("Create board")}
           </button>
           <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ templatesOpen: true })}>
-            <LayoutTemplate size={14} /> All templates
+            <LayoutTemplate size={14} />{" "}{tr("All templates")}
           </button>
           <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ importOpen: true })}>
-            <FileUp size={14} /> Import from Trello or Planner
+            <FileUp size={14} />{" "}{tr("Import from Trello or Planner")}
           </button>
           {ai && (
             <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "board" } })}>
-              <Sparkles size={14} /> Plan a new board with AI
+              <Sparkles size={14} />{" "}{tr("Plan a new board with AI")}
             </button>
           )}
         </div>
@@ -187,7 +188,7 @@ export function HomePage() {
       {recentDone.length > 0 && (
         <>
           <h2>
-            <CheckCircle2 size={18} /> Recently completed
+            <CheckCircle2 size={18} />{" "}{tr("Recently completed")}
           </h2>
           <ul className="home-list panel">
             {recentDone.map((c) => (
@@ -196,7 +197,7 @@ export function HomePage() {
           </ul>
         </>
       )}
-      {boards.length === 0 && <Empty title="No boards yet">Create one above to get started.</Empty>}
+      {boards.length === 0 && <Empty title={tr("No boards yet")}>{tr("Create one above to get started.")}</Empty>}
     </div>
   );
 }
@@ -211,7 +212,7 @@ function Invitations() {
       await useInvites.getState().refresh();
       if (a === "accept") {
         useStore.getState().reloadFromServer(await serverLoadData());
-        useStore.getState().toast(`“${title}” is on your boards now`);
+        useStore.getState().toast(tr("“{title}” is on your boards now", { title }));
       }
     } catch (e) {
       useStore.getState().toast(String(e instanceof Error ? e.message : e));
@@ -220,19 +221,19 @@ function Invitations() {
   return (
     <section className="panel invites-panel">
       <h3>
-        <Mail size={16} /> Invitations <span className="count">{invites.length}</span>
+        <Mail size={16} />{" "}{tr("Invitations")}{" "}<span className="count">{invites.length}</span>
       </h3>
       <ul className="home-list">
         {invites.map((i) => (
           <li key={i.id}>
             <span className="grow">
-              <b>{i.from}</b> invited you to <b>{i.boardTitle}</b>
+              <b>{i.from}</b>{" "}{tr("invited you to")}{" "}<b>{i.boardTitle}</b>
             </span>
             <button className="btn sm primary" onClick={() => void answer(i.id, "accept", i.boardTitle)}>
-              Accept
+              {tr("Accept")}
             </button>
             <button className="btn sm ghost" onClick={() => void answer(i.id, "decline", i.boardTitle)}>
-              Decline
+              {tr("Decline")}
             </button>
           </li>
         ))}
@@ -253,13 +254,13 @@ function StartPicker({ start, onChange }: { start: string; onChange: (start: str
   );
   return (
     <label className="start-picker">
-      <span className="muted">Start with</span>
+      <span className="muted">{tr("Start with")}</span>
       <select value={start} onChange={(e) => onChange(e.target.value)}>
-        <option value={BLANK_START}>Blank (one To do bucket)</option>
-        <option value={BASIC_START}>To do, In progress, Done</option>
+        <option value={BLANK_START}>{tr("Blank (one To do bucket)")}</option>
+        <option value={BASIC_START}>{tr("To do, In progress, Done")}</option>
         {QUICK_STARTS.map((id) => option(byId(id)))}
-        <optgroup label="More">{others.map(option)}</optgroup>
-        {mine.length > 0 && <optgroup label="Your templates">{mine.map(option)}</optgroup>}
+        <optgroup label={tr("More")}>{others.map(option)}</optgroup>
+        {mine.length > 0 && <optgroup label={tr("Your templates")}>{mine.map(option)}</optgroup>}
       </select>
     </label>
   );
@@ -282,13 +283,13 @@ function DiscoverFeatures() {
     <section className="panel discover">
       <div className="row between">
         <h3>
-          <Sparkles size={16} /> There's more when you want it
+          <Sparkles size={16} />{" "}{tr("There's more when you want it")}
         </h3>
         <button className="btn sm ghost" onClick={hide}>
-          Not now
+          {tr("Not now")}
         </button>
       </div>
-      <p className="muted small">You started with a simpler Zomello. These are switched off; turn any of them on here or in Settings &gt; Features.</p>
+      <p className="muted small">{tr("You started with a simpler Zomello. These are switched off; turn any of them on here or in Settings > Features.")}</p>
       <ul className="discover-list">
         {off.map((f) => (
           <li key={f.id}>
@@ -299,10 +300,10 @@ function DiscoverFeatures() {
               className="btn sm"
               onClick={() => {
                 st.updateSettings({ features: { ...settings.features, [f.id]: true } });
-                st.toast(`${f.name} is on. Settings > Features turns it off again.`, { key: "discover" });
+                st.toast(tr("{name} is on. Settings > Features turns it off again.", { name: f.name }), { key: "discover" });
               }}
             >
-              Turn on
+              {tr("Turn on")}
             </button>
           </li>
         ))}

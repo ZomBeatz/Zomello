@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../store";
 import { sing, preloadPads, type Vowel } from "../partyCat";
+import { tr } from "../i18n";
 
 /**
  * Party Cat's sidebar cat. It mostly sits still, and every so often spins like the meme: random
@@ -121,7 +122,7 @@ export function SpinCat({ size = 64 }: { size?: number }) {
       className="spin-cat"
       onClick={party}
       title="O-I-I-A-I-O"
-      aria-label="Spinning cat"
+      aria-label={tr("Spinning cat")}
       style={{ width: size, height: size, backgroundSize: `${FRAMES * size}px ${size}px` }}
     />
   );

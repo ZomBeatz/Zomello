@@ -9,6 +9,7 @@ import { takeBoardFromPhone } from "../phoneTransfer";
 import { openContextMenu, type MenuEntry } from "./ContextMenu";
 import { askChoice } from "./ui";
 import { isRemote } from "../remote";
+import { tr, trx } from "../i18n";
 
 /** On a phone or tablet viewing your computer: these are your other devices (no moving boards here). */
 const otherDevices = isRemote;
@@ -27,13 +28,13 @@ export function PhoneNav({ collapsed }: { collapsed: boolean }) {
   const open = (id: string, board?: string) =>
     void openDeviceWindow(id, board).catch((e) => useStore.getState().toast(String(e instanceof Error ? e.message : e)));
   const menu = (p: LinkedDevice, b: LinkedDevice["boards"][number]): MenuEntry[] => [
-    { label: "Open", icon: <ExternalLink size={14} />, onClick: () => open(p.id, b.id) },
+    { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => open(p.id, b.id) },
     ...(otherDevices ? [] : transferItems(p, b)),
   ];
   const transferItems = (p: LinkedDevice, b: LinkedDevice["boards"][number]): MenuEntry[] => [
     { separator: true },
-    { label: "Move to this computer", icon: <ArrowRightLeft size={14} />, onClick: () => void takeBoardFromPhone(p, b.id, true) },
-    { label: "Copy to this computer", icon: <Copy size={14} />, onClick: () => void takeBoardFromPhone(p, b.id, false) },
+    { label: tr("Move to this computer"), icon: <ArrowRightLeft size={14} />, onClick: () => void takeBoardFromPhone(p, b.id, true) },
+    { label: tr("Copy to this computer"), icon: <Copy size={14} />, onClick: () => void takeBoardFromPhone(p, b.id, false) },
   ];
   // A phone's board dragged onto this computer's boards comes here.
   const target = (e: DragMoveEvent | DragEndEvent) => pointAt(e)?.closest<HTMLElement>("[data-computer-boards]") ?? undefined;
@@ -49,7 +50,7 @@ export function PhoneNav({ collapsed }: { collapsed: boolean }) {
     const p = phones.find((x) => x.id === pid);
     const b = p?.boards.find((x) => x.id === bid);
     if (!p || !b) return;
-    const pick = await askChoice(`Move “${b.title}” from ${p.name} to this computer? Or leave it there and copy it here.`, "Move", "Copy");
+    const pick = await askChoice(tr("Move “{title}” from {name} to this computer? Or leave it there and copy it here.", { title: b.title, name: p.name }), tr("Move"), tr("Copy"));
     if (pick) void takeBoardFromPhone(p, b.id, pick === "ok");
   };
 
@@ -65,12 +66,12 @@ export function PhoneNav({ collapsed }: { collapsed: boolean }) {
           <div key={p.id} className="phone-nav">
             {/* Drop one of this computer's boards here to move or copy it to the phone. */}
             <div className="nav-heading phone-nav-head" data-device={otherDevices ? undefined : p.id} data-place-name={p.name}>
-              <button className="link-plain row gap-sm grow" onClick={() => setShut(closed ? shut.filter((x) => x !== p.id) : [...shut, p.id])} aria-expanded={!closed} title="Boards on this phone, while it's connected">
+              <button className="link-plain row gap-sm grow" onClick={() => setShut(closed ? shut.filter((x) => x !== p.id) : [...shut, p.id])} aria-expanded={!closed} title={tr("Boards on this phone, while it's connected")}>
                 {closed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                 <Smartphone size={12} />
                 <span className="label ellipsis">{p.name}</span>
               </button>
-              <span className="live-dot" title="Connected now" />
+              <span className="live-dot" title={tr("Connected now")} />
             </div>
             {!closed && (
               <div className="nav-boards">
@@ -85,7 +86,7 @@ export function PhoneNav({ collapsed }: { collapsed: boolean }) {
                       {p.boards.filter((b) => b.category === c).map(row)}
                     </div>
                   ))}
-                {p.boards.length === 0 && <p className="muted small place-empty">No boards on it yet</p>}
+                {p.boards.length === 0 && <p className="muted small place-empty">{tr("No boards on it yet")}</p>}
               </div>
             )}
           </div>
@@ -128,7 +129,7 @@ function PhoneBoardRow({
       ref={setNodeRef}
       className={`nav-item ${isDragging ? "dragging" : ""}`}
       style={transform ? { transform: `translateY(${transform.y}px)`, position: "relative", zIndex: 5 } : undefined}
-      title={collapsed ? `${b.title} (on ${phone.name})` : `Open on ${phone.name}`}
+      title={collapsed ? `${b.title} (on ${phone.name})` : tr("Open on {name}", { name: phone.name })}
       onClick={() => {
         if (dragged.current) dragged.current = false;
         else onOpen();
@@ -145,17 +146,17 @@ function PhoneBoardRow({
 
 /** In a phone's window on this computer: whose boards these are. */
 export function DeviceBanner({ id }: { id: string }) {
-  const [name, setName] = useState("your phone");
-  useEffect(() => onLinkedDevices((l) => setName(l.find((d) => d.id === id)?.name ?? "your phone")), [id]);
+  const [name, setName] = useState(tr("your phone"));
+  useEffect(() => onLinkedDevices((l) => setName(l.find((d) => d.id === id)?.name ?? tr("your phone"))), [id]);
   return (
     <>
-      <div className="device-banner" title="Changes here go straight to that device">
-        <Smartphone size={15} /> Boards on {name}
+      <div className="device-banner" title={tr("Changes here go straight to that device")}>
+        <Smartphone size={15} />{" "}{trx("Boards on {name}", { name })}
       </div>
       {otherDevices && (
         <button className="nav-item" onClick={() => (location.href = "/")}>
           <ChevronLeft size={16} />
-          <span className="label">Back to your computer's boards</span>
+          <span className="label">{tr("Back to your computer's boards")}</span>
         </button>
       )}
     </>

@@ -1,6 +1,7 @@
 import type { AppData, Settings } from "./types";
 import { isMobileApp, waitForAppBridge } from "./storage";
 import { inZomelloApp } from "./places";
+import { tr } from "./i18n";
 
 /**
  * Phones and tablets keep their own look. Your computer's (or a server's) boards shown in the phone app
@@ -23,7 +24,7 @@ let placeOwn: Look | null = null;
 const pick = (s: Partial<Settings>): Look => Object.fromEntries(LOOK_KEYS.filter((k) => k in s).map((k) => [k, s[k]])) as Look;
 
 const call = async <T,>(cmd: string, args?: Record<string, unknown>): Promise<T> => {
-  if (!(await waitForAppBridge())) throw new Error("not in the app");
+  if (!(await waitForAppBridge())) throw new Error(tr("not in the app"));
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<T>(cmd, args);
 };

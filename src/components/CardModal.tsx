@@ -42,7 +42,7 @@ import {
   blockLoopReason, byOrder, subtaskLoopReason, describeRecurrence, fileSize, formatDuration, isImage, LINK_TYPES, parseDuration,
   prettyDate, priorityList, priorityMeta, PROGRESS, progressMeta, timeAgo, todayISO, trackedMs, uid, WEEKDAYS,
 } from "../utils";
-import { format } from "date-fns";
+
 import { fileUrlToPath, inTauri, isPhoneOrTablet, openExternal, openStored, storedSrc } from "../storage";
 import { createPortal } from "react-dom";
 import { Avatar, ColorPicker, CommitInput, InlineEdit, Modal, Popover, ProgressIcon, useSaveOnUnmount } from "./ui";
@@ -52,6 +52,7 @@ import { ChecklistSection } from "./Checklist";
 import { useNow } from "./useNow";
 import { featureOn, sectionShown } from "../features";
 import { setProgress, toggleDone } from "../blocked";
+import { tr, trx, format } from "../i18n";
 
 /** A comment by whoever is using this device (Settings > People). */
 const newComment = (text: string) => ({ id: uid(), text, createdAt: Date.now(), author: useStore.getState().data.settings.me || undefined });
@@ -117,14 +118,14 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
       ) : (
         card.cover && <div className="detail-cover" style={{ background: card.cover }} />
       )}
-      <button className="icon-btn close" onClick={onClose} title="Close (Esc)">
+      <button className="icon-btn close" onClick={onClose} title={tr("Close (Esc)")}>
         <X size={18} />
       </button>
       {card.archived && (
         <div className="archived-banner">
-          <Archive size={14} /> This card is archived.
+          <Archive size={14} />{" "}{tr("This card is archived.")}
           <button className="btn sm" onClick={() => set({ archived: false })}>
-            <ArchiveRestore size={14} /> Restore
+            <ArchiveRestore size={14} />{" "}{tr("Restore")}
           </button>
         </div>
       )}
@@ -134,12 +135,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           <button
             className={`btn sm complete-btn ${card.progress === "completed" ? "on" : ""}`}
             onClick={() => toggleDone(card)}
-            title={card.progress === "completed" ? "Mark as not done" : "Mark complete"}
+            title={card.progress === "completed" ? tr("Mark as not done") : tr("Mark complete")}
           >
-            <CircleCheck size={14} /> {card.progress === "completed" ? "Completed" : "Mark complete"}
+            <CircleCheck size={14} /> {card.progress === "completed" ? tr("Completed") : tr("Mark complete")}
           </button>
           <span className="muted small">
-            in <b>{board.title}</b> · created {timeAgo(card.createdAt)} · updated {timeAgo(card.updatedAt)}
+            {tr("in")}{" "}<b>{board.title}</b>{" "}{trx("· created {timeAgo} · updated {timeAgo2}", { timeAgo: timeAgo(card.createdAt), timeAgo2: timeAgo(card.updatedAt) })}
           </span>
         </div>
       </header>
@@ -148,20 +149,20 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
         <div className="detail-main">
           {card.links.some((l) => l.type === "blockedBy" && allCards[l.cardId]?.progress !== "completed") && (
             <div className="blocked-banner">
-              <Ban size={14} /> Blocked: waiting on linked tasks to be completed.
+              <Ban size={14} />{" "}{tr("Blocked: waiting on linked tasks to be completed.")}
             </div>
           )}
 
           {show("assignees") && (
             <section>
               <h4>
-                <Users size={15} /> Assigned to
+                <Users size={15} />{" "}{tr("Assigned to")}
               </h4>
                 <div className="row wrap gap-sm">
                   {card.assignees.map((a) => (
                     <span key={a} className="chip">
                       <Avatar name={a} size={18} /> {a}
-                      <button className="icon-btn tiny" title="Unassign" aria-label="Unassign" onClick={() => set({ assignees: card.assignees.filter((x) => x !== a) })}>
+                      <button className="icon-btn tiny" title={tr("Unassign")} aria-label={tr("Unassign")} onClick={() => set({ assignees: card.assignees.filter((x) => x !== a) })}>
                         <X size={12} />
                       </button>
                     </span>
@@ -169,13 +170,13 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                   <Popover
                     trigger={(_, toggle) => (
                       <button className="chip add" onClick={toggle}>
-                        <Plus size={13} /> Assign
+                        <Plus size={13} />{" "}{tr("Assign")}
                       </button>
                     )}
                   >
                     {(closePop) => (
                       <div className="menu">
-                        {people.length === 0 && <p className="muted small pad">Add people in Settings.</p>}
+                        {people.length === 0 && <p className="muted small pad">{tr("Add people in Settings.")}</p>}
                         {people.map((p) => (
                           <label key={p} className="menu-item">
                             <input
@@ -188,7 +189,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                           </label>
                         ))}
                         <button className="menu-item muted" onClick={closePop}>
-                          Done
+                          {tr("Done")}
                         </button>
                       </div>
                     )}
@@ -201,15 +202,15 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           {show("labels") && (
           <section>
             <h4>
-              <Tag size={15} /> Labels
+              <Tag size={15} />{" "}{tr("Labels")}
             </h4>
             <div className="row wrap gap-sm">
               {board.labels
                 .filter((l) => card.labelIds.includes(l.id))
                 .map((l) => (
                   <span key={l.id} className="label-pill lg" style={{ background: l.color }}>
-                    {l.name || "Unnamed"}
-                    <button title="Remove label" onClick={() => set({ labelIds: card.labelIds.filter((x) => x !== l.id) })}>
+                    {l.name || tr("Unnamed")}
+                    <button title={tr("Remove label")} onClick={() => set({ labelIds: card.labelIds.filter((x) => x !== l.id) })}>
                       <X size={11} />
                     </button>
                   </span>
@@ -217,7 +218,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               <Popover
                 trigger={(_, toggle) => (
                   <button className="label-toggle add" onClick={toggle}>
-                    <Plus size={13} /> {card.labelIds.length ? "" : "Add label"}
+                    <Plus size={13} /> {card.labelIds.length ? "" : tr("Add label")}
                   </button>
                 )}
               >
@@ -239,7 +240,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           {show("fields") && board.fields.length > 0 && (
             <section>
               <h4>
-                <SlidersHorizontal size={15} /> Fields
+                <SlidersHorizontal size={15} />{" "}{tr("Fields")}
               </h4>
               <CustomFields card={card} />
             </section>
@@ -249,13 +250,13 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           {show("description") && (
           <section>
             <h4>
-              <AlignLeft size={15} /> Description
+              <AlignLeft size={15} />{" "}{tr("Description")}
               <span className="grow" />
               <ShowOnCard cardId={card.id} kind="description" />
             </h4>
             <MarkdownField
               value={card.description}
-              placeholder="Add a more detailed description… (Markdown supported)"
+              placeholder={tr("Add a more detailed description… (Markdown supported)")}
               onSave={(description) => set({ description })}
             />
           </section>
@@ -268,7 +269,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           {show("links") && (
           <section>
             <h4>
-              <Link2 size={15} /> Linked tasks
+              <Link2 size={15} />{" "}{tr("Linked tasks")}
             </h4>
             <ul className="linked-list">
               {card.links.map((l) => {
@@ -295,7 +296,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                         {allBoards[c.boardId]?.title} › {allLists[c.listId]?.title}
                       </span>
                     </button>
-                    <button className="icon-btn tiny" title="Remove link" onClick={() => unlinkCards(card.id, c.id)}>
+                    <button className="icon-btn tiny" title={tr("Remove link")} onClick={() => unlinkCards(card.id, c.id)}>
                       <X size={13} />
                     </button>
                   </li>
@@ -304,7 +305,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               {parents.map((p) => (
                 <li key={`parent-${p.id}`}>
                   <span className="link-type static parent-tag">
-                    <CornerDownRight size={12} /> Sub-task of
+                    <CornerDownRight size={12} />{" "}{tr("Sub-task of")}
                   </span>
                   <ProgressIcon progress={p.progress} size={14} />
                   <button className="linked-item grow" onClick={() => openCard(p.id, { via: "parent" })}>
@@ -315,7 +316,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                   </button>
                   <button
                     className="icon-btn tiny"
-                    title="Stop being a sub-task of this (removes it from that checklist)"
+                    title={tr("Stop being a sub-task of this (removes it from that checklist)")}
                     onClick={() => useStore.getState().removeFromParent(p.id, card.id)}
                   >
                     <X size={13} />
@@ -326,7 +327,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             <Popover
               trigger={(_, t) => (
                 <button className="btn sm ghost" onClick={t}>
-                  <Plus size={14} /> Link a task
+                  <Plus size={14} />{" "}{tr("Link a task")}
                 </button>
               )}
             >
@@ -352,14 +353,14 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             </Popover>
             <Popover
               trigger={(_, t) => (
-                <button className="btn sm ghost" onClick={t} title="Make this card a sub-task of another card">
-                  <CornerDownRight size={14} /> Add to a parent task
+                <button className="btn sm ghost" onClick={t} title={tr("Make this card a sub-task of another card")}>
+                  <CornerDownRight size={14} />{" "}{tr("Add to a parent task")}
                 </button>
               )}
             >
               {(close) => (
                 <div>
-                  <span className="menu-heading">This card becomes a checklist item of…</span>
+                  <span className="menu-heading">{tr("This card becomes a checklist item of…")}</span>
                   <CardPicker
                     exclude={[card.id, ...parents.map((p) => p.id)]}
                     disabledReason={(id) => subtaskLoopReason(id, card.id, useStore.getState().data.cards)}
@@ -381,12 +382,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           {show("notes") && (
           <section>
             <h4>
-              <MessageSquare size={15} /> Comments
+              <MessageSquare size={15} />{" "}{tr("Comments")}
               <span className="grow" />
               <ShowOnCard cardId={card.id} kind="notes" />
             </h4>
             <MarkdownEditor
-              placeholder={isPhoneOrTablet ? "Write a comment… (it's kept when you close the card)" : "Write a comment… (Ctrl+Enter to add; it's also kept if you close the card)"}
+              placeholder={isPhoneOrTablet ? tr("Write a comment… (it's kept when you close the card)") : tr("Write a comment… (Ctrl+Enter to add; it's also kept if you close the card)")}
               value={comment}
               onChange={setComment}
               onKeyDown={(e) => {
@@ -404,7 +405,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                   setComment("");
                 }}
               >
-                Add comment
+                {tr("Add comment")}
               </button>
             )}
             <ul className="comments">
@@ -434,7 +435,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
         </div>
 
         <aside className="detail-side">
-          <Field label="Bucket">
+          <Field label={tr("Bucket")}>
             <select value={card.listId} onChange={(e) => set({ listId: e.target.value })}>
               {lists.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -443,7 +444,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               ))}
             </select>
           </Field>
-          <Field label="Progress" hidden={!show("progress")}>
+          <Field label={tr("Progress")} hidden={!show("progress")}>
             <select value={card.progress} onChange={(e) => setProgress(card.id, e.target.value as Progress)}>
               {PROGRESS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -452,7 +453,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               ))}
             </select>
           </Field>
-          <Field label="Priority" hidden={!show("priority")}>
+          <Field label={tr("Priority")} hidden={!show("priority")}>
             <select value={card.priority} onChange={(e) => set({ priority: e.target.value as Priority })}>
               {priorityList(board).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -462,18 +463,19 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             </select>
           </Field>
           {(usesAutoAssign || card.effort) && (
-            <Field label="Effort" hidden={!show("priority")}>
-              <select value={card.effort ?? ""} onChange={(e) => set({ effort: e.target.value ? Number(e.target.value) : undefined })} title="How much work it is, in points. Auto-assign counts it against people's capacity.">
-                <option value="">1 point (usual)</option>
+            <Field label={tr("Effort")} hidden={!show("priority")}>
+              <select value={card.effort ?? ""} onChange={(e) => set({ effort: e.target.value ? Number(e.target.value) : undefined })} title={tr("How much work it is, in points. Auto-assign counts it against people's capacity.")}>
+                <option value="">{tr("1 point (usual)")}</option>
                 {EFFORTS.map((n) => (
                   <option key={n} value={n}>
-                    {n} point{n === 1 ? "" : "s"}
+                    
+                    {n === 1 ? tr("1 point") : tr("{n} points", { n })}
                   </option>
                 ))}
               </select>
             </Field>
           )}
-          <Field label="Start date" hidden={!show("startDate")}>
+          <Field label={tr("Start date")} hidden={!show("startDate")}>
             <DateInput
               value={card.startDate}
               time={card.startTime ?? null}
@@ -481,7 +483,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               onTime={(startTime) => set({ startTime })}
             />
           </Field>
-          <Field label="Due date" hidden={!show("dueDate")}>
+          <Field label={tr("Due date")} hidden={!show("dueDate")}>
             <DateInput
               value={card.dueDate}
               time={card.dueTime ?? null}
@@ -489,7 +491,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               onTime={(dueTime) => set({ dueTime })}
             />
           </Field>
-          <Field label="Reminder" hidden={!show("reminder")}>
+          <Field label={tr("Reminder")} hidden={!show("reminder")}>
             <div className="row gap-sm">
               <input
                 type="datetime-local"
@@ -497,30 +499,30 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                 onChange={(e) => set({ reminder: e.target.value || null })}
               />
               {card.reminder && (
-                <button className="icon-btn tiny" title="Clear" onClick={() => set({ reminder: null })}>
+                <button className="icon-btn tiny" title={tr("Clear")} onClick={() => set({ reminder: null })}>
                   <X size={13} />
                 </button>
               )}
             </div>
           </Field>
-          <Field label="Repeat" hidden={!show("repeat")}>
+          <Field label={tr("Repeat")} hidden={!show("repeat")}>
             <RecurrenceEditor card={card} onChange={(recurrence) => set({ recurrence, ...(recurrence && !card.dueDate ? { dueDate: todayISO() } : {}) })} />
           </Field>
-          <Field label="Time" hidden={!show("time")}>
+          <Field label={tr("Time")} hidden={!show("time")}>
             <TimeTracker card={card} />
           </Field>
-          <Field label="Cover" hidden={!show("cover")}>
+          <Field label={tr("Cover")} hidden={!show("cover")}>
             <CoverEditor card={card} />
           </Field>
-          <Field label="Bucket rules" hidden={!featureOn({ features }, "automation") && !card.skipRules}>
+          <Field label={tr("Bucket rules")} hidden={!featureOn({ features }, "automation") && !card.skipRules}>
             <div>
-              <label className="check-row" title="Moving this card, ticking its checklist and Tidy up won't change it">
+              <label className="check-row" title={tr("Moving this card, ticking its checklist and Tidy up won't change it")}>
                 <input type="checkbox" checked={!!card.skipRules} onChange={(e) => set({ skipRules: e.target.checked || undefined })} />
-                Skip bucket rules for this card
+                {tr("Skip bucket rules for this card")}
               </label>
             </div>
           </Field>
-          <Field label="Move to board" hidden={!show("moveBoard")}>
+          <Field label={tr("Move to board")} hidden={!show("moveBoard")}>
             <select
               value={card.boardId}
               onChange={(e) => {
@@ -544,12 +546,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
 
           <div className="side-actions">
             <button className="btn" onClick={() => openCard(duplicateCard(card.id))}>
-              <Copy size={14} /> Duplicate
+              <Copy size={14} />{" "}{tr("Duplicate")}
             </button>
             <Popover
               trigger={(_, t) => (
                 <button className="btn" onClick={t}>
-                  <BookmarkPlus size={14} /> Save as template
+                  <BookmarkPlus size={14} />{" "}{tr("Save as template")}
                 </button>
               )}
             >
@@ -561,21 +563,21 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                     const name = new FormData(e.currentTarget).get("name")?.toString().trim();
                     if (!name) return;
                     useStore.getState().saveTemplate(card.id, name);
-                    useStore.getState().toast(`Saved template "${name}"`);
+                    useStore.getState().toast(tr("Saved template \"{name}\"", { name }));
                     close();
                   }}
                 >
-                  <span className="menu-heading">Template name</span>
+                  <span className="menu-heading">{tr("Template name")}</span>
                   <input name="name" autoFocus defaultValue={card.title} />
                   <button className="btn primary sm" style={{ marginTop: 8 }} type="submit">
-                    Save template
+                    {tr("Save template")}
                   </button>
                 </form>
               )}
             </Popover>
             {card.archived ? (
               <button className="btn" onClick={() => set({ archived: false })}>
-                <ArchiveRestore size={14} /> Restore
+                <ArchiveRestore size={14} />{" "}{tr("Restore")}
               </button>
             ) : (
               <button
@@ -585,14 +587,14 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                   archiveCard(card);
                 }}
               >
-                <Archive size={14} /> Archive
+                <Archive size={14} />{" "}{tr("Archive")}
               </button>
             )}
             <button
               className="btn danger"
               onClick={() => void deleteCardAction(card)}
             >
-              <Trash2 size={14} /> Delete
+              <Trash2 size={14} />{" "}{tr("Delete")}
             </button>
           </div>
         </aside>
@@ -630,13 +632,13 @@ function DateInput({
         <input
           type="time"
           value={time ?? ""}
-          title="Leave empty for all day"
-          aria-label="Time (leave empty for all day)"
+          title={tr("Leave empty for all day")}
+          aria-label={tr("Time (leave empty for all day)")}
           onChange={(e) => onTime(e.target.value || null)}
         />
       )}
       {value && (
-        <button className="icon-btn tiny" title="Clear" onClick={() => onChange(null)}>
+        <button className="icon-btn tiny" title={tr("Clear")} onClick={() => onChange(null)}>
           <X size={13} />
         </button>
       )}
@@ -662,16 +664,16 @@ function RecurrenceEditor({ card, onChange }: { card: Card; onChange: (r: Recurr
           onChange(e.target.value ? { freq: e.target.value as RecurrenceFreq, interval: r?.interval ?? 1, weekdays: [], until: r?.until ?? null } : null)
         }
       >
-        <option value="">Does not repeat</option>
-        <option value="daily">Daily</option>
-        <option value="weekly">Weekly</option>
-        <option value="monthly">Monthly</option>
-        <option value="yearly">Yearly</option>
+        <option value="">{tr("Does not repeat")}</option>
+        <option value="daily">{tr("Daily")}</option>
+        <option value="weekly">{tr("Weekly")}</option>
+        <option value="monthly">{tr("Monthly")}</option>
+        <option value="yearly">{tr("Yearly")}</option>
       </select>
       {r && (
         <>
           <div className="row gap-sm">
-            <span className="small muted">Every</span>
+            <span className="small muted">{tr("Every")}</span>
             <input
               type="number"
               min={1}
@@ -680,8 +682,7 @@ function RecurrenceEditor({ card, onChange }: { card: Card; onChange: (r: Recurr
               onChange={(e) => update({ interval: Math.max(1, parseInt(e.target.value, 10) || 1) })}
             />
             <span className="small muted">
-              {FREQS.find((f) => f.id === r.freq)!.unit}
-              {r.interval > 1 ? "s" : ""}
+              {tr(FREQS.find((f) => f.id === r.freq)!.unit + (r.interval > 1 ? "s" : ""))}
             </span>
           </div>
           {r.freq === "weekly" && (
@@ -698,10 +699,10 @@ function RecurrenceEditor({ card, onChange }: { card: Card; onChange: (r: Recurr
             </div>
           )}
           <div className="row gap-sm">
-            <span className="small muted">Until</span>
+            <span className="small muted">{tr("Until")}</span>
             <input type="date" value={r.until ?? ""} onChange={(e) => update({ until: e.target.value || null })} />
           </div>
-          <span className="small muted">{describeRecurrence(r)}. Completing it creates the next one.</span>
+          <span className="small muted">{trx("{describeRecurrence}. Completing it creates the next one.", { describeRecurrence: describeRecurrence(r) })}</span>
         </>
       )}
     </div>
@@ -727,12 +728,12 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
   return (
     <section>
       <h4>
-        <Link2 size={15} /> Files & links
+        <Link2 size={15} />{" "}{tr("Files & links")}
         <span className="grow" />
-        {images.length > 0 && <ShowOnCard cardId={card.id} kind="images" label="Pictures on card" />}
+        {images.length > 0 && <ShowOnCard cardId={card.id} kind="images" label={tr("Pictures on card")} />}
         <ShowOnCard cardId={card.id} kind="attachments" />
         <button className="btn sm ghost" disabled={busy} onClick={() => fileRef.current?.click()}>
-          <Upload size={13} /> {busy ? "Attaching…" : "Attach files"}
+          <Upload size={13} /> {busy ? tr("Attaching…") : tr("Attach files")}
         </button>
         <input
           ref={fileRef}
@@ -753,17 +754,17 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
         <div className="thumbs">
           {images.map((a) => (
             <figure key={a.id} className={card.coverImage === a.id ? "is-cover" : ""}>
-              <img src={storedSrc(a.url)} alt={a.name} onClick={() => setPreview(a.id)} title="Preview" />
+              <img src={storedSrc(a.url)} alt={a.name} onClick={() => setPreview(a.id)} title={tr("Preview")} />
               <figcaption>
                 <span className="ellipsis" title={a.name}>{a.name}</span>
                 <button
                   className="icon-btn tiny"
-                  title={card.coverImage === a.id ? "Remove as cover" : "Use as cover"}
+                  title={card.coverImage === a.id ? tr("Remove as cover") : tr("Use as cover")}
                   onClick={() => updateCard(card.id, { coverImage: card.coverImage === a.id ? null : a.id })}
                 >
                   <ImageIcon size={13} />
                 </button>
-                <button className="icon-btn tiny" title="Remove" onClick={() => remove(a)}>
+                <button className="icon-btn tiny" title={tr("Remove")} onClick={() => remove(a)}>
                   <X size={13} />
                 </button>
               </figcaption>
@@ -776,17 +777,17 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
           const local = !a.stored && isLocalPath(a.url);
           return (
             <li key={a.id}>
-              <button className="link" onClick={() => open(a)} title={a.stored ? "Open file" : display(a)}>
+              <button className="link" onClick={() => open(a)} title={a.stored ? tr("Open file") : display(a)}>
                 {a.stored ? <FileText size={13} /> : local ? <HardDrive size={13} /> : <ExternalLink size={13} />}{" "}
                 {local || a.name.includes("%") ? decodeURIComponent(a.name) : a.name}
               </button>
-              <span className="muted small ellipsis grow">{a.stored ? `${fileSize(a.size)} · stored in Zomello` : display(a)}</span>
+              <span className="muted small ellipsis grow">{a.stored ? tr("{fileSize} · stored in Zomello", { fileSize: fileSize(a.size) }) : display(a)}</span>
               {local && inTauri && (
-                <button className="btn sm ghost" title="Copy the file into Zomello so it keeps working if the original moves" onClick={() => storeLinkedFile(card.id, a.id)}>
-                  <Download size={12} /> Copy in
+                <button className="btn sm ghost" title={tr("Copy the file into Zomello so it keeps working if the original moves")} onClick={() => storeLinkedFile(card.id, a.id)}>
+                  <Download size={12} />{" "}{tr("Copy in")}
                 </button>
               )}
-              <button className="icon-btn tiny" title="Remove" onClick={() => remove(a)}>
+              <button className="icon-btn tiny" title={tr("Remove")} onClick={() => remove(a)}>
                 <X size={13} />
               </button>
             </li>
@@ -806,24 +807,24 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
       >
         <input
           className="add-input grow"
-          placeholder="Paste a link (https://…) or a file path" spellCheck={false}
+          placeholder={tr("Paste a link (https://…) or a file path")} spellCheck={false}
           value={link.url}
           onChange={(e) => setLink({ ...link, url: e.target.value })}
         />
         <input
           className="add-input"
           style={{ width: 140 }}
-          placeholder="Name (optional)"
+          placeholder={tr("Name (optional)")}
           value={link.name}
           onChange={(e) => setLink({ ...link, name: e.target.value })}
         />
         <button className="btn sm" type="submit">
-          Add
+          {tr("Add")}
         </button>
       </form>
       {!isPhoneOrTablet && (
         <p className="muted small drop-tip">
-          <Upload size={11} /> Tip: drag files from your file manager anywhere onto this card.
+          <Upload size={11} />{" "}{tr("Tip: drag files from your file manager anywhere onto this card.")}
         </p>
       )}
       {preview && (
@@ -874,24 +875,24 @@ function Lightbox({
       <img src={storedSrc(a.url)} alt={a.name} />
       <div className="lightbox-bar">
         <span className="ellipsis grow">
-          {a.name} <span className="muted">· {fileSize(a.size)}{images.length > 1 ? ` · ${i + 1} of ${images.length}` : ""}</span>
+          {a.name} <span className="muted">· {fileSize(a.size)}{images.length > 1 ? tr(" · {i} of {total}", { i: i + 1, total: images.length }) : ""}</span>
         </span>
         <button className="btn sm" onClick={() => onCover(a.id)}>
-          <ImageIcon size={13} /> {coverId === a.id ? "Remove as cover" : "Use as cover"}
+          <ImageIcon size={13} /> {coverId === a.id ? tr("Remove as cover") : tr("Use as cover")}
         </button>
         <button className="btn sm" onClick={() => openStored(a.url)}>
-          <ExternalLink size={13} /> Open in app
+          <ExternalLink size={13} />{" "}{tr("Open in app")}
         </button>
-        <button className="icon-btn" onClick={onClose} title="Close (Esc)">
+        <button className="icon-btn" onClick={onClose} title={tr("Close (Esc)")}>
           <X size={18} />
         </button>
       </div>
       {images.length > 1 && (
         <>
-          <button className="lightbox-nav prev" onClick={() => setI((i - 1 + images.length) % images.length)} title="Previous (←)">
+          <button className="lightbox-nav prev" onClick={() => setI((i - 1 + images.length) % images.length)} title={tr("Previous (←)")}>
             <ChevronLeft size={28} />
           </button>
-          <button className="lightbox-nav next" onClick={() => setI((i + 1) % images.length)} title="Next (→)">
+          <button className="lightbox-nav next" onClick={() => setI((i + 1) % images.length)} title={tr("Next (→)")}>
             <ChevronRight size={28} />
           </button>
         </>
@@ -908,34 +909,34 @@ function ActivitySection({ card }: { card: Card }) {
   const [all, setAll] = useState(false);
   const items = [...card.activity].reverse();
   const shown = all ? items : items.slice(0, 6);
-  const listName = (id?: string | null) => (id && lists[id]?.title) || "a deleted bucket";
-  const boardName = (id?: string | null) => (id && boards[id]?.title) || "a deleted board";
+  const listName = (id?: string | null) => (id && lists[id]?.title) || tr("a deleted bucket");
+  const boardName = (id?: string | null) => (id && boards[id]?.title) || tr("a deleted board");
   const date = (v?: string | null) => (v ? prettyDate(v) : "none");
 
   const describe = (a: Activity): React.ReactNode => {
     switch (a.kind) {
-      case "created": return "Created this task";
-      case "moved": return <>Moved from <b>{listName(a.from)}</b> to <b>{listName(a.to)}</b></>;
-      case "board": return <>Moved from board <b>{boardName(a.from)}</b> to <b>{boardName(a.to)}</b></>;
+      case "created": return tr("Created this task");
+      case "moved": return <>{tr("Moved from")}{" "}<b>{listName(a.from)}</b>{" "}{tr("to")}{" "}<b>{listName(a.to)}</b></>;
+      case "board": return <>{tr("Moved from board")}{" "}<b>{boardName(a.from)}</b>{" "}{tr("to")}{" "}<b>{boardName(a.to)}</b></>;
       case "progress":
-        return a.to === "completed" ? <>Marked <b>complete</b></> : <>Progress set to <b>{progressMeta(a.to as Progress).name}</b></>;
-      case "priority": return <>Priority changed to <b>{priorityMeta(a.to as Priority, boards[card.boardId]).name}</b></>;
-      case "due": return a.to ? <>Due date set to <b>{date(a.to)}</b>{a.from ? <> (was {date(a.from)})</> : null}</> : "Removed the due date";
-      case "archived": return "Archived";
-      case "restored": return "Restored from the archive";
-      case "assigned": return <>Assigned to <b>{a.to}</b></>;
-      case "unassigned": return <>Unassigned <b>{a.from}</b></>;
-      case "renamed": return <>Renamed from “{a.from}”</>;
+        return a.to === "completed" ? <>{tr("Marked")}{" "}<b>{tr("complete")}</b></> : <>{tr("Progress set to")}{" "}<b>{progressMeta(a.to as Progress).name}</b></>;
+      case "priority": return <>{tr("Priority changed to")}{" "}<b>{priorityMeta(a.to as Priority, boards[card.boardId]).name}</b></>;
+      case "due": return a.to ? <>{tr("Due date set to")}{" "}<b>{date(a.to)}</b>{a.from ? <>{" "}{trx("(was {date})", { date: date(a.from) })}</> : null}</> : tr("Removed the due date");
+      case "archived": return tr("Archived");
+      case "restored": return tr("Restored from the archive");
+      case "assigned": return <>{tr("Assigned to")}{" "}<b>{a.to}</b></>;
+      case "unassigned": return <>{tr("Unassigned")}{" "}<b>{a.from}</b></>;
+      case "renamed": return <>{trx("Renamed from “{from}”", { from: a.from })}</>;
     }
   };
 
   return (
     <section>
       <h4>
-        <ActivityIcon size={15} /> Activity
+        <ActivityIcon size={15} />{" "}{tr("Activity")}
       </h4>
       {items.length === 0 ? (
-        <p className="muted small">Changes to this task will be recorded here.</p>
+        <p className="muted small">{tr("Changes to this task will be recorded here.")}</p>
       ) : (
         <ul className="activity">
           {shown.map((a, i) => (
@@ -943,7 +944,7 @@ function ActivitySection({ card }: { card: Card }) {
               <span className="activity-dot" />
               <span className="grow">
                 {describe(a)}
-                {a.rule && <span className="muted"> · bucket rule in {listName(a.rule)}</span>}
+                {a.rule && <span className="muted">{" "}{trx("· bucket rule in {listName}", { listName: listName(a.rule) })}</span>}
                 {a.by && a.by !== me && <span className="muted"> · {a.by}</span>}
               </span>
               <span className="muted small" title={format(a.at, "PPpp")}>
@@ -955,7 +956,7 @@ function ActivitySection({ card }: { card: Card }) {
       )}
       {items.length > 6 && (
         <button className="btn ghost sm" onClick={() => setAll(!all)}>
-          {all ? "Show less" : `Show all ${items.length}`}
+          {all ? tr("Show less") : tr("Show all {itemsCount}", { itemsCount: items.length })}
         </button>
       )}
     </section>
@@ -978,18 +979,18 @@ function TimeTracker({ card }: { card: Card }) {
   return (
     <div className="time-tracker">
       <div className="row gap-sm">
-        <span className={`time-total ${running ? "running" : ""}`} title="Total time tracked on this task">
+        <span className={`time-total ${running ? "running" : ""}`} title={tr("Total time tracked on this task")}>
           {formatDuration(total, true)}
         </span>
         {card.estimate ? <span className="muted small">/ {formatDuration(card.estimate * 60_000)}</span> : null}
         <span className="grow" />
         {running ? (
-          <button className="btn sm" onClick={stopTimer} title="Pause (the time so far is kept)">
-            <Pause size={13} /> Pause
+          <button className="btn sm" onClick={stopTimer} title={tr("Pause (the time so far is kept)")}>
+            <Pause size={13} />{" "}{tr("Pause")}
           </button>
         ) : (
           <button className="btn sm primary" onClick={() => startTimer(card.id)}>
-            <Play size={13} /> {total > 0 ? "Resume" : "Start"}
+            <Play size={13} /> {total > 0 ? tr("Resume") : tr("Start")}
           </button>
         )}
       </div>
@@ -1001,10 +1002,10 @@ function TimeTracker({ card }: { card: Card }) {
 
       <div className="focus-row">
         <span className="small muted">
-          <Hourglass size={12} /> Focus
+          <Hourglass size={12} />{" "}{tr("Focus")}
         </span>
         {focusHere ? (
-          <span className="small">running in the sidebar</span>
+          <span className="small">{tr("running in the sidebar")}</span>
         ) : (
           <>
             {[10, 15, 25, 30].map((m) => (
@@ -1014,7 +1015,7 @@ function TimeTracker({ card }: { card: Card }) {
             ))}
             <input
               className="focus-custom"
-              placeholder="min"
+              placeholder={tr("min")}
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
               onKeyDown={(e) => {
@@ -1024,7 +1025,7 @@ function TimeTracker({ card }: { card: Card }) {
                   setCustom("");
                 }
               }}
-              title="Custom length, e.g. 45 or 1h, then Enter to start"
+              title={tr("Custom length, e.g. 45 or 1h, then Enter to start")}
             />
           </>
         )}
@@ -1039,14 +1040,14 @@ function TimeTracker({ card }: { card: Card }) {
           setManual("");
         }}
       >
-        <input className="grow" placeholder="Log time: 1h30m, 45m…" value={manual} onChange={(e) => setManual(e.target.value)} />
+        <input className="grow" placeholder={tr("Log time: 1h30m, 45m…")} value={manual} onChange={(e) => setManual(e.target.value)} />
       </form>
       <div className="row gap-sm">
         <Timer size={13} className="muted" />
-        <span className="small muted">Estimate</span>
+        <span className="small muted">{tr("Estimate")}</span>
         <CommitInput
           className="grow"
-          placeholder="e.g. 3h"
+          placeholder={tr("e.g. 3h")}
           value={card.estimate ? formatDuration(card.estimate * 60_000).replace(" ", "") : ""}
           onCommit={(v) => updateCard(card.id, { estimate: parseDuration(v) })}
         />
@@ -1054,19 +1055,19 @@ function TimeTracker({ card }: { card: Card }) {
       {card.time.length > 0 && (
         <div className="row gap-sm">
           <button className="btn ghost sm" onClick={() => setShowLog(!showLog)}>
-            {showLog ? "Hide" : "Show"} log ({card.time.length})
+            {showLog ? tr("Hide") : tr("Show")}{" "}{trx("log ({timeCount})", { timeCount: card.time.length })}
           </button>
           <span className="grow" />
           <button
             className="btn ghost sm"
-            title="Clear all tracked time on this task"
+            title={tr("Clear all tracked time on this task")}
             onClick={() => {
               if (running) stopTimer();
               resetTime(card.id);
-              useStore.getState().toast("Time reset", { undo: true });
+              useStore.getState().toast(tr("Time reset"), { undo: true });
             }}
           >
-            <RotateCcw size={12} /> Reset
+            <RotateCcw size={12} />{" "}{tr("Reset")}
           </button>
         </div>
       )}
@@ -1076,7 +1077,7 @@ function TimeTracker({ card }: { card: Card }) {
             <li key={t.id}>
               <span className="grow small">{format(t.start, "MMM d, HH:mm")}</span>
               <span className="small">{t.end ? formatDuration(t.end - t.start) : "running"}</span>
-              <button className="icon-btn tiny" title="Delete this time entry" aria-label="Delete this time entry" onClick={() => deleteTimeEntry(card.id, t.id)}>
+              <button className="icon-btn tiny" title={tr("Delete this time entry")} aria-label={tr("Delete this time entry")} onClick={() => deleteTimeEntry(card.id, t.id)}>
                 <X size={12} />
               </button>
             </li>
@@ -1111,20 +1112,20 @@ function CoverEditor({ card }: { card: Card }) {
         <div className="seg">
           {(["strip", "full"] as const).map((sz) => (
             <button key={sz} className={card.coverSize === sz ? "active" : ""} onClick={() => set({ coverSize: sz })}>
-              {sz === "strip" ? "Strip" : "Full card"}
+              {sz === "strip" ? tr("Strip") : tr("Full card")}
             </button>
           ))}
         </div>
       )}
-      {images.length === 0 && <span className="muted small">Attach an image to use it as a cover.</span>}
+      {images.length === 0 && <span className="muted small">{tr("Attach an image to use it as a cover.")}</span>}
     </div>
   );
 }
 
 const VIA_TEXT = {
-  checklist: "Opened from a checklist item in",
-  link: "Opened from a linked task in",
-  parent: "Opened from a sub-task of",
+  checklist: tr("Opened from a checklist item in"),
+  link: tr("Opened from a linked task in"),
+  parent: tr("Opened from a sub-task of"),
 } as const;
 
 /** Shown when a card was opened by following a link from another card. */
@@ -1136,15 +1137,15 @@ function TrailBar({ cardId }: { cardId: ID }) {
   const from = cards[last.cardId];
   return (
     <div className="trail-bar">
-      <button className="btn sm trail-back" onClick={() => cardBack()} title="Back (Alt+←)">
-        <ArrowLeft size={14} /> Back
+      <button className="btn sm trail-back" onClick={() => cardBack()} title={tr("Back (Alt+←)")}>
+        <ArrowLeft size={14} />{" "}{tr("Back")}
       </button>
       <div className="trail-text">
         <span className="muted small">{VIA_TEXT[last.via]}</span>
-        <nav className="crumbs" aria-label="Cards you came through">
+        <nav className="crumbs" aria-label={tr("Cards you came through")}>
           {trail.map((step, i) => (
             <span key={i} className="crumb">
-              <button onClick={() => cardBack(i)}>{cards[step.cardId]?.title ?? "deleted card"}</button>
+              <button onClick={() => cardBack(i)}>{cards[step.cardId]?.title ?? tr("deleted card")}</button>
               <ChevronRight size={12} />
             </span>
           ))}
@@ -1154,7 +1155,7 @@ function TrailBar({ cardId }: { cardId: ID }) {
         </nav>
       </div>
       <span className="grow" />
-      {from && <span className="muted small hide-narrow">Alt+← to go back</span>}
+      {from && <span className="muted small hide-narrow">{tr("Alt+← to go back")}</span>}
     </div>
   );
 }
@@ -1178,7 +1179,7 @@ function CustomFields({ card }: { card: Card }) {
                 onChange={(e) => setValue(f, e.target.value || null)}
                 style={{ borderColor: f.options.find((o) => o.id === v)?.color }}
               >
-                <option value="">None</option>
+                <option value="">{tr("None")}</option>
                 {f.options.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
@@ -1202,7 +1203,7 @@ function CustomFields({ card }: { card: Card }) {
                   }}
                 />
                 {f.type === "url" && v && (
-                  <button type="button" className="icon-btn tiny" title="Open link" onClick={() => openExternal(String(v))}>
+                  <button type="button" className="icon-btn tiny" title={tr("Open link")} onClick={() => openExternal(String(v))}>
                     <ExternalLink size={13} />
                   </button>
                 )}
@@ -1212,7 +1213,7 @@ function CustomFields({ card }: { card: Card }) {
         );
       })}
       <button className="btn sm ghost" onClick={() => useStore.getState().setOverlay({ customizeBoardId: card.boardId })}>
-        <SlidersHorizontal size={13} /> Manage fields
+        <SlidersHorizontal size={13} />{" "}{tr("Manage fields")}
       </button>
     </div>
   );

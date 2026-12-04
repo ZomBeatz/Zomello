@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import type { Board, BucketAccess, ID, ShareLevel, ShareRules } from "../types";
 import { byOrder, priorityList } from "../utils";
 import { Avatar, Modal } from "./ui";
+import { tr, trx } from "../i18n";
 
 /**
  * Board menu > People on this board…: which people in your home see this board on their phones, and what
@@ -16,18 +17,18 @@ export const usePeopleAccess = create<{ boardId: ID | null }>(() => ({ boardId: 
 export const openPeopleAccess = (boardId: ID) => usePeopleAccess.setState({ boardId });
 
 const LEVELS: { id: ShareLevel | "none"; name: string; about: string }[] = [
-  { id: "none", name: "No access", about: "Doesn't see this board" },
-  { id: "view", name: "Can view", about: "Sees it, changes nothing" },
-  { id: "check", name: "Can check off", about: "Comments on any card. On cards assigned to them: sets the status and ticks checklist items" },
-  { id: "edit", name: "Can edit", about: "Changes anything on this board" },
-  { id: "custom", name: "Custom…", about: "Your own choices: which buckets, and what they can do" },
+  { id: "none", name: tr("No access"), about: tr("Doesn't see this board") },
+  { id: "view", name: tr("Can view"), about: tr("Sees it, changes nothing") },
+  { id: "check", name: tr("Can check off"), about: tr("Comments on any card. On cards assigned to them: sets the status and ticks checklist items") },
+  { id: "edit", name: tr("Can edit"), about: tr("Changes anything on this board") },
+  { id: "custom", name: tr("Custom…"), about: tr("Your own choices: which buckets, and what they can do") },
 ];
 
 const BUCKET_LEVELS: { id: BucketAccess; name: string }[] = [
-  { id: "hidden", name: "Hidden" },
-  { id: "see", name: "See" },
-  { id: "work", name: "Work in" },
-  { id: "lead", name: "In charge" },
+  { id: "hidden", name: tr("Hidden") },
+  { id: "see", name: tr("See") },
+  { id: "work", name: tr("Work in") },
+  { id: "lead", name: tr("In charge") },
 ];
 
 export function PeopleAccessHost() {
@@ -62,25 +63,24 @@ export function PeopleAccessHost() {
     <Modal onClose={close} width={600} className="customize">
       <header className="customize-head">
         <h2>
-          <Users size={18} /> People on “{board.title}”
+          <Users size={18} />{" "}{trx("People on “{title}”", { title: board.title })}
         </h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
       <div className="customize-body">
         {isDemo && (
           <p className="demo-note small">
-            <b>In the demo:</b> try the choices here. In the desktop app, they decide what each person's phone shows; a browser
-            doesn't share anything.
+            <b>{tr("In the demo:")}</b>{" "}{tr("try the choices here. In the desktop app, they decide what each person's phone shows; a browser doesn't share anything.")}
           </p>
         )}
         <p className="muted small">
-          Who sees this board on their phone, and what they can do. Give someone a phone first: Settings &gt; Phones &amp; tablets &gt;
-          <b> Whose is it?</b> Their phone only ever gets the boards you share here, while this computer is on.
+          {tr("Who sees this board on their phone, and what they can do. Give someone a phone first: Settings > Phones & tablets >")}
+          <b>{" "}{tr("Whose is it?")}</b>{" "}{tr("Their phone only ever gets the boards you share here, while this computer is on.")}
         </p>
         {others.length === 0 ? (
-          <p className="muted">No one else yet. Add people in Settings &gt; People, or from a phone in Settings &gt; Phones &amp; tablets.</p>
+          <p className="muted">{tr("No one else yet. Add people in Settings > People, or from a phone in Settings > Phones & tablets.")}</p>
         ) : (
           <div className="badge-modes">
             {others.map((p) => {
@@ -107,7 +107,7 @@ export function PeopleAccessHost() {
             })}
           </div>
         )}
-        <p className="muted small">Assign them cards (a card's Assigned to) and the cards show in their My Day and My Tasks.</p>
+        <p className="muted small">{tr("Assign them cards (a card's Assigned to) and the cards show in their My Day and My Tasks.")}</p>
       </div>
     </Modal>
   );
@@ -126,9 +126,9 @@ function Tick({ on, onChange, children }: { on?: boolean; onChange: (on: boolean
 function CheckExtras({ rules, onChange }: { rules: ShareRules; onChange: (r: Partial<ShareRules>) => void }) {
   return (
     <div className="access-extras">
-      <Tick on={rules.pickUp} onChange={(v) => onChange({ pickUp: v })}>Pick up cards nobody has</Tick>
-      <Tick on={rules.moveOwn} onChange={(v) => onChange({ moveOwn: v })}>Move their cards between buckets</Tick>
-      <Tick on={rules.handOff} onChange={(v) => onChange({ handOff: v })}>Hand their cards to someone else</Tick>
+      <Tick on={rules.pickUp} onChange={(v) => onChange({ pickUp: v })}>{tr("Pick up cards nobody has")}</Tick>
+      <Tick on={rules.moveOwn} onChange={(v) => onChange({ moveOwn: v })}>{tr("Move their cards between buckets")}</Tick>
+      <Tick on={rules.handOff} onChange={(v) => onChange({ handOff: v })}>{tr("Hand their cards to someone else")}</Tick>
     </div>
   );
 }
@@ -143,7 +143,7 @@ function CustomRules({ board, rules, onChange }: { board: Board; rules: ShareRul
   const allowed = rules.priorities;
   return (
     <div className="access-extras custom-rules">
-      <b className="small">Buckets</b>
+      <b className="small">{tr("Buckets")}</b>
       {lists.map((l) => (
         <div key={l.id} className="row gap-sm wrap small">
           <span className="grow ellipsis">{l.title}</span>
@@ -157,7 +157,7 @@ function CustomRules({ board, rules, onChange }: { board: Board; rules: ShareRul
         </div>
       ))}
       <div className="row gap-sm wrap small">
-        <span className="grow muted">Buckets added later</span>
+        <span className="grow muted">{tr("Buckets added later")}</span>
         <div className="seg">
           {BUCKET_LEVELS.map((b) => (
             <button key={b.id} className={other === b.id ? "active" : ""} onClick={() => onChange({ otherBuckets: b.id })}>
@@ -167,26 +167,26 @@ function CustomRules({ board, rules, onChange }: { board: Board; rules: ShareRul
         </div>
       </div>
       <p className="muted small">
-        <b>Work in</b>: change cards there and move them between such buckets. <b>In charge</b>: also add, remove and re-assign cards there.
+        <b>{tr("Work in")}</b>{tr(": change cards there and move them between such buckets.")}{" "}<b>{tr("In charge")}</b>{tr(": also add, remove and re-assign cards there.")}
       </p>
-      <b className="small">What they can do</b>
+      <b className="small">{tr("What they can do")}</b>
       <label className="check-row small">
-        Set the status and tick checklists on
+        {tr("Set the status and tick checklists on")}
         <select value={rules.status ?? "none"} onChange={(e) => onChange({ status: e.target.value as ShareRules["status"] })}>
-          <option value="none">no cards</option>
-          <option value="own">their own cards</option>
-          <option value="any">any card in buckets they work in</option>
+          <option value="none">{tr("no cards")}</option>
+          <option value="own">{tr("their own cards")}</option>
+          <option value="any">{tr("any card in buckets they work in")}</option>
         </select>
       </label>
-      <Tick on={rules.comment} onChange={(v) => onChange({ comment: v })}>Comment on cards</Tick>
-      <Tick on={rules.details} onChange={(v) => onChange({ details: v })}>Edit what cards say (title, notes, dates, labels, effort)</Tick>
-      <Tick on={rules.create} onChange={(v) => onChange({ create: v })}>Add cards to buckets they work in</Tick>
-      <Tick on={rules.archive} onChange={(v) => onChange({ archive: v })}>Archive or delete cards in buckets they work in</Tick>
-      <Tick on={rules.pickUp} onChange={(v) => onChange({ pickUp: v })}>Pick up cards nobody has</Tick>
-      <Tick on={rules.handOff} onChange={(v) => onChange({ handOff: v })}>Hand their cards to someone else</Tick>
-      <b className="small">Priorities they can set</b>
+      <Tick on={rules.comment} onChange={(v) => onChange({ comment: v })}>{tr("Comment on cards")}</Tick>
+      <Tick on={rules.details} onChange={(v) => onChange({ details: v })}>{tr("Edit what cards say (title, notes, dates, labels, effort)")}</Tick>
+      <Tick on={rules.create} onChange={(v) => onChange({ create: v })}>{tr("Add cards to buckets they work in")}</Tick>
+      <Tick on={rules.archive} onChange={(v) => onChange({ archive: v })}>{tr("Archive or delete cards in buckets they work in")}</Tick>
+      <Tick on={rules.pickUp} onChange={(v) => onChange({ pickUp: v })}>{tr("Pick up cards nobody has")}</Tick>
+      <Tick on={rules.handOff} onChange={(v) => onChange({ handOff: v })}>{tr("Hand their cards to someone else")}</Tick>
+      <b className="small">{tr("Priorities they can set")}</b>
       <div className="row gap wrap small">
-        <Tick on={!allowed} onChange={(v) => onChange({ priorities: v ? undefined : pris.map((p) => p.id) })}>Any</Tick>
+        <Tick on={!allowed} onChange={(v) => onChange({ priorities: v ? undefined : pris.map((p) => p.id) })}>{tr("Any")}</Tick>
         {allowed &&
           pris.map((p) => (
             <Tick

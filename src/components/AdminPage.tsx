@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { formatDistanceToNow } from "date-fns";
+
 import { Copy, Download, KeyRound, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { admin, me, type AdminBoard, type AdminUser } from "../server";
 import { CertHint } from "./ServerGate";
 import { useStore } from "../store";
 import { ask, Avatar, InlineEdit } from "./ui";
 import { copyText } from "./Markdown";
+import { tr, trx, formatDistanceToNow } from "../i18n";
 
 const bytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
 const ago = (secs: number | null) => (secs ? formatDistanceToNow(secs * 1000, { addSuffix: true }) : "never");
@@ -15,13 +16,13 @@ let publicUrl: string | null = null;
 function signInDetails(name: string, username: string, password: string) {
   const address = publicUrl || location.origin;
   return [
-    `Zomello sign-in for ${name}`,
-    `Address: ${address}`,
-    `Username: ${username}`,
-    `Password: ${password}`,
+    tr("Zomello sign-in for {name}", { name }),
+    tr("Address: {address}", { address }),
+    tr("Username: {username}", { username }),
+    tr("Password: {password}", { password }),
     "",
-    `Open the address in a browser (on a phone you can then install it as an app), or in the Zomello app: Settings → Zomello Servers → add ${address}.`,
-    "You can change your password in Settings once you're in.",
+    tr("Open the address in a browser (on a phone you can then install it as an app), or in the Zomello app: Settings → Zomello Servers → add {address}.", { address }),
+    tr("You can change your password in Settings once you're in."),
   ].join("\n");
 }
 
@@ -67,8 +68,8 @@ export function AdminPage() {
   if (!me?.isAdmin)
     return (
       <div className="page">
-        <h1>Admin</h1>
-        <p className="muted">Only admins can see this page.</p>
+        <h1>{tr("Admin")}</h1>
+        <p className="muted">{tr("Only admins can see this page.")}</p>
       </div>
     );
 
@@ -77,47 +78,46 @@ export function AdminPage() {
   return (
     <div className="page admin">
       <div className="row between">
-        <h1>Admin</h1>
+        <h1>{tr("Admin")}</h1>
         <button className="btn ghost sm" onClick={() => void refresh()}>
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} />{" "}{tr("Refresh")}
         </button>
       </div>
       {error && <p className="danger-text">{error}</p>}
 
       {info && (
         <section className="panel">
-          <h3>Server</h3>
+          <h3>{tr("Server")}</h3>
           <div className="admin-stats">
             <span>
-              <b>{info.users}</b> people
+              <b>{info.users}</b>{" "}{tr("people")}
             </span>
             <span>
-              <b>{info.boards}</b> boards
+              <b>{info.boards}</b>{" "}{tr("boards")}
             </span>
             <span>
-              <b>{info.cards}</b> cards
+              <b>{info.cards}</b>{" "}{tr("cards")}
             </span>
             <span>
-              <b>{bytes(info.dbBytes + info.attachmentBytes)}</b> stored
+              <b>{bytes(info.dbBytes + info.attachmentBytes)}</b>{" "}{tr("stored")}
             </span>
-            <span className="muted">Zomello Server {info.version}</span>
+            <span className="muted">{trx("Zomello Server {version}", { version: info.version })}</span>
           </div>
           <p className="muted small">
-            Everything lives in <code>{info.dataDir}</code> (the database plus attached files). A copy of the database is kept
-            every day in its <code>backups</code> folder (last 14).
+            {tr("Everything lives in")}{" "}<code>{info.dataDir}</code>{" "}{tr("(the database plus attached files). A copy of the database is kept every day in its")}{" "}<code>{tr("backups")}</code>{" "}{tr("folder (last 14).")}
           </p>
           <div className="row gap-sm wrap">
             <a className="btn sm" href="/api/admin/backup" download>
-              <Download size={14} /> Download a backup now
+              <Download size={14} />{" "}{tr("Download a backup now")}
             </a>
-            {info.backups[0] && <span className="muted small">Latest daily backup: {info.backups.find((b) => b.name.startsWith("zomello-2"))?.name ?? "none yet"}</span>}
+            {info.backups[0] && <span className="muted small">{trx("Latest daily backup: {n}", { n: info.backups.find((b) => b.name.startsWith("zomello-2"))?.name ?? tr("none yet") })}</span>}
           </div>
           {info.selfCert && <CertHint />}
         </section>
       )}
 
       <section className="panel">
-        <h3>People</h3>
+        <h3>{tr("People")}</h3>
         <AddUser onAdded={refresh} />
         <ul className="admin-list">
           {users.map((u) => (
@@ -127,8 +127,8 @@ export function AdminPage() {
       </section>
 
       <section className="panel">
-        <h3>Boards</h3>
-        <p className="muted small">Every board on the server. Give a board to someone else, add or remove people, or delete it for everyone.</p>
+        <h3>{tr("Boards")}</h3>
+        <p className="muted small">{tr("Every board on the server. Give a board to someone else, add or remove people, or delete it for everyone.")}</p>
         <ul className="admin-list">
           {boards.map((b) => (
             <li key={b.id} className="admin-board">
@@ -136,15 +136,15 @@ export function AdminPage() {
               <div className="grow admin-main">
                 <div className="row gap-sm wrap">
                   <b>{b.title}</b>
-                  {b.archived && <span className="chip small">archived</span>}
+                  {b.archived && <span className="chip small">{tr("archived")}</span>}
                   <span className="muted small">
-                    {b.cards} cards · changed {ago(b.updated)}
+                    {trx("{cards} cards · changed {ago}", { cards: b.cards, ago: ago(b.updated) })}
                   </span>
                 </div>
                 <div className="row gap-sm wrap admin-members">
                   <label className="small muted">
-                    Owner{" "}
-                    <select value={b.ownerId} onChange={(e) => void act(() => admin.setOwner(b.id, e.target.value), `“${b.title}” now belongs to ${name(e.target.value)}`)}>
+                    {tr("Owner")}
+                    <select value={b.ownerId} onChange={(e) => void act(() => admin.setOwner(b.id, e.target.value), tr("“{title}” now belongs to {name}", { title: b.title, name: name(e.target.value) }))}>
                       {users.map((u) => (
                         <option key={u.id} value={u.id}>
                           {u.displayName}
@@ -159,9 +159,9 @@ export function AdminPage() {
                         <Avatar name={m.displayName} size={16} /> {m.displayName}
                         <button
                           className="icon-btn tiny"
-                          title={`Remove ${m.displayName} from this board`}
-                          aria-label={`Remove ${m.displayName}`}
-                          onClick={() => void act(() => admin.removeMember(b.id, m.userId), `Removed ${m.displayName} from “${b.title}”`)}
+                          title={tr("Remove {displayName} from this board", { displayName: m.displayName })}
+                          aria-label={tr("Remove {displayName}", { displayName: m.displayName })}
+                          onClick={() => void act(() => admin.removeMember(b.id, m.userId), tr("Removed {displayName} from “{title}”", { displayName: m.displayName, title: b.title }))}
                         >
                           <X size={11} />
                         </button>
@@ -170,9 +170,9 @@ export function AdminPage() {
                   <select
                     className="add-member"
                     value=""
-                    onChange={(e) => e.target.value && void act(() => admin.addMember(b.id, e.target.value), `Added ${name(e.target.value)} to “${b.title}”`)}
+                    onChange={(e) => e.target.value && void act(() => admin.addMember(b.id, e.target.value), tr("Added {name} to “{title}”", { name: name(e.target.value), title: b.title }))}
                   >
-                    <option value="">+ Add someone…</option>
+                    <option value="">{tr("+ Add someone…")}</option>
                     {users
                       .filter((u) => !b.members.some((m) => m.userId === u.id))
                       .map((u) => (
@@ -185,18 +185,18 @@ export function AdminPage() {
               </div>
               <button
                 className="icon-btn danger"
-                title="Delete this board for everyone"
-                aria-label="Delete board"
+                title={tr("Delete this board for everyone")}
+                aria-label={tr("Delete board")}
                 onClick={async () => {
-                  if (await ask(`Delete “${b.title}” and its ${b.cards} cards for everyone? This can't be undone (daily backups are kept).`, { okText: "Delete board", danger: true }))
-                    void act(() => admin.deleteBoard(b.id), `Deleted “${b.title}”`);
+                  if (await ask(tr("Delete “{title}” and its {cards} cards for everyone? This can't be undone (daily backups are kept).", { title: b.title, cards: b.cards }), { okText: tr("Delete board"), danger: true }))
+                    void act(() => admin.deleteBoard(b.id), tr("Deleted “{title}”", { title: b.title }));
                 }}
               >
                 <Trash2 size={15} />
               </button>
             </li>
           ))}
-          {boards.length === 0 && <li className="muted small">No boards yet.</li>}
+          {boards.length === 0 && <li className="muted small">{tr("No boards yet.")}</li>}
         </ul>
       </section>
     </div>
@@ -210,15 +210,16 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
       <Avatar name={u.displayName} size={30} />
       <div className="grow admin-main">
         <div className="row gap-sm wrap">
-          <InlineEdit value={u.displayName} onSave={(displayName) => void act(() => admin.updateUser(u.id, { displayName }), "Renamed")} />
+          <InlineEdit value={u.displayName} onSave={(displayName) => void act(() => admin.updateUser(u.id, { displayName }), tr("Renamed"))} />
           <span className="muted small">@{u.username}</span>
-          {u.isAdmin && <span className="chip small accent">Admin</span>}
-          {u.disabled && <span className="chip small">Turned off</span>}
-          {isMe && <span className="muted small">(you)</span>}
+          {u.isAdmin && <span className="chip small accent">{tr("Admin")}</span>}
+          {u.disabled && <span className="chip small">{tr("Turned off")}</span>}
+          {isMe && <span className="muted small">{tr("(you)")}</span>}
         </div>
         <span className="muted small">
-          On {u.boards} board{u.boards === 1 ? "" : "s"} ({u.ownedBoards} their own) ·{" "}
-          {u.lastLogin ? `last signed in ${ago(u.lastLogin)}` : "hasn't signed in yet"}
+          
+          {u.boards === 1 ? tr("On 1 board") : tr("On {boards} boards", { boards: u.boards })}{" "}{trx("({ownedBoards} their own) ·", { ownedBoards: u.ownedBoards })}
+          {u.lastLogin ? tr("last signed in {ago}", { ago: ago(u.lastLogin) }) : tr("hasn't signed in yet")}
         </span>
         {resetting !== null && (
           <form
@@ -226,7 +227,7 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
             onSubmit={(e) => {
               e.preventDefault();
               const pw = resetting;
-              void act(() => admin.updateUser(u.id, { password: pw }), `New password set for ${u.displayName}`).then(() => {
+              void act(() => admin.updateUser(u.id, { password: pw }), tr("New password set for {displayName}", { displayName: u.displayName })).then(() => {
                 void copyText(signInDetails(u.displayName, u.username, pw));
                 setResetting(null);
               });
@@ -234,51 +235,51 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
           >
             <input value={resetting} onChange={(e) => setResetting(e.target.value)} />
             <button type="button" className="btn sm ghost" onClick={() => setResetting(tempPassword())}>
-              New suggestion
+              {tr("New suggestion")}
             </button>
             <button className="btn sm primary" disabled={resetting.length < 8}>
-              Set password &amp; copy sign-in
+              {tr("Set password & copy sign-in")}
             </button>
             <button type="button" className="btn sm ghost" onClick={() => setResetting(null)}>
-              Cancel
+              {tr("Cancel")}
             </button>
           </form>
         )}
       </div>
       <div className="row gap-xs admin-actions">
-        <button className="icon-btn" title="Set a new password" aria-label="Set a new password" onClick={() => setResetting(tempPassword())}>
+        <button className="icon-btn" title={tr("Set a new password")} aria-label={tr("Set a new password")} onClick={() => setResetting(tempPassword())}>
           <KeyRound size={15} />
         </button>
         {!isMe && (
           <>
             <button
               className="icon-btn"
-              title={u.isAdmin ? "Remove admin rights" : "Make admin"}
-              aria-label={u.isAdmin ? "Remove admin rights" : "Make admin"}
-              onClick={() => void act(() => admin.updateUser(u.id, { isAdmin: !u.isAdmin }), u.isAdmin ? `${u.displayName} is no longer an admin` : `${u.displayName} is now an admin`)}
+              title={u.isAdmin ? tr("Remove admin rights") : tr("Make admin")}
+              aria-label={u.isAdmin ? tr("Remove admin rights") : tr("Make admin")}
+              onClick={() => void act(() => admin.updateUser(u.id, { isAdmin: !u.isAdmin }), u.isAdmin ? tr("{displayName} is no longer an admin", { displayName: u.displayName }) : tr("{displayName} is now an admin", { displayName: u.displayName }))}
             >
               {u.isAdmin ? <ShieldOff size={15} /> : <Shield size={15} />}
             </button>
             <button
               className="icon-btn"
-              title={u.disabled ? "Turn this account back on" : "Turn this account off (they're signed out and can't sign in)"}
-              aria-label={u.disabled ? "Turn account on" : "Turn account off"}
-              onClick={() => void act(() => admin.updateUser(u.id, { disabled: !u.disabled }), u.disabled ? `${u.displayName} can sign in again` : `${u.displayName} is turned off`)}
+              title={u.disabled ? tr("Turn this account back on") : tr("Turn this account off (they're signed out and can't sign in)")}
+              aria-label={u.disabled ? tr("Turn account on") : tr("Turn account off")}
+              onClick={() => void act(() => admin.updateUser(u.id, { disabled: !u.disabled }), u.disabled ? tr("{displayName} can sign in again", { displayName: u.displayName }) : tr("{displayName} is turned off", { displayName: u.displayName }))}
             >
               {u.disabled ? <UserCheck size={15} /> : <UserX size={15} />}
             </button>
             <button
               className="icon-btn danger"
-              title="Delete this account"
-              aria-label="Delete account"
+              title={tr("Delete this account")}
+              aria-label={tr("Delete account")}
               onClick={async () => {
                 if (
                   await ask(
-                    `Delete ${u.displayName}'s account? ${u.ownedBoards ? `Their ${u.ownedBoards} board${u.ownedBoards === 1 ? "" : "s"} become yours, so nobody loses shared work.` : ""} This can't be undone.`,
-                    { okText: "Delete account", danger: true },
+                    tr("Delete {displayName}'s account? {n} This can't be undone.", { displayName: u.displayName, n: u.ownedBoards ? (u.ownedBoards === 1 ? tr("Their 1 board becomes yours, so nobody loses shared work.") : tr("Their {ownedBoards} boards become yours, so nobody loses shared work.", { ownedBoards: u.ownedBoards })) : "" }),
+                    { okText: tr("Delete account"), danger: true },
                   )
                 )
-                  void act(() => admin.deleteUser(u.id), `Deleted ${u.displayName}'s account`);
+                  void act(() => admin.deleteUser(u.id), tr("Deleted {displayName}'s account", { displayName: u.displayName }));
               }}
             >
               <Trash2 size={15} />
@@ -303,15 +304,15 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
     return (
       <div className="admin-created">
         <p>
-          <b>Account created.</b> Give them these sign-in details (they can change the password in Settings):
+          <b>{tr("Account created.")}</b>{" "}{tr("Give them these sign-in details (they can change the password in Settings):")}
         </p>
         <pre>{created}</pre>
         <div className="row gap-sm">
           <button className="btn sm primary" onClick={() => void copyText(created)}>
-            <Copy size={14} /> Copy
+            <Copy size={14} />{" "}{tr("Copy")}
           </button>
           <button className="btn sm ghost" onClick={() => setCreated(null)}>
-            Done
+            {tr("Done")}
           </button>
         </div>
       </div>
@@ -320,7 +321,7 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
   if (!open)
     return (
       <button className="btn sm" onClick={() => setOpen(true)}>
-        <UserPlus size={14} /> Add a person
+        <UserPlus size={14} />{" "}{tr("Add a person")}
       </button>
     );
 
@@ -345,32 +346,32 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
       }}
     >
       <label>
-        Name
-        <input autoFocus placeholder="Alex Rivera" value={name} onChange={(e) => setName(e.target.value)} />
+        {tr("Name")}
+        <input autoFocus placeholder={tr("Alex Rivera")} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
-        Username
-        <input autoCapitalize="none" spellCheck={false} placeholder="alex" value={username} onChange={(e) => setUsername(e.target.value)} />
+        {tr("Username")}
+        <input autoCapitalize="none" spellCheck={false} placeholder={tr("alex")} value={username} onChange={(e) => setUsername(e.target.value)} />
       </label>
       <label>
-        Password
+        {tr("Password")}
         <span className="row gap-sm">
           <input value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="icon-btn" title="Suggest another" aria-label="Suggest another password" onClick={() => setPassword(tempPassword())}>
+          <button type="button" className="icon-btn" title={tr("Suggest another")} aria-label={tr("Suggest another password")} onClick={() => setPassword(tempPassword())}>
             <RefreshCw size={14} />
           </button>
         </span>
       </label>
       <label className="check-row">
-        <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} /> Admin (can manage people and boards)
+        <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />{" "}{tr("Admin (can manage people and boards)")}
       </label>
       {error && <p className="small danger-text">{error}</p>}
       <div className="row gap-sm">
         <button className="btn sm primary" disabled={!username.trim() || password.length < 8}>
-          <Plus size={14} /> Create account
+          <Plus size={14} />{" "}{tr("Create account")}
         </button>
         <button type="button" className="btn sm ghost" onClick={() => setOpen(false)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
     </form>

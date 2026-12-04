@@ -1,9 +1,10 @@
 import { format } from "date-fns";
+import { tr } from "./i18n";
 import { saveBoardFile, SHARE_LATER } from "./boardFile";
 import { isDesktopApp } from "./storage";
 import { useStore } from "./store";
 import type { AppData, ID } from "./types";
-import { cardSpan } from "./utils";
+import { cardSpan, plural } from "./utils";
 
 /**
  * A calendar file (.ics) of your dated cards, to import into Google Calendar, Outlook or Apple Calendar.
@@ -70,16 +71,16 @@ export async function exportCalendarFile(boardId?: ID): Promise<void> {
   const st = useStore.getState();
   const text = calendarFile(st.data, boardId);
   const n = (text.match(/BEGIN:VEVENT/g) ?? []).length;
-  if (!n) return st.toast(boardId ? "No dated cards on this board to put in a calendar" : "No dated cards to put in a calendar");
+  if (!n) return st.toast(boardId ? tr("No dated cards on this board to put in a calendar") : tr("No dated cards to put in a calendar"));
   const title = boardId ? st.data.boards[boardId].title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Board" : "Zomello";
   try {
     const where = await saveBoardFile(new TextEncoder().encode(text), `${title} dates.ics`, "text/calendar");
     if (where === SHARE_LATER || !where) return;
     st.toast(
-      `Saved ${n} ${n === 1 ? "date" : "dates"}${isDesktopApp ? ` to ${where}` : ""}. Import the file in your calendar app (in Google Calendar: Settings > Import).`,
+      (isDesktopApp ? tr("Saved {dates} to {where}. Import the file in your calendar app (in Google Calendar: Settings > Import).", { dates: plural(n, "date"), where }) : tr("Saved {dates}. Import the file in your calendar app (in Google Calendar: Settings > Import).", { dates: plural(n, "date") })),
       { key: "ics" },
     );
   } catch (e) {
-    st.toast(`Couldn't save the calendar file: ${e instanceof Error ? e.message : e}`);
+    st.toast(tr("Couldn't save the calendar file: {error}", { error: e instanceof Error ? e.message : String(e) }));
   }
 }

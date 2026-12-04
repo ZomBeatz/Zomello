@@ -7,6 +7,7 @@ import { registerDropZone } from "../fileDrop";
 import { fileFromPath, inTauri } from "../storage";
 import { plural } from "../utils";
 import { isBoardFile, openBoardFile } from "../boardFile";
+import { tr, trx } from "../i18n";
 
 export function ImportDialog() {
   const close = () => useStore.getState().setOverlay({ importOpen: false });
@@ -44,7 +45,7 @@ export function ImportDialog() {
     const id = st.importBoard({ ...board, title: title.trim() || board.title }, { addPeople });
     close();
     st.navigate({ page: "board", boardId: id });
-    st.toast(`Imported “${title}” from ${board.source}`, { undo: true });
+    st.toast(tr("Imported “{title}” from {source}", { title, source: board.source }), { undo: true });
   };
 
   useEffect(
@@ -61,8 +62,8 @@ export function ImportDialog() {
   return (
     <Modal onClose={close} width={600} className="import-dialog">
       <header className="customize-head">
-        <h2>Import a board</h2>
-        <button className="icon-btn" title="Close" aria-label="Close" onClick={close}>
+        <h2>{tr("Import a board")}</h2>
+        <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>
       </header>
@@ -73,8 +74,8 @@ export function ImportDialog() {
           onClick={() => fileRef.current?.click()}
         >
           <FileUp size={28} />
-          <b>{busy ? "Reading…" : "Choose or drop an export file"}</b>
-          <span className="muted small">Zomello board file · Trello .json · Planner .xlsx or .csv</span>
+          <b>{busy ? tr("Reading…") : tr("Choose or drop an export file")}</b>
+          <span className="muted small">{tr("Zomello board file · Trello .json · Planner .xlsx or .csv")}</span>
           <input
             ref={fileRef}
             type="file"
@@ -97,25 +98,26 @@ export function ImportDialog() {
         {board && stats && (
           <div className="import-preview">
             <label className="field">
-              <span className="cf-name">Board name</span>
+              <span className="cf-name">{tr("Board name")}</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <p>
-              From <b>{board.source}</b>: {stats.lists} buckets, {stats.cards} cards, {stats.labels} labels
-              {stats.people ? `, ${stats.people} people` : ""}.
+              {tr("From")}{" "}<b>{board.source}</b>{trx(": {lists} buckets, {cards} cards, {labels} labels", { lists: stats.lists, cards: stats.cards, labels: stats.labels })}
+              {stats.people ? tr(", {people} people", { people: stats.people }) : ""}.
             </p>
             <ul className="import-lists">
               {board.lists.map((l, i) => (
                 <li key={i}>
                   <span className="grow">{l.name}</span>
-                  <span className="muted small">{plural(l.cards.length, "card")}{l.archived ? " · archived" : ""}</span>
+                  <span className="muted small">{plural(l.cards.length, "card")}{l.archived ? tr(" · archived") : ""}</span>
                 </li>
               ))}
             </ul>
             {newPeople.length > 0 && (
               <label className="check-row">
                 <input type="checkbox" checked={addPeople} onChange={(e) => setAddPeople(e.target.checked)} />
-                Add {newPeople.length} {newPeople.length === 1 ? "person" : "people"} to Zomello ({newPeople.slice(0, 4).join(", ")}
+                
+                {newPeople.length === 1 ? tr("Add 1 person to Zomello ({names}", { names: newPeople.slice(0, 4).join(", ") }) : tr("Add {n} people to Zomello ({names}", { n: newPeople.length, names: newPeople.slice(0, 4).join(", ") })}
                 {newPeople.length > 4 ? "…" : ""})
               </label>
             )}
@@ -126,30 +128,27 @@ export function ImportDialog() {
             ))}
             <div className="row end gap">
               <button className="btn" onClick={() => setBoard(null)}>
-                Pick another file
+                {tr("Pick another file")}
               </button>
               <button className="btn primary" onClick={doImport}>
-                Import as a new board
+                {tr("Import as a new board")}
               </button>
             </div>
           </div>
         )}
 
         <details className="import-help">
-          <summary>How do I export from Trello or Planner?</summary>
+          <summary>{tr("How do I export from Trello or Planner?")}</summary>
           <p>
-            <b>Zomello:</b> on the board, <i>⋯</i> → <i>Save as board file</i>. Anyone with Zomello can open that file to get a copy of
-            the board, attachments included.
+            <b>{tr("Zomello:")}</b>{" "}{tr("on the board,")}{" "}<i>⋯</i> → <i>{tr("Save as board file")}</i>{tr(". Anyone with Zomello can open that file to get a copy of the board, attachments included.")}
           </p>
           <p>
-            <b>Trello:</b> open the board → <i>⋯ Menu</i> → <i>Print, export, and share</i> → <i>Export as JSON</i>, then save the page
-            as a .json file.
+            <b>{tr("Trello:")}</b>{" "}{tr("open the board →")}{" "}<i>{tr("⋯ Menu")}</i> → <i>{tr("Print, export, and share")}</i> → <i>{tr("Export as JSON")}</i>{tr(", then save the page as a .json file.")}
           </p>
           <p>
-            <b>Microsoft Planner:</b> open the plan → <i>⋯</i> next to the plan name → <i>Export plan to Excel</i>. Use the .xlsx file as
-            is (or save it as .csv).
+            <b>{tr("Microsoft Planner:")}</b>{" "}{tr("open the plan →")}{" "}<i>⋯</i>{" "}{tr("next to the plan name →")}{" "}<i>{tr("Export plan to Excel")}</i>{tr(". Use the .xlsx file as is (or save it as .csv).")}
           </p>
-          <p className="muted small">Imports always create a new board, so nothing you already have is changed. Ctrl+Z undoes an import.</p>
+          <p className="muted small">{tr("Imports always create a new board, so nothing you already have is changed. Ctrl+Z undoes an import.")}</p>
         </details>
       </div>
     </Modal>

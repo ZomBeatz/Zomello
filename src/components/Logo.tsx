@@ -187,10 +187,11 @@ export function Wordmark() {
   // Undead: the last "o" is a full moon.
   if (style === "undead")
     return (
-      <span className="wordmark" aria-label="Zomello">
-        <span aria-hidden="true">Zom</span>
+      <span className="wordmark" aria-label={"Zomello"}>
+        <span aria-hidden="true">{"Zom"}</span>
         <span aria-hidden="true">
-          ell
+          
+          {"ell"}
           <svg className="moon-o" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="10" fill="#e8e4c9" />
             <circle cx="8.5" cy="9" r="2.4" fill="#cfcab0" />
@@ -208,7 +209,8 @@ export function Wordmark() {
     );
   return (
     <span className="wordmark">
-      Zom<span>ello</span>
+      
+      {"Zom"}<span>{"ello"}</span>
     </span>
   );
 }

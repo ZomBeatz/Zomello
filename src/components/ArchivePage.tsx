@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { plural, timeAgo } from "../utils";
 import { Empty } from "./ui";
 import { deleteBoard, deleteCard, deleteList } from "../actions";
+import { tr } from "../i18n";
 
 type Tab = "cards" | "lists" | "boards";
 
@@ -21,13 +22,13 @@ export function ArchivePage() {
 
   return (
     <div className="page">
-      <h1>Archive</h1>
+      <h1>{tr("Archive")}</h1>
       <div className="seg">
         {(
           [
-            ["cards", `Cards (${cards.length})`],
-            ["lists", `Buckets (${lists.length})`],
-            ["boards", `Boards (${boards.length})`],
+            ["cards", tr("Cards ({cardsCount})", { cardsCount: cards.length })],
+            ["lists", tr("Buckets ({listsCount})", { listsCount: lists.length })],
+            ["boards", tr("Boards ({boardsCount})", { boardsCount: boards.length })],
           ] as [Tab, string][]
         ).map(([id, name]) => (
           <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
@@ -46,10 +47,10 @@ export function ArchivePage() {
               <span className="muted small">
                 {data.boards[c.boardId].title} › {data.lists[c.listId]?.title} · {timeAgo(c.updatedAt)}
               </span>
-              <button className="btn sm" onClick={() => (updateCard(c.id, { archived: false }), toast(`Restored “${c.title}”`))}>
-                <ArchiveRestore size={14} /> Restore
+              <button className="btn sm" onClick={() => (updateCard(c.id, { archived: false }), toast(tr("Restored “{title}”", { title: c.title })))}>
+                <ArchiveRestore size={14} />{" "}{tr("Restore")}
               </button>
-              <button className="icon-btn danger" title="Delete" onClick={() => void deleteCard(c)}>
+              <button className="icon-btn danger" title={tr("Delete")} onClick={() => void deleteCard(c)}>
                 <Trash2 size={15} />
               </button>
             </li>
@@ -61,12 +62,12 @@ export function ArchivePage() {
               <span className="muted small">
                 {data.boards[l.boardId].title} · {plural(Object.values(data.cards).filter((c) => c.listId === l.id).length, "card")}
               </span>
-              <button className="btn sm" onClick={() => (updateList(l.id, { archived: false }), toast(`Restored “${l.title}”`))}>
-                <ArchiveRestore size={14} /> Restore
+              <button className="btn sm" onClick={() => (updateList(l.id, { archived: false }), toast(tr("Restored “{title}”", { title: l.title })))}>
+                <ArchiveRestore size={14} />{" "}{tr("Restore")}
               </button>
               <button
                 className="icon-btn danger"
-                title="Delete"
+                title={tr("Delete")}
                 onClick={() => void deleteList(l)}
               >
                 <Trash2 size={15} />
@@ -78,12 +79,12 @@ export function ArchivePage() {
             <li key={b.id}>
               <span className="board-dot" style={{ background: b.color }} />
               <span className="grow ellipsis">{b.title}</span>
-              <button className="btn sm" onClick={() => (updateBoard(b.id, { archived: false }), toast(`Restored “${b.title}”`))}>
-                <ArchiveRestore size={14} /> Restore
+              <button className="btn sm" onClick={() => (updateBoard(b.id, { archived: false }), toast(tr("Restored “{title}”", { title: b.title })))}>
+                <ArchiveRestore size={14} />{" "}{tr("Restore")}
               </button>
               <button
                 className="icon-btn danger"
-                title="Delete"
+                title={tr("Delete")}
                 onClick={() => void deleteBoard(b)}
               >
                 <Trash2 size={15} />
@@ -92,7 +93,7 @@ export function ArchivePage() {
           ))}
       </ul>
       {((tab === "cards" && !cards.length) || (tab === "lists" && !lists.length) || (tab === "boards" && !boards.length)) && (
-        <Empty title="Nothing archived">Archived items show up here and can be restored any time.</Empty>
+        <Empty title={tr("Nothing archived")}>{tr("Archived items show up here and can be restored any time.")}</Empty>
       )}
     </div>
   );

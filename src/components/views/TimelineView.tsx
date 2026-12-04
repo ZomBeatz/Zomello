@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { addDays, differenceInCalendarDays, format, isToday, isWeekend, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, isToday, isWeekend, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Card, List } from "../../types";
 import { useStore } from "../../store";
 import { fromISO, isLate, plural, progressMeta } from "../../utils";
 import { openCardMenu } from "../ContextMenu";
+import { tr, trx, format } from "../../i18n";
 
 const DAY_W = 34;
 const SPANS = { "2 weeks": 14, "6 weeks": 42, "3 months": 91 } as const;
@@ -55,17 +56,17 @@ export function TimelineView({ lists, cards }: { lists: List[]; cards: Card[] })
   return (
     <div className="timeline">
       <div className="cal-toolbar">
-        <button className="icon-btn" title="Previous week" aria-label="Previous week" onClick={() => setStart((d) => addDays(d, -7))}>
+        <button className="icon-btn" title={tr("Previous week")} aria-label={tr("Previous week")} onClick={() => setStart((d) => addDays(d, -7))}>
           <ChevronLeft size={18} />
         </button>
         <h2>
-          {format(days[0], "MMM d")} to {format(days[days.length - 1], "MMM d, yyyy")}
+          {trx("{format} to {format2}", { format: format(days[0], "MMM d"), format2: format(days[days.length - 1], "MMM d, yyyy") })}
         </h2>
-        <button className="icon-btn" title="Next week" aria-label="Next week" onClick={() => setStart((d) => addDays(d, 7))}>
+        <button className="icon-btn" title={tr("Next week")} aria-label={tr("Next week")} onClick={() => setStart((d) => addDays(d, 7))}>
           <ChevronRight size={18} />
         </button>
         <button className="btn sm" onClick={() => setStart(addDays(startOfWeek(new Date(), { weekStartsOn }), -7))}>
-          Today
+          {tr("Today")}
         </button>
         <div className="seg">
           {(Object.keys(SPANS) as (keyof typeof SPANS)[]).map((k) => (
@@ -74,7 +75,7 @@ export function TimelineView({ lists, cards }: { lists: List[]; cards: Card[] })
             </button>
           ))}
         </div>
-        {unscheduledCount > 0 && <span className="muted small">{plural(unscheduledCount, "task")} without dates not shown</span>}
+        {unscheduledCount > 0 && <span className="muted small">{trx("{count} without dates not shown", { count: plural(unscheduledCount, "task") })}</span>}
       </div>
       <div className="tl-scroll">
         <div className="tl-grid" style={{ width: 220 + nDays * dayW }}>
@@ -95,7 +96,7 @@ export function TimelineView({ lists, cards }: { lists: List[]; cards: Card[] })
               </div>
             ))}
           </div>
-          {rows.length === 0 && <p className="muted pad">Give tasks a start or due date to see them here.</p>}
+          {rows.length === 0 && <p className="muted pad">{tr("Give tasks a start or due date to see them here.")}</p>}
           {rows.map((r) => (
             <div key={r.list.id} className="tl-group">
               <div className="tl-group-title">{r.list.title}</div>

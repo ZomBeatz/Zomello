@@ -5,6 +5,7 @@ import { useStore } from "../store";
 import { byOrder, priorityList } from "../utils";
 import { Modal } from "./ui";
 import { useWhen, whenFields } from "./WhenChip";
+import { tr, trx } from "../i18n";
 
 /** Create a task on any board from anywhere (N / Ctrl+N). */
 export function QuickAdd() {
@@ -44,7 +45,7 @@ export function QuickAdd() {
     const id = template
       ? createFromTemplate(template, effectiveList, extra)
       : createCard(effectiveList, name, extra);
-    useStore.getState().toast(`Added "${useStore.getState().data.cards[id].title}" to ${data.boards[boardId].title}`, { undo: true });
+    useStore.getState().toast(tr("Added \"{title}\" to {title2}", { title: useStore.getState().data.cards[id].title, title2: data.boards[boardId].title }), { undo: true });
     close();
     if (openAfter) openCard(id);
   };
@@ -59,18 +60,18 @@ export function QuickAdd() {
       >
         {boards.length === 0 && (
           <p className="quick-empty">
-            There are no boards yet. Create one on the Home page first, then tasks can go in it.
+            {tr("There are no boards yet. Create one on the Home page first, then tasks can go in it.")}
           </p>
         )}
         <div className="quick-title">
           <Zap size={18} />
-          <input autoFocus placeholder="What needs doing? (try “Dentist tomorrow 3pm”)" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input autoFocus placeholder={tr("What needs doing? (try “Dentist tomorrow 3pm”)")} value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
         {chip && <div className="quick-when">{chip}</div>}
-        {description && <p className="quick-shared muted small">Adds what you shared as the card's description: {description.length > 140 ? `${description.slice(0, 140)}…` : description}</p>}
+        {description && <p className="quick-shared muted small">{tr("Adds what you shared as the card's description:")}{" "}{description.length > 140 ? `${description.slice(0, 140)}…` : description}</p>}
         <div className="quick-grid">
           <label>
-            Board
+            {tr("Board")}
             <select value={boardId} onChange={(e) => setBoardId(e.target.value)}>
               {boards.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -81,7 +82,7 @@ export function QuickAdd() {
             </select>
           </label>
           <label>
-            Bucket
+            {tr("Bucket")}
             <select value={effectiveList} onChange={(e) => setListId(e.target.value)}>
               {lists.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -91,11 +92,11 @@ export function QuickAdd() {
             </select>
           </label>
           <label>
-            Due
+            {tr("Due")}
             <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           </label>
           <label>
-            Priority
+            {tr("Priority")}
             <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
               {priorityList(data.boards[boardId]).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -106,9 +107,9 @@ export function QuickAdd() {
           </label>
           {data.templates.length > 0 && (
             <label className="span2">
-              Template
+              {tr("Template")}
               <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-                <option value="">None</option>
+                <option value="">{tr("None")}</option>
                 {data.templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -121,15 +122,15 @@ export function QuickAdd() {
         <div className="row gap quick-foot">
           {data.settings.me && (
             <label className="check-row">
-              <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Assign to {data.settings.me}
+              <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{" "}{trx("Assign to {me}", { me: data.settings.me })}
             </label>
           )}
           <span className="grow" />
           <button type="button" className="btn" disabled={!effectiveList} onClick={() => submit(true)}>
-            Add & open
+            {tr("Add & open")}
           </button>
           <button type="submit" className="btn primary" disabled={!effectiveList}>
-            Add task
+            {tr("Add task")}
           </button>
         </div>
       </form>

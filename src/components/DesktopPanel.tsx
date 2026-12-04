@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { AppWindow } from "lucide-react";
 import { useStore } from "../store";
+import { tr } from "../i18n";
 
 /** Settings → Desktop app: keep running in the tray, start at login. */
 export function DesktopPanel() {
@@ -21,7 +22,7 @@ export function DesktopPanel() {
     try {
       await invoke("set_background_mode", { enabled: on });
       useStore.getState().updateSettings({ runInBackground: on });
-      if (on) useStore.getState().toast("Closing the window now keeps Zomello running in the tray");
+      if (on) useStore.getState().toast(tr("Closing the window now keeps Zomello running in the tray"));
     } catch (e) {
       setError(String(e));
     }
@@ -39,30 +40,30 @@ export function DesktopPanel() {
   return (
     <section className="panel" id="set-desktop">
       <h3>
-        <AppWindow size={15} /> Desktop app
+        <AppWindow size={15} />{" "}{tr("Desktop app")}
       </h3>
       <label className="check-row">
         <input type="checkbox" checked={bg} onChange={(e) => void setBackground(e.target.checked)} />
         <span>
-          Keep running in the tray when I close the window
+          {tr("Keep running in the tray when I close the window")}
           <small className="muted">
-            Phones and tablets stay connected and reminders keep coming. Open or quit Zomello from its tray icon.
+            {tr("Phones and tablets stay connected and reminders keep coming. Open or quit Zomello from its tray icon.")}
           </small>
         </span>
       </label>
       {store ? (
         <p className="small muted">
-          <b>Start Zomello when I log in:</b>{" "}
+          <b>{tr("Start Zomello when I log in:")}</b>{" "}
           {/Macintosh/.test(navigator.userAgent)
-            ? "turn it on in macOS: System Settings → General → Login Items → + → Zomello."
-            : "turn it on in Windows: Settings → Apps → Startup → Zomello."}
+            ? tr("turn it on in macOS: System Settings → General → Login Items → + → Zomello.")
+            : tr("turn it on in Windows: Settings → Apps → Startup → Zomello.")}
         </p>
       ) : (
         <label className="check-row">
           <input type="checkbox" checked={!!autostart} disabled={autostart === null} onChange={(e) => void setLogin(e.target.checked)} />
           <span>
-            Start Zomello when I log in
-            <small className="muted">{bg ? "It starts quietly in the tray." : "Turn on the option above to have it start quietly in the tray."}</small>
+            {tr("Start Zomello when I log in")}
+            <small className="muted">{bg ? tr("It starts quietly in the tray.") : tr("Turn on the option above to have it start quietly in the tray.")}</small>
           </span>
         </label>
       )}

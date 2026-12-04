@@ -2,8 +2,9 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Board, Card, ID, List } from "./types";
 import { canSaveOnAndroid, inTauri, isDesktopApp, isPhoneOrTablet, saveOnAndroid, shareFile, shareOnAndroid, storeFile, storedSrc } from "./storage";
 import { invoke } from "@tauri-apps/api/core";
-import { uid } from "./utils";
+import { plural, uid } from "./utils";
 import { useStore } from "./store";
+import { tr } from "./i18n";
 
 /**
  * Board files (`.zomello`): one board with its buckets, cards and attached files, to hand to someone
@@ -70,7 +71,7 @@ export async function buildBoardFile(
   const { ownerId: _o, members: _m, calendarFeeds: _f, ...cleanBoard } = board;
   const bundle = { format: FORMAT, version: VERSION, exportedAt: Date.now(), board: cleanBoard, lists, cards, files: index, ...(only ? { into: only.into } : {}) };
   const bytes = zipSync({ "board.json": strToU8(JSON.stringify(bundle)), ...files }, { level: 6 });
-  const name = `${board.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "Board"}${BOARD_EXT}`;
+  const name = `${board.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || tr("Board")}${BOARD_EXT}`;
   return { bytes, name, missing };
 }
 
@@ -84,10 +85,10 @@ export async function saveBoardFile(bytes: Uint8Array, name: string, type = "app
   if (canSaveOnAndroid()) {
     // The Android app: pick where to save it (Downloads, Drive…), with Share offered afterwards.
     const r = await saveOnAndroid(bytes, name);
-    if (r === "failed") throw new Error("Android couldn't save the file there");
-    useStore.getState().toast(r === "saved" ? `Saved “${name}”` : `“${name}” wasn't saved`, {
+    if (r === "failed") throw new Error(tr("Android couldn't save the file there"));
+    useStore.getState().toast(r === "saved" ? tr("Saved “{name}”", { name }) : tr("“{name}” wasn't saved", { name }), {
       key: "board-file",
-      action: { label: "Share", run: () => shareOnAndroid(bytes, name) },
+      action: { label: tr("Share"), run: () => shareOnAndroid(bytes, name) },
     });
     return SHARE_LATER;
   }
@@ -96,7 +97,7 @@ export async function saveBoardFile(bytes: Uint8Array, name: string, type = "app
     const r = await shareFile(file);
     if (r === "shared") return "";
     if (r === "later") {
-      useStore.getState().toast(`“${name}” is ready.`, { key: "board-file", action: { label: "Share", run: () => void shareFile(file) } });
+      useStore.getState().toast(tr("“{name}” is ready.", { name }), { key: "board-file", action: { label: tr("Share"), run: () => void shareFile(file) } });
       return SHARE_LATER;
     }
   }
@@ -129,13 +130,13 @@ export function readBoardFile(bytes: Uint8Array): OpenedBoardFile {
   try {
     entries = unzipSync(bytes);
   } catch {
-    throw new Error("This isn't a Zomello board file (or it's damaged).");
+    throw new Error(tr("This isn't a Zomello board file (or it's damaged)."));
   }
   const json = entries["board.json"];
-  if (!json) throw new Error("This isn't a Zomello board file: board.json is missing.");
+  if (!json) throw new Error(tr("This isn't a Zomello board file: board.json is missing."));
   const raw = JSON.parse(strFromU8(json));
-  if (raw?.format !== FORMAT || !raw.board) throw new Error("This isn't a Zomello board file.");
-  if (raw.version > VERSION) throw new Error("This board was saved by a newer Zomello. Update Zomello to open it.");
+  if (raw?.format !== FORMAT || !raw.board) throw new Error(tr("This isn't a Zomello board file."));
+  if (raw.version > VERSION) throw new Error(tr("This board was saved by a newer Zomello. Update Zomello to open it."));
   const { files: index = {}, ...bundle } = raw;
   return { bundle: bundle as BoardBundle, files: entries, index };
 }
@@ -199,12 +200,12 @@ export async function prepareImport(opened: OpenedBoardFile, order: number, take
 /** Board menu → "Save as board file…". */
 export async function exportBoard(boardId: ID): Promise<void> {
   const st = useStore.getState();
-  const title = st.data.boards[boardId]?.title ?? "Board";
-  st.toast(`Saving “${title}”…`, { key: "board-file" });
+  const title = st.data.boards[boardId]?.title ?? tr("Board");
+  st.toast(tr("Saving “{title}”…", { title }), { key: "board-file" });
   try {
     const { bytes, name, missing } = await buildBoardFile(st.data, boardId);
     const where = await saveBoardFile(bytes, name);
-    const extra = missing ? ` (${missing} attached ${missing === 1 ? "file" : "files"} couldn't be included)` : "";
+    const extra = missing ? (missing === 1 ? tr(" (1 attached file couldn't be included)") : tr(" ({missing} attached files couldn't be included)", { missing })) : "";
     if (where === SHARE_LATER) return;
     if (!where) {
       // Shared: the share sheet said it all, so drop the "Saving…" note.
@@ -212,13 +213,13 @@ export async function exportBoard(boardId: ID): Promise<void> {
       if (saving) st.dismissToast(saving.id);
     }
     else if (isDesktopApp)
-      st.toast(`Saved ${where}${extra}. Send it to anyone with Zomello; opening it adds the board.`, {
+      st.toast(tr("Saved {where}{extra}. Send it to anyone with Zomello; opening it adds the board.", { where, extra }), {
         key: "board-file",
-        action: { label: "Show", run: () => void revealPath(where) },
+        action: { label: tr("Show"), run: () => void revealPath(where) },
       });
-    else st.toast(inTauri ? `Saved ${where}${extra}` : `Downloaded ${name}${extra}`, { key: "board-file" });
+    else st.toast(inTauri ? tr("Saved {where}{extra}", { where, extra }) : tr("Downloaded {name}{extra}", { name, extra }), { key: "board-file" });
   } catch (e) {
-    st.toast(`Couldn't save the board: ${e instanceof Error ? e.message : e}`, { key: "board-file" });
+    st.toast(tr("Couldn't save the board: {n}", { n: e instanceof Error ? e.message : e }), { key: "board-file" });
   }
 }
 
@@ -228,7 +229,7 @@ async function revealPath(path: string) {
 }
 
 /** Open a .zomello file: it becomes a new board, opened right away. */
-export async function openBoardFile(bytes: Uint8Array, verb = "Added"): Promise<void> {
+export async function openBoardFile(bytes: Uint8Array, verb = tr("Added")): Promise<void> {
   const st = useStore.getState();
   try {
     const opened = readBoardFile(bytes);
@@ -238,7 +239,7 @@ export async function openBoardFile(bytes: Uint8Array, verb = "Added"): Promise<
       const prepared = await prepareImport(opened, 0);
       const n = useStore.getState().addArrivedCards(prepared, into);
       useStore.getState().navigate({ page: "board", boardId: into });
-      useStore.getState().toast(`${verb} ${n} ${n === 1 ? "card" : "cards"} in “${st.data.boards[into].title}”`, { undo: true });
+      useStore.getState().toast(tr("{verb} {cards} in “{title}”", { verb, cards: plural(n, "card"), title: st.data.boards[into].title }), { undo: true });
       return;
     }
     const order = Math.max(-1, ...Object.values(st.data.boards).map((b) => b.order)) + 1;
@@ -246,7 +247,7 @@ export async function openBoardFile(bytes: Uint8Array, verb = "Added"): Promise<
     const prepared = await prepareImport(opened, order, taken);
     useStore.getState().addBoardBundle(prepared);
     useStore.getState().navigate({ page: "board", boardId: prepared.board.id });
-    useStore.getState().toast(`${verb} “${prepared.board.title}” (${prepared.cards.length} ${prepared.cards.length === 1 ? "card" : "cards"})`, { undo: true });
+    useStore.getState().toast(tr("{verb} “{title}” ({cards})", { verb, title: prepared.board.title, cards: plural(prepared.cards.length, "card") }), { undo: true });
   } catch (e) {
     st.toast(e instanceof Error ? e.message : String(e));
   }

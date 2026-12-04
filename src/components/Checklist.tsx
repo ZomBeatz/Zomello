@@ -13,6 +13,7 @@ import { useFeature } from "../features";
 import { InlineEdit, Popover } from "./ui";
 import { BucketPicker, CardPicker, LabelPicker } from "./pickers";
 import { tickItem } from "../blocked";
+import { tr, trx } from "../i18n";
 
 /** The checklist in the card window: drag to reorder, insert between items, labels per item. */
 export function ChecklistSection({ card }: { card: Card }) {
@@ -39,7 +40,7 @@ export function ChecklistSection({ card }: { card: Card }) {
   return (
     <section>
       <h4>
-        <CheckSquare size={15} /> Checklist
+        <CheckSquare size={15} />{" "}{tr("Checklist")}
         {cl.total > 0 && (
           <span className="muted small">
             {cl.done}/{cl.total}
@@ -90,7 +91,7 @@ export function ChecklistSection({ card }: { card: Card }) {
       </DndContext>
       <input
         className="add-input"
-        placeholder="Add an item… (Enter)"
+        placeholder={tr("Add an item… (Enter)")}
         value={newItem}
         onChange={(e) => setNewItem(e.target.value)}
         onKeyDown={(e) => {
@@ -117,7 +118,7 @@ export function ChecklistSection({ card }: { card: Card }) {
 function InsertGap({ onClick }: { onClick: () => void }) {
   return (
     <li className="cl-gap" aria-hidden="true">
-      <button tabIndex={-1} onClick={onClick} title="Insert an item here">
+      <button tabIndex={-1} onClick={onClick} title={tr("Insert an item here")}>
         <Plus size={11} />
       </button>
     </li>
@@ -131,7 +132,7 @@ function InsertBox({ onAdd, onClose }: { onAdd: (text: string) => void; onClose:
       <Plus size={13} className="muted" />
       <input
         autoFocus
-        placeholder="New item… (Enter to add, Esc to stop)"
+        placeholder={tr("New item… (Enter to add, Esc to stop)")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -194,12 +195,12 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
         style={{ transform: CSS.Translate.toString(transform), transition }}
         className={`${checked ? "done" : ""} ${isDragging ? "dragging" : ""}`}
       >
-        <button ref={setActivatorNodeRef} className="cl-grip" title="Drag to reorder" {...attributes} {...listeners}>
+        <button ref={setActivatorNodeRef} className="cl-grip" title={tr("Drag to reorder")} {...attributes} {...listeners}>
           <GripVertical size={14} />
         </button>
         <input type="checkbox" checked={checked} onChange={() => tickItem(card.id, item.id)} />
         {linked ? (
-          <button className="linked-item grow" onClick={() => openCard(linked.id, { via: "checklist" })} title="Open linked task">
+          <button className="linked-item grow" onClick={() => openCard(linked.id, { via: "checklist" })} title={tr("Open linked task")}>
             <Link2 size={13} />
             <span className="ellipsis">{linked.title}</span>
             <span className="muted small ellipsis">
@@ -212,7 +213,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
         {labels.length > 0 && (
           <span className="cl-labels">
             {labels.map((l) => (
-              <span key={l.id} className="label-pill sm" style={{ background: l.color }} title={linked ? `${l.name} (on the linked task)` : l.name}>
+              <span key={l.id} className="label-pill sm" style={{ background: l.color }} title={linked ? tr("{name} (on the linked task)", { name: l.name }) : l.name}>
                 {l.name}
               </span>
             ))}
@@ -223,7 +224,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
             <Popover
               align="right"
               trigger={(_, t) => (
-                <button className="icon-btn tiny" title={linked ? "Labels (of the linked task)" : "Labels"} onClick={t}>
+                <button className="icon-btn tiny" title={linked ? tr("Labels (of the linked task)") : tr("Labels")} onClick={t}>
                   <Tag size={13} />
                 </button>
               )}
@@ -232,7 +233,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
             </Popover>
           )}
           {linked ? (
-            <button className="icon-btn tiny" title="Unlink (keeps the task)" onClick={() => linkChecklistItem(card.id, item.id, null)}>
+            <button className="icon-btn tiny" title={tr("Unlink (keeps the task)")} onClick={() => linkChecklistItem(card.id, item.id, null)}>
               <Unlink size={13} />
             </button>
           ) : linking ? (
@@ -240,19 +241,19 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
               <Popover
                 align="right"
                 trigger={(_, t) => (
-                  <button className="icon-btn tiny" title="Spin off into its own task" onClick={t}>
+                  <button className="icon-btn tiny" title={tr("Spin off into its own task")} onClick={t}>
                     <MoveRight size={13} />
                   </button>
                 )}
               >
                 {(close) => (
                   <div className="menu">
-                    <span className="menu-heading">Spin off “{item.text}” to…</span>
+                    <span className="menu-heading">{trx("Spin off “{text}” to…", { text: item.text })}</span>
                     <BucketPicker
                       // Default: wherever the last spin-off from this board went, else this card's bucket.
                       defaultBoardId={spinTarget.boardId}
                       defaultListId={spinTarget.listId}
-                      action="Create task"
+                      action={tr("Create task")}
                       onPick={(listId) => {
                         spinOffChecklistItem(card.id, item.id, listId);
                         useStore.getState().setBoardUi(card.boardId, { lastSpinOffList: listId });
@@ -265,7 +266,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
               <Popover
                 align="right"
                 trigger={(_, t) => (
-                  <button className="icon-btn tiny" title="Link to an existing task" onClick={t}>
+                  <button className="icon-btn tiny" title={tr("Link to an existing task")} onClick={t}>
                     <Link2 size={13} />
                   </button>
                 )}
@@ -285,7 +286,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
           ) : null}
           <button
             className="icon-btn tiny"
-            title="Delete item"
+            title={tr("Delete item")}
             onClick={() =>
               updateCard(card.id, { checklist: useStore.getState().data.cards[card.id].checklist.filter((i) => i.id !== item.id) })
             }

@@ -18,34 +18,35 @@ import { linkedNow } from "../deviceWindow";
 import { sendBoardToPhone } from "../phoneTransfer";
 import { placesMode, usePlaces } from "../placeLists";
 import { destinations, sendBoard } from "../transfer";
+import { tr, trx } from "../i18n";
 
 /** The right-click menu for a board, the same in the sidebar and on Home. */
 export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): MenuEntry[] {
   const st = useStore.getState();
   return [
-    { label: "Open", icon: <ExternalLink size={14} />, onClick: () => st.navigate({ page: "board", boardId: board.id }) },
-    ...(isServer ? [{ label: ownsBoard(board) ? "Share…" : "People on this board…", icon: <Users size={14} />, onClick: () => st.setOverlay({ shareBoardId: board.id }) }] : []),
+    { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => st.navigate({ page: "board", boardId: board.id }) },
+    ...(isServer ? [{ label: ownsBoard(board) ? tr("Share…") : tr("People on this board…"), icon: <Users size={14} />, onClick: () => st.setOverlay({ shareBoardId: board.id }) }] : []),
     // This computer's boards on the phones of people in your home (Settings > Phones & tablets > Whose is it?).
     // The web demo has it too, to try (nothing is shared from a browser).
     ...((isDesktopApp || isDemo) && !isServer && !isDeviceWindow && !board.private
-      ? [{ label: board.share && Object.keys(board.share).length ? `People on this board (${Object.keys(board.share).length})…` : "People on this board…", icon: <Users size={14} />, onClick: () => openPeopleAccess(board.id) }]
+      ? [{ label: board.share && Object.keys(board.share).length ? tr("People on this board ({nCount})…", { nCount: Object.keys(board.share).length }) : tr("People on this board…"), icon: <Users size={14} />, onClick: () => openPeopleAccess(board.id) }]
       : []),
     ...(isMobileApp
       ? []
-      : [{ label: "Open in new window", icon: <AppWindow size={14} />, onClick: () => void openBoardWindow(board.id, board.title) }]),
-    ...(opts.onRename ? [{ label: "Rename", icon: <Pencil size={14} />, onClick: opts.onRename }] : []),
+      : [{ label: tr("Open in new window"), icon: <AppWindow size={14} />, onClick: () => void openBoardWindow(board.id, board.title) }]),
+    ...(opts.onRename ? [{ label: tr("Rename"), icon: <Pencil size={14} />, onClick: opts.onRename }] : []),
     {
-      label: board.category ? `Category: ${board.category}` : "Category…",
+      label: board.category ? tr("Category: {category}", { category: board.category }) : tr("Category…"),
       icon: <FolderOpen size={14} />,
       submenu: (close) => <CategoryPicker board={board} onDone={close} />,
     },
     {
-      label: board.starred ? "Unstar" : "Star",
+      label: board.starred ? tr("Unstar") : tr("Star"),
       icon: <Star size={14} />,
       onClick: () => st.updateBoard(board.id, { starred: !board.starred }),
     },
     {
-      label: "Customize…",
+      label: tr("Customize…"),
       icon: <Palette size={14} />,
       onClick: () => {
         st.navigate({ page: "board", boardId: board.id });
@@ -54,22 +55,22 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
     },
     { separator: true },
     {
-      label: "AI tools…",
+      label: tr("AI tools…"),
       icon: <Bot size={14} />,
       feature: "ai",
       onClick: () => st.setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id } }),
     },
     {
-      label: "Copy work order (all open cards)",
+      label: tr("Copy work order (all open cards)"),
       icon: <ClipboardCopy size={14} />,
       feature: "ai",
       onClick: () => {
         const all = Object.values(useStore.getState().data.cards).filter((c) => c.boardId === board.id);
-        copyText(workOrder(board.id, all, `${board.title}: open items`));
+        copyText(workOrder(board.id, all, tr("{title}: open items", { title: board.title })));
       },
     },
     {
-      label: "Paste cards…",
+      label: tr("Paste cards…"),
       icon: <ClipboardPaste size={14} />,
       onClick: () => {
         st.navigate({ page: "board", boardId: board.id });
@@ -78,75 +79,75 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
     },
     { separator: true },
     {
-      label: "Duplicate",
+      label: tr("Duplicate"),
       icon: <Copy size={14} />,
       onClick: () => st.navigate({ page: "board", boardId: st.duplicateBoard(board.id) }),
     },
     {
-      label: "New board with this layout",
+      label: tr("New board with this layout"),
       icon: <LayoutTemplate size={14} />,
       onClick: () =>
-        st.navigate({ page: "board", boardId: st.duplicateBoard(board.id, { title: `New ${board.title}`, withCards: false }) }),
+        st.navigate({ page: "board", boardId: st.duplicateBoard(board.id, { title: tr("New {title}", { title: board.title }), withCards: false }) }),
     },
     ...(placesMode
       ? [
           ...(ownsBoard(board)
-            ? [{ label: "Move to…", icon: <ArrowRightLeft size={14} />, submenu: (close: () => void) => <PlacePicker board={board} move onDone={close} /> }]
+            ? [{ label: tr("Move to…"), icon: <ArrowRightLeft size={14} />, submenu: (close: () => void) => <PlacePicker board={board} move onDone={close} /> }]
             : []),
-          { label: "Copy to…", icon: <Copy size={14} />, submenu: (close: () => void) => <PlacePicker board={board} move={false} onDone={close} /> },
+          { label: tr("Copy to…"), icon: <Copy size={14} />, submenu: (close: () => void) => <PlacePicker board={board} move={false} onDone={close} /> },
         ]
       : []),
     // Desktop: phones connected right now (same Wi‑Fi).
     ...(isDesktopApp && !isDeviceWindow
       ? linkedNow.flatMap((p) => [
-          { label: `Move to ${p.name}`, icon: <ArrowRightLeft size={14} />, onClick: () => void sendBoardToPhone(board.id, p, true) },
-          { label: `Copy to ${p.name}`, icon: <Copy size={14} />, onClick: () => void sendBoardToPhone(board.id, p, false) },
+          { label: tr("Move to {name}", { name: p.name }), icon: <ArrowRightLeft size={14} />, onClick: () => void sendBoardToPhone(board.id, p, true) },
+          { label: tr("Copy to {name}", { name: p.name }), icon: <Copy size={14} />, onClick: () => void sendBoardToPhone(board.id, p, false) },
         ])
       : []),
     // The desktop app or the phone app's own boards: keep one off your other devices.
     ...(inTauri && !isDeviceWindow
       ? [
           {
-            label: "Private: only on this device",
+            label: tr("Private: only on this device"),
             icon: <Lock size={14} />,
             checked: !!board.private,
             onClick: () => {
               st.updateBoard(board.id, { private: !board.private });
-              st.toast(board.private ? `“${board.title}” shows on your other devices again` : `“${board.title}” is private: it stays on this device`);
+              st.toast(board.private ? tr("“{title}” shows on your other devices again", { title: board.title }) : tr("“{title}” is private: it stays on this device", { title: board.title }));
             },
           },
         ]
       : []),
     {
-      label: "Save as board file…",
+      label: tr("Save as board file…"),
       icon: <FileDown size={14} />,
       onClick: () => void exportBoard(board.id),
     },
     {
-      label: "Save as template",
+      label: tr("Save as template"),
       icon: <LayoutTemplate size={14} />,
       onClick: () => {
         st.saveBoardTemplate(board.id, board.title);
-        st.toast(`Saved “${board.title}” as a template: + Board > Start from a template. Dates, people and finished cards aren't in it.`, { undo: true });
+        st.toast(tr("Saved “{title}” as a template: + Board > Start from a template. Dates, people and finished cards aren't in it.", { title: board.title }), { undo: true });
       },
     },
     {
-      label: "Save dates as a calendar file…",
+      label: tr("Save dates as a calendar file…"),
       icon: <CalendarPlus size={14} />,
       onClick: () => void exportCalendarFile(board.id),
     },
     // On a shared server, only a board's owner archives or deletes it; others can leave it.
     ...(ownsBoard(board)
       ? [
-          { label: "Archive", icon: <Archive size={14} />, onClick: () => archiveBoard(board) },
+          { label: tr("Archive"), icon: <Archive size={14} />, onClick: () => archiveBoard(board) },
           { label: "Delete", icon: <Trash2 size={14} />, danger: true, onClick: () => void deleteBoard(board) },
         ]
       : [
           {
-            label: "Leave board",
+            label: tr("Leave board"),
             icon: <LogOut size={14} />,
             danger: true,
-            onClick: () => void leaveBoard(board.id).then(() => st.toast(`You left “${board.title}”`)),
+            onClick: () => void leaveBoard(board.id).then(() => st.toast(tr("You left “{title}”", { title: board.title }))),
           },
         ]),
   ];
@@ -159,10 +160,10 @@ function PlacePicker({ board, move, onDone }: { board: Board; move: boolean; onD
   return (
     <div className="menu">
       <span className="menu-heading">
-        {move ? "Move" : "Copy"} “{board.title}” to
+        {move ? tr("Move") : tr("Copy")}{" "}{trx("“{title}” to", { title: board.title })}
       </span>
-      {!places && <span className="menu-item muted">Loading…</span>}
-      {places && to.length === 0 && <span className="menu-item muted">No other places yet. Add your computer or a server in Settings.</span>}
+      {!places && <span className="menu-item muted">{tr("Loading…")}</span>}
+      {places && to.length === 0 && <span className="menu-item muted">{tr("No other places yet. Add your computer or a server in Settings.")}</span>}
       {to.map((p) => (
         <button
           key={p.key}
@@ -197,10 +198,10 @@ export function CategoryPicker({ board, onDone }: { board: Board; onDone: () => 
   };
   return (
     <div className="menu category-picker">
-      <span className="menu-heading">Category for “{board.title}”</span>
+      <span className="menu-heading">{trx("Category for “{title}”", { title: board.title })}</span>
       <button className="menu-item" onClick={() => pick(null)}>
         <span className="ctx-icon">{!board.category && <Check size={14} />}</span>
-        <span className="muted">No category</span>
+        <span className="muted">{tr("No category")}</span>
       </button>
       {cats.map((c) => (
         <button key={c} className="menu-item" onClick={() => pick(c)}>
@@ -215,8 +216,8 @@ export function CategoryPicker({ board, onDone }: { board: Board; onDone: () => 
           if (name.trim()) pick(name.trim());
         }}
       >
-        <input ref={input} placeholder="New category, e.g. Work" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn sm" type="submit" disabled={!name.trim()} title="Add category">
+        <input ref={input} placeholder={tr("New category, e.g. Work")} value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn sm" type="submit" disabled={!name.trim()} title={tr("Add category")}>
           <Plus size={14} />
         </button>
       </form>
@@ -227,13 +228,13 @@ export function CategoryPicker({ board, onDone }: { board: Board; onDone: () => 
 /** Right-click on a category heading: rename it (on every board in it) or remove it (boards stay). */
 export function categoryMenu(name: string): MenuEntry[] {
   return [
-    { label: "Rename category", icon: <Pencil size={14} />, submenu: (close) => <RenameCategory name={name} onDone={close} /> },
+    { label: tr("Rename category"), icon: <Pencil size={14} />, submenu: (close) => <RenameCategory name={name} onDone={close} /> },
     {
-      label: "Remove category (keeps the boards)",
+      label: tr("Remove category (keeps the boards)"),
       icon: <FolderX size={14} />,
       onClick: () => {
         useStore.getState().removeCategory(name);
-        useStore.getState().toast(`Removed the category “${name}”. Its boards are still here.`, { undo: true });
+        useStore.getState().toast(tr("Removed the category “{name}”. Its boards are still here.", { name }), { undo: true });
       },
     },
   ];
@@ -252,7 +253,7 @@ function RenameCategory({ name, onDone }: { name: string; onDone: () => void }) 
     >
       <input autoFocus value={v} onChange={(e) => setV(e.target.value)} onFocus={(e) => e.target.select()} />
       <button className="btn sm" type="submit" disabled={!v.trim()}>
-        Rename
+        {tr("Rename")}
       </button>
     </form>
   );

@@ -4,6 +4,7 @@ import { PRIORITIES, PROGRESS } from "./utils";
 import { inTauri } from "./storage";
 import { useStore } from "./store";
 import { copyText } from "./components/Markdown";
+import { tr } from "./i18n";
 
 /**
  * Copying cards and pasting them into any board, on any device: the copy is readable Markdown (the
@@ -13,9 +14,9 @@ import { copyText } from "./components/Markdown";
 
 /** Copy cards as text that "Paste cards" (here or on another device) turns back into cards. */
 export function copyCards(boardId: ID, cards: Card[], heading: string) {
-  if (!cards.length) return useStore.getState().toast("No cards to copy");
+  if (!cards.length) return useStore.getState().toast(tr("No cards to copy"));
   const n = cards.length;
-  void copyText(exportMarkdown(boardId, cards, { heading, notes: false }), `Copied ${n} ${n === 1 ? "card" : "cards"}. Use Paste cards in any board to add ${n === 1 ? "it" : "them"}.`);
+  void copyText(exportMarkdown(boardId, cards, { heading, notes: false }), (n === 1 ? tr("Copied 1 card. Use Paste cards in any board to add it.") : tr("Copied {n} cards. Use Paste cards in any board to add them.", { n })));
 }
 
 /** The clipboard's text, if this device lets us read it (otherwise the person pastes it in). */
@@ -113,7 +114,7 @@ export function parsePastedCards(text: string): AiCard[] {
   const reply = parseReply(text);
   if (reply.cards?.length) return reply.cards;
   if (reply.board) return reply.board.buckets.flatMap((b) => b.cards ?? []);
-  throw new Error("There are no cards in that text.");
+  throw new Error(tr("There are no cards in that text."));
 }
 
 /** Add pasted cards to a bucket. Returns how many cards were made. */
