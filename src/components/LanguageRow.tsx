@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { FileDown, FileUp, Trash2 } from "lucide-react";
 import { addPack, inDeviceLanguage, languages, languageSetting, packToTranslate, readPack, removePack, setLanguage, tr } from "../i18n";
-import { exportFile } from "../storage";
+import { exportFile, openExternal } from "../storage";
 import { useStore } from "../store";
 import { ask } from "./ui";
+
+const GUIDE = "https://docs.zombeatzmedia.com/zomello/languages";
 
 /** Settings > Appearance > Language: pick one, add a language file, or save one to translate. */
 export function LanguageRow() {
@@ -63,7 +65,10 @@ export function LanguageRow() {
       {open && (
         <div className="language-more">
           <p className="muted small">
-            {tr("A language file holds Zomello's texts in one language. Save one, fill in the translations, then add it here to try it. Anything left blank shows in English.")}
+            {tr("A language file holds Zomello's texts in one language. Save one, fill in the translations, then add it here to try it. Anything left blank shows in English.")}{" "}
+            <a href={GUIDE} onClick={(e) => (e.preventDefault(), void openExternal(GUIDE))}>
+              {tr("How to translate")}
+            </a>
           </p>
           <div className="row gap-sm wrap">
             <button className="btn sm" onClick={() => fileRef.current?.click()}>

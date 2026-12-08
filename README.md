@@ -172,6 +172,13 @@ Yes. **Settings > Data > Import** takes Trello exports (`.json`) and Microsoft P
 </details>
 
 <details>
+<summary><b>Which languages does it come in? Can I add mine?</b></summary>
+
+English and Italian (translated by DePealu), and you can add yours without any coding: **Settings > Appearance > Add or translate…**
+saves a file to fill in and shows it in Zomello. Send it to us and it can come with the app. Steps: [Languages](https://docs.zombeatzmedia.com/zomello/languages).
+</details>
+
+<details>
 <summary><b>Windows says "Windows protected your PC". Is it safe?</b></summary>
 
 That warning appears for apps that aren't signed with a paid certificate yet. Click **More info > Run anyway**.

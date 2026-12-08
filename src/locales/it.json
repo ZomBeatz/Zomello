@@ -2095,6 +2095,7 @@
     "A language file holds Zomello's texts in one language. Save one, fill in the translations, then add it here to try it. Anything left blank shows in English.": "Un file di lingua contiene i testi di Zomello in una lingua. Salvane uno, inserisci le traduzioni, poi aggiungilo qui per provarlo. Ciò che resta vuoto appare in inglese.",
     "Add a language file": "Aggiungi un file di lingua",
     "Save a file to translate": "Salva un file da tradurre",
-    "Remove {language}": "Rimuovi {language}"
+    "Remove {language}": "Rimuovi {language}",
+    "How to translate": "Come tradurre"
   }
 }

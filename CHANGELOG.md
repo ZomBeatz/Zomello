@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.2 (in progress)
+## 0.6.2
 
 **Zomello Server: sharing**
 - **What people can do on a shared board:** when you invite someone, pick **Can edit**, **Check off** (comments, plus status and checklist ticks on their own cards) or **View only**. Change it any time in **Share**. The server enforces it, and a change someone isn't allowed to make goes back with a short note saying why.
