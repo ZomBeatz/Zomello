@@ -1,5 +1,5 @@
 import type { Card, ID } from "./types";
-import { applyReply, exportMarkdown, parseReply, type AiCard } from "./ai";
+import { applyReply, exportMarkdown, parseReply, PROGRESS_EN, type AiCard } from "./ai";
 import { PRIORITIES, PROGRESS } from "./utils";
 import { inTauri } from "./storage";
 import { useStore } from "./store";
@@ -32,8 +32,8 @@ export async function readClipboard(): Promise<string> {
   }
 }
 
-const progressByName = new Map(PROGRESS.map((p) => [p.name.toLowerCase(), p.id]));
-const priorityByName = new Map(PRIORITIES.map((p) => [p.name.toLowerCase(), p.id]));
+const progressByName = new Map(PROGRESS.map((p) => [PROGRESS_EN[p.id].toLowerCase(), p.id]));
+const priorityByName = new Map(PRIORITIES.map((p) => [p.id.toLowerCase(), p.id]));
 
 /** Cards copied from Zomello ("### Title" headings with a details line under each). */
 function parseCopiedCards(text: string): AiCard[] {

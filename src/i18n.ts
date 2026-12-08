@@ -1,64 +1,225 @@
 import { createElement, Fragment, type ReactNode } from "react";
 import { format as dfFormat, formatDistanceToNow as dfDistance, type Locale } from "date-fns";
-import { it as itDates } from "date-fns/locale/it";
-import it from "./locales/it";
 
 /**
- * Translations. Every UI text is written in English in the code and passed through `tr()`;
- * the English text is the key, so a text with no translation simply shows in English.
- * To add a language: add `locales/<code>.ts` (English → translation) and list it in `LANGUAGES`.
- * Placeholders look like `{name}` and are filled from the second argument.
+ * Languages. Every text is written in English in the code and passed through `tr()`; the English text is
+ * the key, so a text with no translation simply shows in English. Placeholders look like `{name}`.
+ *
+ * A language is a pack: one JSON file of texts. The ones in `locales/` come with Zomello (add a file and
+ * it's in the list); people can add their own in Settings > Appearance, kept on that device.
+ * `locales/en.json` lists every text (npm run texts).
+ *
+ * `loadLanguage()` runs before the rest of the app loads (main.tsx), since many texts are set once at start.
  */
-export const LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "it", name: "Italiano" },
-] as const;
-export type Lang = (typeof LANGUAGES)[number]["code"];
-type LangSetting = Lang | "system";
+export interface LanguagePack {
+  /** The language's own name: "Italiano". */
+  language: string;
+  /** "it", "pt-BR". */
+  code: string;
+  /** Who translated it. */
+  by?: string;
+  /** English text → translation ("" = not translated yet). */
+  texts: Record<string, string>;
+}
 
-const DICTS: Partial<Record<Lang, Record<string, string>>> = { it };
-const DATE_LOCALES: Partial<Record<Lang, Locale>> = { it: itDates };
 const KEY = "zomello-language";
+const PACKS_KEY = "zomello-language-packs";
 
-function readSetting(): LangSetting {
+const files = import.meta.glob<LanguagePack>(["./locales/*.json", "!./locales/en.json"], { import: "default" });
+const builtIn = new Map(Object.entries(files).map(([path, load]) => [path.replace(/^.*\/|\.json$/g, ""), load]));
+
+/** Month and day names. A language not listed here still works, with English ones. */
+const DATES: Record<string, () => Promise<Locale>> = {
+  ca: () => import("date-fns/locale/ca").then((m) => m.ca),
+  cs: () => import("date-fns/locale/cs").then((m) => m.cs),
+  da: () => import("date-fns/locale/da").then((m) => m.da),
+  de: () => import("date-fns/locale/de").then((m) => m.de),
+  es: () => import("date-fns/locale/es").then((m) => m.es),
+  fi: () => import("date-fns/locale/fi").then((m) => m.fi),
+  fr: () => import("date-fns/locale/fr").then((m) => m.fr),
+  hr: () => import("date-fns/locale/hr").then((m) => m.hr),
+  hu: () => import("date-fns/locale/hu").then((m) => m.hu),
+  id: () => import("date-fns/locale/id").then((m) => m.id),
+  it: () => import("date-fns/locale/it").then((m) => m.it),
+  nb: () => import("date-fns/locale/nb").then((m) => m.nb),
+  nl: () => import("date-fns/locale/nl").then((m) => m.nl),
+  pl: () => import("date-fns/locale/pl").then((m) => m.pl),
+  pt: () => import("date-fns/locale/pt").then((m) => m.pt),
+  "pt-BR": () => import("date-fns/locale/pt-BR").then((m) => m.ptBR),
+  ro: () => import("date-fns/locale/ro").then((m) => m.ro),
+  sk: () => import("date-fns/locale/sk").then((m) => m.sk),
+  sv: () => import("date-fns/locale/sv").then((m) => m.sv),
+  tr: () => import("date-fns/locale/tr").then((m) => m.tr),
+  uk: () => import("date-fns/locale/uk").then((m) => m.uk),
+  vi: () => import("date-fns/locale/vi").then((m) => m.vi),
+};
+
+const base = (code: string) => code.split("-")[0];
+
+// ------------------------------------------------------------------ packs
+
+const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort().join();
+
+/** A plural form's key is the English text plus "|few", "|many"… (see `tr`). */
+const FORM = /\|(zero|one|two|few|many|other)$/;
+
+/**
+ * Reads a language file, keeping only usable texts. A translation that lost or changed a {placeholder}
+ * would show wrong, so it's left out (and counted in `broken`).
+ */
+export function readPack(json: string): { pack: LanguagePack; broken: string[] } {
+  let p: Partial<LanguagePack> | null;
+  try {
+    p = JSON.parse(json.replace(/^﻿/, ""));
+  } catch {
+    throw new Error(tr("That file can't be read. Check it for a missing quote or comma."));
+  }
+  if (!p || typeof p !== "object" || !p.texts || typeof p.texts !== "object") throw new Error(tr("That isn't a Zomello language file."));
+  let code = "";
+  try {
+    code = Intl.getCanonicalLocales(String(p.code ?? "").trim())[0] ?? "";
+  } catch {
+    /* not a language code */
+  }
+  if (!code || code === "en") throw new Error(tr("The file needs its language's code, like \"es\" for Spanish, next to \"code\" at the top."));
+  const texts: Record<string, string> = {};
+  const broken: string[] = [];
+  for (const [en, s] of Object.entries(p.texts)) {
+    if (typeof s !== "string" || !s.trim()) continue;
+    if (holes(en) === holes(s)) texts[en] = s;
+    else broken.push(en);
+  }
+  const by = typeof p.by === "string" ? p.by.trim().slice(0, 80) : "";
+  return { pack: { language: String(p.language || "").trim().slice(0, 60) || nameOf(code), code, ...(by && { by }), texts }, broken };
+}
+
+function readAdded(): LanguagePack[] {
+  try {
+    const list = JSON.parse(globalThis.localStorage?.getItem(PACKS_KEY) ?? "[]");
+    return Array.isArray(list) ? list.filter((p) => p?.code && p.texts) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Language packs added on this device. One for a language that comes with Zomello is used instead of it. */
+let added = readAdded();
+
+/** "it" → "Italiano" */
+function nameOf(code: string): string {
+  try {
+    const n = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+    return n[0].toLocaleUpperCase(code) + n.slice(1);
+  } catch {
+    return code;
+  }
+}
+
+export interface LanguageChoice {
+  code: string;
+  name: string;
+  added: boolean;
+}
+export const languages = (): LanguageChoice[] => [
+  { code: "en", name: "English", added: false },
+  ...[
+    ...[...builtIn.keys()].filter((c) => !added.some((p) => p.code === c)).map((code) => ({ code, name: nameOf(code), added: false })),
+    ...added.map((p) => ({ code: p.code, name: p.language, added: true })),
+  ].sort((a, b) => a.name.localeCompare(b.name)),
+];
+
+/** Adds a pack (or replaces the one for that language) and switches to it. */
+export function addPack(pack: LanguagePack) {
+  const next = [...added.filter((p) => p.code !== pack.code), pack];
+  try {
+    localStorage.setItem(PACKS_KEY, JSON.stringify(next));
+  } catch {
+    throw new Error(tr("There's no room to keep that language on this device."));
+  }
+  added = next;
+  setLanguage(pack.code);
+}
+
+export function removePack(code: string) {
+  added = added.filter((p) => p.code !== code);
+  try {
+    localStorage.setItem(PACKS_KEY, JSON.stringify(added));
+  } catch {
+    /* no storage */
+  }
+  setLanguage(builtIn.has(code) ? code : "system");
+}
+
+/**
+ * A file to translate, with every text in Zomello: blank in English, or with what the current language
+ * already has (to finish or correct it).
+ */
+export async function packToTranslate(): Promise<LanguagePack> {
+  const all = (await import("./locales/en.json")).default.texts as Record<string, string>;
+  const texts: Record<string, string> = {};
+  for (const en of Object.keys(all)) texts[en] = dict[en] ?? "";
+  for (const k of Object.keys(dict)) if (FORM.test(k) && k.replace(FORM, "") in all) texts[k] = dict[k];
+  return { language: current?.language ?? "", code: current?.code ?? "", by: current?.by ?? "", texts };
+}
+
+// ------------------------------------------------------------------ the language in use
+
+let lang = "en";
+let current: LanguagePack | null = null;
+let dict: Record<string, string> = {};
+let dates: Locale | undefined;
+let forms: Intl.PluralRules | null = null;
+
+/** The language picked in Settings ("system" = follow the device). */
+export function languageSetting(): string {
   try {
     const v = globalThis.localStorage?.getItem(KEY);
-    if (v && (v === "system" || LANGUAGES.some((l) => l.code === v))) return v as LangSetting;
+    if (v && languages().some((l) => l.code === v)) return v;
   } catch {
     /* no storage */
   }
   return "system";
 }
 
-function systemLang(): Lang {
-  const prefs = (globalThis.navigator?.languages?.length ? globalThis.navigator.languages : [globalThis.navigator?.language]) ?? [];
-  for (const p of prefs) {
-    const code = (p ?? "").toLowerCase().split("-")[0];
-    if (LANGUAGES.some((l) => l.code === code)) return code as Lang;
+/** The first of the device's languages Zomello has: exactly ("pt-BR"), else the same language ("pt"). */
+export function pickLanguage(wanted: readonly string[], have: string[]): string {
+  for (const w of wanted) {
+    const found =
+      have.find((c) => c.toLowerCase() === w.toLowerCase()) ??
+      have.find((c) => c === base(w).toLowerCase()) ??
+      have.find((c) => base(c) === base(w).toLowerCase());
+    if (found) return found;
   }
   return "en";
 }
 
-const setting = readSetting();
-const lang: Lang = setting === "system" ? systemLang() : setting;
-const dict = DICTS[lang];
-try {
+export function applyPack(pack: LanguagePack | null, locale?: Locale) {
+  current = pack;
+  lang = pack?.code ?? "en";
+  dict = pack ? Object.assign(Object.create(null), pack.texts) : {};
+  dates = locale;
+  forms = pack ? new Intl.PluralRules(lang) : null;
   if (globalThis.document) document.documentElement.lang = lang;
-} catch {
-  /* not in a browser */
 }
 
-/** The language picked in Settings ("system" = follow the device). */
-export const languageSetting = (): LangSetting => setting;
-/** The language the app shows. */
-export const currentLang = (): Lang => lang;
-/** Locale for date-fns `format`, or undefined for English. */
-export const dateLocale = (): Locale | undefined => DATE_LOCALES[lang];
-/** Locale tag for `toLocale…String` and `Intl`. */
-export const localeTag = (): string => (lang === "en" ? "en-US" : lang);
+/** Gets the language ready. If that goes wrong, Zomello opens in English. */
+export async function loadLanguage(): Promise<void> {
+  try {
+    const setting = languageSetting();
+    const nav = globalThis.navigator;
+    const code = setting !== "system" ? setting : pickLanguage(nav?.languages?.length ? nav.languages : [nav?.language ?? "en"], languages().map((l) => l.code));
+    if (code === "en") return;
+    const pack = added.find((p) => p.code === code) ?? (await builtIn.get(code)?.());
+    if (!pack) return;
+    const locale = await (DATES[code] ?? DATES[base(code)])?.().catch(() => undefined);
+    applyPack(pack, locale);
+  } catch (e) {
+    console.error("Couldn't load the language", e);
+  }
+}
 
 /** Saves the choice and reloads, so every text switches at once. */
-export function setLanguage(v: LangSetting) {
+export function setLanguage(v: string) {
   try {
     if (v === "system") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, v);
@@ -68,21 +229,41 @@ export function setLanguage(v: LangSetting) {
   location.reload();
 }
 
+// ------------------------------------------------------------------ texts
+
 type Vars = Record<string, unknown>;
 
 /** `deviceWord` ("phone", "tablet", "iPad") is a word in a sentence, so it is translated too. */
-const value = (k: string, v: unknown) => (k === "deviceWord" && typeof v === "string" ? dict?.[v] || v : String(v ?? ""));
+const value = (k: string, v: unknown) => (k === "deviceWord" && typeof v === "string" ? dict[v] || v : String(v ?? ""));
+
+/**
+ * The translation. Languages with more than one plural (Polish: 2 karty, 5 kart) can add them as
+ * "{n} cards|few", "{n} cards|many"; the first number in the text decides. Others don't need to.
+ */
+function lookup(en: string, vars?: Vars, count?: number): string {
+  if (forms) {
+    const n = count ?? (vars && Object.values(vars).find((v) => typeof v === "number"));
+    if (typeof n === "number") {
+      const form = dict[`${en}|${forms.select(n)}`];
+      if (form) return form;
+    }
+  }
+  return dict[en] || en;
+}
 
 /** Translates an English text. `tr("Deleted “{title}”", { title })`. */
 export function tr(en: string, vars?: Vars): string {
-  const s = dict?.[en] || en;
+  const s = lookup(en, vars);
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? value(k, vars[k]) : m));
 }
 
+/** "1 card", "3 cards" */
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${lookup(n === 1 ? word : many, undefined, n)}`;
+
 /** Like `tr`, for JSX: the values can be elements. */
 export function trx(en: string, vars: Record<string, ReactNode>): ReactNode {
-  const s = dict?.[en] || en;
+  const s = lookup(en, vars);
   const parts = s.split(/\{(\w+)\}/g);
   if (parts.length === 1) return s;
   return createElement(
@@ -92,9 +273,11 @@ export function trx(en: string, vars: Record<string, ReactNode>): ReactNode {
   );
 }
 
-/** Day/month order for languages that put the day first ("4 dic" instead of "Dec 4"). */
+// ------------------------------------------------------------------ dates
+
+/** Day before month for languages other than English ("4 dic" instead of "Dec 4"). */
 function localPattern(p: string): string {
-  if (lang === "en") return p;
+  if (base(lang) === "en") return p;
   return p
     .replace(/EEE MMM d/g, "EEE d MMM")
     .replace(/EEE, MMM d/g, "EEE d MMM")
@@ -107,10 +290,10 @@ function localPattern(p: string): string {
 
 /** date-fns `format` in the app's language. */
 export function format(date: Date | number | string, pattern: string): string {
-  return dfFormat(date, localPattern(pattern), { locale: dateLocale() });
+  return dfFormat(date, localPattern(pattern), { locale: dates });
 }
 
 /** date-fns `formatDistanceToNow` in the app's language. */
 export function formatDistanceToNow(date: Date | number, opts?: { addSuffix?: boolean }): string {
-  return dfDistance(date, { ...opts, locale: dateLocale() });
+  return dfDistance(date, { ...opts, locale: dates });
 }

@@ -514,7 +514,7 @@ function UploadSettings({ st, onSet }: { st: RemoteStatus; onSet: (r: UploadRule
       <p className="muted small">
         {st.scanner
           ? tr("Using {scanner}. A file with a threat in it is removed straight away and the phone is told.", { scanner: st.scanner })
-          : navigator.userAgent.includes(tr("Mac"))
+          : navigator.userAgent.includes("Mac")
             ? tr("macOS checks files itself when they're opened.")
             : tr("No virus scanner found on this computer. On Linux, install ClamAV (the clamav package) and Zomello uses it.")}
       </p>

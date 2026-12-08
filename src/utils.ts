@@ -569,7 +569,7 @@ export function relatedSet(id: string, cards: Record<string, Card>, deep: boolea
 }
 
 /** "1 card", "3 cards". */
-export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? tr(word) : tr(many)}`;
+export { plural } from "./i18n";
 
 /** Category names in use by these boards, A–Z. */
 /** Every category: those boards are in, plus empty ones made as sections (`extra`). */

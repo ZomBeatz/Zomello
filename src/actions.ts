@@ -2,7 +2,7 @@ import type { Board, Card, List } from "./types";
 import { sinkCard } from "./undead";
 import { useStore } from "./store";
 import { ask } from "./components/ui";
-import { tr } from "./i18n";
+import { plural, tr } from "./i18n";
 
 /**
  * Archive / delete, shared by every menu that offers them so they all behave the same: deleting asks
@@ -10,7 +10,6 @@ import { tr } from "./i18n";
  */
 
 const cardsIn = (pred: (c: Card) => boolean) => Object.values(useStore.getState().data.cards).filter(pred).length;
-const plural = (n: number, word: string) => `${n} ${n === 1 ? tr(word) : tr(word + "s")}`;
 
 export async function deleteBoard(board: Board) {
   const n = cardsIn((c) => c.boardId === board.id);

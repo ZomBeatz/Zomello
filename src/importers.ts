@@ -156,20 +156,20 @@ function plannerDate(v: string | undefined): string | null {
 const PLANNER_LABEL_COLORS = ["#ec4899", "#ef4444", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#b45309", "#84cc16", "#14b8a6", "#64748b"];
 
 export function parsePlannerRows(rows: string[][], fileName = tr("Planner plan")): ImportedBoard {
-  const headerRow = rows.findIndex((r) => column(r, "Task Name", "Title", tr("Name")) >= 0 && column(r, "Bucket Name", "Bucket") >= 0);
+  const headerRow = rows.findIndex((r) => column(r, "Task Name", "Title", "Name") >= 0 && column(r, "Bucket Name", "Bucket") >= 0);
   if (headerRow < 0) throw new Error(tr("Couldn't find Planner's columns (Task Name, Bucket Name…). Use Planner's “Export plan to Excel”."));
   const h = rows[headerRow];
   const col = {
-    title: column(h, "Task Name", "Title", tr("Name")),
+    title: column(h, "Task Name", "Title", "Name"),
     bucket: column(h, "Bucket Name", "Bucket"),
-    progress: column(h, tr("Progress"), "Status", "% complete"),
+    progress: column(h, "Progress", "Status", "% complete"),
     priority: column(h, "Priority"),
-    assigned: column(h, "Assigned To", tr("Assigned to"), "Assignments"),
-    start: column(h, "Start Date", tr("Start date"), tr("Start")),
-    due: column(h, "Due Date", tr("Due date"), tr("Due"), "Finish"),
+    assigned: column(h, "Assigned To", "Assigned to", "Assignments"),
+    start: column(h, "Start Date", "Start date", "Start"),
+    due: column(h, "Due Date", "Due date", "Due", "Finish"),
     completed: column(h, "Completed Date", "Completed date"),
     labels: column(h, "Labels", "Categories"),
-    checklist: column(h, "Checklist Items", tr("Checklist")),
+    checklist: column(h, "Checklist Items", "Checklist"),
     doneItems: column(h, "Completed Checklist Items"),
     description: column(h, "Description", "Notes"),
   };

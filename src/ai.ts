@@ -5,7 +5,7 @@
 import type { Board, Card, FieldDef, ID, List, Priority, Progress } from "./types";
 import { useStore } from "./store";
 import {
-  byOrder, describeRecurrence, formatDuration, formatFieldValue, parseDuration, PALETTE, priorityMeta, priorityRank, PROGRESS, subtaskIds,
+  byOrder, describeRecurrence, formatDuration, formatFieldValue, parseDuration, PALETTE, priorityMeta, priorityRank, subtaskIds,
   trackedMs, uid,
 } from "./utils";
 import type { ImportedBoard } from "./importers";
@@ -208,6 +208,9 @@ When you're finished (or if you stop part-way), reply with the status JSON below
   { id: "none", name: tr("Just the export"), ask: "", replies: false },
 ];
 
+/** Statuses in copied cards. */
+export const PROGRESS_EN: Record<Card["progress"], string> = { notStarted: "Not started", inProgress: "In progress", waiting: "Waiting", onHold: "On hold", completed: "Completed" };
+
 /** Markdown description of cards for an AI (or a person). */
 export function exportMarkdown(
   boardId: ID,
@@ -242,8 +245,9 @@ export function exportMarkdown(
       const meta = [
         `id: ${shortId(c.id)}`,
         opts.numbered && `bucket: ${data.lists[c.listId]?.title}`,
-        PROGRESS.find((p) => p.id === c.progress)!.name,
-        `priority: ${priorityMeta(c.priority, board).name}`,
+        // This line and the headings below stay in English, so Paste cards can read them in any language.
+        PROGRESS_EN[c.progress],
+        `priority: ${board.priorities?.length ? priorityMeta(c.priority, board).name : c.priority}`,
         c.startDate && `start ${c.startDate}`,
         c.dueDate && `due ${c.dueDate}`,
         c.labelIds.length && `labels: ${c.labelIds.map(label).filter(Boolean).join(", ")}`,
@@ -258,22 +262,22 @@ export function exportMarkdown(
         if (v) out.push(`- **${f.name}:** ${v}`);
       }
       const parents = Object.values(data.cards).filter((p) => subtaskIds(p).includes(c.id));
-      if (parents.length) out.push(tr("- **Sub-task of:** {map}", { map: parents.map((p) => p.title).join(", ") }));
+      if (parents.length) out.push(`- **Sub-task of:** ${parents.map((p) => p.title).join(", ")}`);
       for (const ln of c.links) {
         const o = data.cards[ln.cardId];
-        if (o) out.push(`- **${ln.type === "blocks" ? tr("Blocks") : ln.type === "blockedBy" ? tr("Blocked by") : tr("Related to")}:** ${o.title}`);
+        if (o) out.push(`- **${ln.type === "blocks" ? "Blocks" : ln.type === "blockedBy" ? "Blocked by" : "Related to"}:** ${o.title}`);
       }
       if (c.description.trim()) out.push("", c.description.trim());
       if (opts.checklists !== false && c.checklist.length) {
-        out.push("", tr("Checklist:"));
+        out.push("", "Checklist:");
         for (const i of c.checklist) out.push(`- [${i.done ? "x" : " "}] ${i.cardId ? data.cards[i.cardId]?.title ?? i.text : i.text}`);
       }
       if (opts.notes !== false && c.comments.length) {
-        out.push("", tr("Notes:"));
+        out.push("", "Notes:");
         for (const n of [...c.comments].reverse()) out.push(`> ${n.text.replace(/\n/g, "\n> ")}`);
       }
       const links = c.attachments.filter((a) => !a.stored);
-      if (links.length) out.push("", tr("Links: {map}", { map: links.map((a) => `[${a.name}](${a.url})`).join(", ") }));
+      if (links.length) out.push("", `Links: ${links.map((a) => `[${a.name}](${a.url})`).join(", ")}`);
       out.push("");
     }
   }

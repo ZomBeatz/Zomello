@@ -536,6 +536,9 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .field > label, .field-row > label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .field select, .field input[type="date"] { width: 100%; }
 .field-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.language-more { margin: -2px 0 16px; }
+.language-more p { margin: 0 0 8px; }
+.language-more input + p { margin: 8px 0 0; }
 .side-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .side-actions .btn { justify-content: flex-start; }
 .desc { min-height: 70px; background: var(--surface-2); border-color: transparent; }

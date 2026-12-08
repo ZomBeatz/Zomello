@@ -25,7 +25,8 @@ import { LogoMark } from "./Logo";
 import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
 import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
-import { tr, trx, format, LANGUAGES, languageSetting, setLanguage } from "../i18n";
+import { tr, trx, format } from "../i18n";
+import { LanguageRow } from "./LanguageRow";
 
 const A11Y_OPTIONS: { key: keyof A11ySettings; name: string; hint: string }[] = [
   { key: "highContrast", name: tr("High contrast"), hint: tr("Stronger borders and text; turns off card fading") },
@@ -130,17 +131,7 @@ export function SettingsPage() {
 
       <section className="panel" id="set-appearance">
         <h3>{tr("Appearance")}</h3>
-        <div className="field-row">
-          <label htmlFor="set-language">{tr("Language")}</label>
-          <select id="set-language" value={languageSetting()} onChange={(e) => setLanguage(e.target.value as Parameters<typeof setLanguage>[0])}>
-            <option value="system">{tr("Same as this device")}</option>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <LanguageRow />
         <div className="field-row">
           <label>{tr("Theme")}</label>
           <div className="seg">
@@ -544,11 +535,11 @@ export function ShortcutList() {
             {g.items.map(([k, v]) => (
               <div key={k}>
                 <dt>
-                  {k.split(/\s{2}or\s{2}/).map((combo, i) => (
+                  {k.split(/\s{2}\S+\s{2}/).map((combo, i) => (
                     <span key={i}>
                       {i > 0 && <span className="muted">{" "}{tr("or")}{" "}</span>}
-                      {combo.split(" ").map((part) => (
-                        <kbd key={part}>{part}</kbd>
+                      {combo.split(" ").map((part, j) => (
+                        <kbd key={j}>{part}</kbd>
                       ))}
                     </span>
                   ))}
