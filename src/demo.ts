@@ -40,7 +40,7 @@ export function demoData(sample: AppData, make: Make): AppData {
     const b = make.newBoard(title, color, Object.keys(data.boards).length);
     b.icon = icon;
     b.category = category;
-    b.labels = Object.entries(labels).map(([name, c]) => ({ id: uid(), name, color: c }));
+    b.labels = Object.entries(labels).map(([name, c]) => ({ id: uid(), name: tr(name), color: c }));
     if (gradient) b.background = { type: "gradient", value: gradient };
     data.boards[b.id] = b;
     return b;

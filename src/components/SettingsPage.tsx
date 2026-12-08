@@ -599,7 +599,7 @@ function LogRow() {
   };
   return (
     <p className="muted small about-log">
-      {tr("Problem log")}{lines !== null && (lines === 1 ? tr(": 1 line") : tr(": {lines} lines", { lines }))}{tr(", kept on this device only.")}
+      {tr("Problem log")}{lines !== null && (lines === 1 ? tr(": 1 line") : tr(": {lines} lines", { lines }))}{tr(", kept on this device only.")}{" "}
       <button className="btn ghost sm" onClick={() => void withLog((t) => copyText(t, tr("Log copied")))}>
         {tr("Copy")}
       </button>
@@ -656,7 +656,7 @@ function AboutPanel() {
           </p>
           <p className="muted small">{tr("Boards, tasks & planning, kept on your own computer. Made by ZomBeatz Media.")}</p>
           <p className="muted small">
-            {tr("Free and open source under the MIT license.")}
+            {tr("Free and open source under the MIT license.")}{" "}
             <a href="https://github.com/ZomBeatz/Zomello" onClick={(e) => (e.preventDefault(), void openExternal("https://github.com/ZomBeatz/Zomello"))}>
               {tr("See the code")}
             </a>

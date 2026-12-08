@@ -96,14 +96,18 @@ export function readPack(json: string): { pack: LanguagePack; broken: string[] }
 function readAdded(): LanguagePack[] {
   try {
     const list = JSON.parse(globalThis.localStorage?.getItem(PACKS_KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter((p) => p?.code && p.texts) : [];
+    // Checked again like a new file: a damaged one is skipped, never in the way of opening Zomello.
+    return (Array.isArray(list) ? list : []).flatMap((p) => {
+      try {
+        return [readPack(JSON.stringify(p)).pack];
+      } catch {
+        return [];
+      }
+    });
   } catch {
     return [];
   }
 }
-
-/** Language packs added on this device. One for a language that comes with Zomello is used instead of it. */
-let added = readAdded();
 
 /** "it" → "Italiano" */
 function nameOf(code: string): string {
@@ -170,6 +174,9 @@ let dict: Record<string, string> = {};
 let dates: Locale | undefined;
 let forms: Intl.PluralRules | null = null;
 
+/** Language packs added on this device. One for a language that comes with Zomello is used instead of it. */
+let added = readAdded();
+
 /** The language picked in Settings ("system" = follow the device). */
 export function languageSetting(): string {
   try {
@@ -194,11 +201,11 @@ export function pickLanguage(wanted: readonly string[], have: string[]): string 
 }
 
 export function applyPack(pack: LanguagePack | null, locale?: Locale) {
+  forms = pack ? new Intl.PluralRules(pack.code) : null;
   current = pack;
   lang = pack?.code ?? "en";
   dict = pack ? Object.assign(Object.create(null), pack.texts) : {};
   dates = locale;
-  forms = pack ? new Intl.PluralRules(lang) : null;
   if (globalThis.document) document.documentElement.lang = lang;
 }
 

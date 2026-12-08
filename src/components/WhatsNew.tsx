@@ -52,7 +52,7 @@ export const whatsNewDue = (seen: string | undefined) =>
 function seeEverything(close: () => void) {
   close();
   openExternal(GUIDE_WHATS_NEW).catch((e) => {
-    logLine("warn", tr("What's new: couldn't open the guide: {String}", { String: String(e) }));
+    logLine("warn", `What's new: couldn't open the guide: ${e}`);
     useStore.getState().toast(tr("Couldn't open your browser."), { action: { label: tr("Copy link"), run: () => void copyText(GUIDE_WHATS_NEW, tr("Link copied.")) } });
   });
 }

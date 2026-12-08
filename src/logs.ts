@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { inTauri } from "./storage";
-import { tr } from "./i18n";
 
 /**
  * This device's log, for bug reports: errors from the page plus (in the apps) crashes caught by the
@@ -74,15 +73,15 @@ export function catchPageErrors(): void {
     const where = ev.filename ? ` (${ev.filename.split("/").pop()}:${ev.lineno}:${ev.colno})` : "";
     logLine("error", ev.error ? describe(ev.error) : `${ev.message}${where}`);
   });
-  window.addEventListener("unhandledrejection", (ev) => logLine("error", tr("Unhandled: {describe}", { describe: describe(ev.reason) })));
+  window.addEventListener("unhandledrejection", (ev) => logLine("error", `Unhandled: ${describe(ev.reason)}`));
   // Something the page tried to load or run was stopped by its content policy (a bug, or a bad note).
   document.addEventListener("securitypolicyviolation", (ev) =>
-    logLine("warn", tr("Blocked by the content policy: {effectiveDirective} {n}{n2}", { effectiveDirective: ev.effectiveDirective, n: ev.blockedURI || "(inline)", n2: ev.sourceFile ? ` in ${ev.sourceFile.split("/").pop()}:${ev.lineNumber}` : "" })),
+    logLine("warn", `Blocked by the content policy: ${ev.effectiveDirective} ${ev.blockedURI || "(inline)"}${ev.sourceFile ? ` in ${ev.sourceFile.split("/").pop()}:${ev.lineNumber}` : ""}`),
   );
 }
 
 /** A view that crashed (from ErrorBoundary). */
 export function logViewCrash(error: Error, componentStack?: string | null): void {
   const where = componentStack?.trim().split("\n").slice(0, 4).join("\n");
-  logLine("error", tr("View crashed: {describe}{n}", { describe: describe(error), n: where ? `\n${where}` : "" }));
+  logLine("error", `View crashed: ${describe(error)}${where ? `\n${where}` : ""}`);
 }

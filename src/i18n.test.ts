@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyPack, format, pickLanguage, plural, readPack, tr } from "./i18n";
+import english from "./locales/en.json";
 import italian from "./locales/it.json";
 
 // The store runs in the browser; give it the few browser pieces it touches when it loads.
@@ -46,6 +47,20 @@ describe("language packs", () => {
     for (const bad of ["{", "null", "[]", "{}", file({ a: "b" }, ""), file({ a: "b" }, "not a code"), file({ a: "b" }, "en")]) expect(() => readPack(bad)).toThrow();
   });
 
+  it("skips damaged saved languages and still opens", async () => {
+    const good = { language: "Deutsch", code: "de", texts: { Close: "Zu" } };
+    const saved = (v: string) => vi.spyOn(localStorage, "getItem").mockImplementation((k) => (k === "zomello-language-packs" ? v : "de"));
+    for (const [v, want] of [["{oops", "Close"], ["5", "Close"], [JSON.stringify([null, 5, { code: "x!", texts: 5 }, { code: "fr", texts: {} }, good]), "Zu"]]) {
+      const spy = saved(v);
+      vi.resetModules();
+      const i18n = await import("./i18n");
+      await i18n.loadLanguage();
+      expect(i18n.tr("Close")).toBe(want);
+      expect(i18n.languages().every((l) => l.name)).toBe(true);
+      spy.mockRestore();
+    }
+  });
+
   it("uses extra plurals when a language has them", () => {
     applyPack(readPack(file({ card: "karta", cards: "kart", "cards|few": "karty", "{n} days": "{n} dni", "In {n} days": "Za {n} dni" }, "pl")).pack);
     expect([1, 2, 5, 22].map((n) => plural(n, "card"))).toEqual(["1 karta", "2 karty", "5 kart", "22 karty"]);
@@ -84,5 +99,33 @@ describe("in Italian", () => {
     const id = st.createCard(list.id, "Bins", { progress: "waiting", priority: "urgent", checklist: [{ id: "i", text: "Out", done: true }] });
     const text = exportMarkdown(boardId, [useStore.getState().data.cards[id]]);
     expect(parsePastedCards(text)[0]).toMatchObject({ title: "Bins", progress: "waiting", priority: "urgent", checklist: [{ text: "Out", done: true }] });
+  });
+});
+
+// Every text different from English, so nothing works by luck ("Home" is also "Home" in Italian).
+const madeUp = { language: "Test", code: "xx", texts: Object.fromEntries(Object.keys(english.texts).map((t) => [t, `~${t}`])) };
+
+describe.each([["Italian", italian], ["a made-up language", madeUp]])("starting fresh in %s", (_, pack) => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["", "1"])("opens with its first boards (demo: %s)", async (demo) => {
+    vi.resetModules();
+    vi.stubEnv("VITE_DEMO", demo);
+    (await import("./i18n")).applyPack(pack);
+    const { useStore } = await import("./store");
+    await useStore.getState().load();
+    expect(useStore.getState().loadError).toBeFalsy();
+    expect(Object.keys(useStore.getState().data.boards).length).toBe(demo ? 7 : 1);
+  });
+
+  it("board templates keep their labels", async () => {
+    vi.resetModules();
+    (await import("./i18n")).applyPack(pack);
+    const { BOARD_TEMPLATES } = await import("./boardTemplates");
+    for (const t of BOARD_TEMPLATES) {
+      const names = t.labels.map((l) => l.name);
+      const used = t.lists.flatMap((l) => l.cards.flatMap((c) => c.labels ?? []));
+      expect(used.filter((n) => !names.includes(n)), t.name).toEqual([]);
+    }
   });
 });

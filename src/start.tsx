@@ -9,7 +9,6 @@ import { placeStartup } from "./places";
 import { isPhoneOrTablet } from "./storage";
 import { catchPageErrors } from "./logs";
 import { watchAndroidInsets } from "./insets";
-import "./styles.css";
 
 // Errors go to this device's log (Settings > About), for bug reports.
 catchPageErrors();
