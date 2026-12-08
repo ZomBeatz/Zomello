@@ -220,6 +220,13 @@ More in [docs/apps.md](docs/apps.md#building-it-yourself).
 
 [MIT](LICENSE). Icons are [Lucide](https://lucide.dev) (ISC). The names Zomello and ZomBeatz Media and their logos aren't covered by the license.
 
+**Making your own version?** Go for it. The license asks you to keep the [LICENSE](LICENSE) text with it. If you share it with other people, please also:
+
+- give it its own name and icon, so nobody mixes the two up
+- keep a line where people can see it, like the About page: "Based on [Zomello](https://github.com/ZomBeatz/Zomello) by ZomBeatz Media"
+
+Made something others could use? A pull request is always welcome, and you'll be credited for it.
+
 ## Contact
 
 Made by **ZomBeatz Media**, with help from [Claude Code](https://claude.com/claude-code) · [info@zombeatzmedia.com](mailto:info@zombeatzmedia.com)
