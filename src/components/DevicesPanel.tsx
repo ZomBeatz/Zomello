@@ -242,7 +242,7 @@ export function DevicesPanel() {
           ) : (
             <>
               <p className="small muted">
-                {trx("{n} blocks phones until you allow Zomello.", { n: FIREWALL_NAME[fw.kind] })}
+                {trx("{n} blocks phones until you allow Zomello.", { n: FIREWALL_NAME[fw.kind] })}{" "}
                 {fw.kind === "windows" ? tr("Windows will ask you to confirm.") : tr("You'll be asked for your password.")}
               </p>
               <button className="btn" disabled={!on || busy === "firewall"} onClick={() => void openFirewall()}>
@@ -280,7 +280,7 @@ export function DevicesPanel() {
         </p>
         {st.cert && (
           <p className="small muted">
-            {tr("Made")}{" "}{st.cert.created ? format(st.cert.created * 1000, "MMM d, yyyy") : tr("earlier")}{" "}{tr("· fingerprint")}
+            {tr("Made")}{" "}{st.cert.created ? format(st.cert.created * 1000, "MMM d, yyyy") : tr("earlier")}{" "}{tr("· fingerprint")}{" "}
             <code title={st.cert.fingerprint}>{st.cert.fingerprint.slice(0, 23)}…</code>
           </p>
         )}

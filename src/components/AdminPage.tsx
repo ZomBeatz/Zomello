@@ -143,7 +143,7 @@ export function AdminPage() {
                 </div>
                 <div className="row gap-sm wrap admin-members">
                   <label className="small muted">
-                    {tr("Owner")}
+                    {tr("Owner")}{" "}
                     <select value={b.ownerId} onChange={(e) => void act(() => admin.setOwner(b.id, e.target.value), tr("“{title}” now belongs to {name}", { title: b.title, name: name(e.target.value) }))}>
                       {users.map((u) => (
                         <option key={u.id} value={u.id}>
@@ -218,7 +218,7 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
         </div>
         <span className="muted small">
           
-          {u.boards === 1 ? tr("On 1 board") : tr("On {boards} boards", { boards: u.boards })}{" "}{trx("({ownedBoards} their own) ·", { ownedBoards: u.ownedBoards })}
+          {u.boards === 1 ? tr("On 1 board") : tr("On {boards} boards", { boards: u.boards })}{" "}{trx("({ownedBoards} their own) ·", { ownedBoards: u.ownedBoards })}{" "}
           {u.lastLogin ? tr("last signed in {ago}", { ago: ago(u.lastLogin) }) : tr("hasn't signed in yet")}
         </span>
         {resetting !== null && (

@@ -167,7 +167,7 @@ export function ServersPanel() {
             <AlertTriangle size={13} className="inline-icon" /> {problem.error}
           </p>
           <p>
-            {tr("Install the server's certificate on this computer first:")}
+            {tr("Install the server's certificate on this computer first:")}{" "}
             <a href="#" onClick={(e) => (e.preventDefault(), void openExternal(`${problem.url.replace(/^https:/, "http:")}/zomello-ca.crt`))}>
               {tr("download it")}
             </a>

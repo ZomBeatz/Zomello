@@ -1201,11 +1201,11 @@ function AutoAssignRule({ list, board }: { list: List; board: Board }) {
               {c && (
                 <>
                   <label className="small">
-                    {tr("Can carry")}
+                    {tr("Can carry")}{" "}
                     <input type="number" min={1} max={999} value={c.points} onChange={(e) => setCap(p, { ...c, points: Math.max(1, Number(e.target.value) || 1) })} />{" "}{tr("points")}
                   </label>
                   <label className="small">
-                    {tr("Biggest card")}
+                    {tr("Biggest card")}{" "}
                     <select value={c.maxCard ?? ""} onChange={(e) => setCap(p, { ...c, maxCard: e.target.value ? Number(e.target.value) : undefined })}>
                       <option value="">{tr("any")}</option>
                       {EFFORTS.map((n) => (
