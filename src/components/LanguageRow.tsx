@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileDown, FileUp, Trash2 } from "lucide-react";
+import { FileDown, FileUp, Globe, Trash2 } from "lucide-react";
 import { addPack, inDeviceLanguage, languages, languageSetting, packToTranslate, readPack, removePack, setLanguage, tr } from "../i18n";
 import { exportFile, openExternal } from "../storage";
 import { useStore } from "../store";
@@ -7,17 +7,41 @@ import { ask } from "./ui";
 
 const GUIDE = "https://docs.zombeatzmedia.com/zomello/languages";
 
+/** A globe and "Lingua / Language": findable whatever language Zomello is in. */
+export function LanguageLabel() {
+  const here = tr("Language");
+  return (
+    <>
+      <Globe size={16} aria-hidden /> {here}
+      {here !== "Language" && <span lang="en"> / Language</span>}
+    </>
+  );
+}
+
+export function LanguageSelect({ id }: { id: string }) {
+  // Always in the device's own language: the way back for someone who can't read the one Zomello is in.
+  const [same, setSame] = useState({ text: "Same as this device", lang: "en" });
+  useEffect(() => void inDeviceLanguage("Same as this device").then(setSame), []);
+  return (
+    <select id={id} value={languageSetting()} onChange={(e) => setLanguage(e.target.value)}>
+      <option value="system" lang={same.lang}>
+        {same.text}
+      </option>
+      {languages().map((l) => (
+        <option key={l.code} value={l.code} lang={l.code}>
+          {l.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Settings > Appearance > Language: pick one, add a language file, or save one to translate. */
 export function LanguageRow() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const setting = languageSetting();
-  // Always in the device's own language: the way back for someone who can't read the one Zomello is in.
-  const [same, setSame] = useState({ text: "Same as this device", lang: "en" });
-  useEffect(() => void inDeviceLanguage("Same as this device").then(setSame), []);
-  const list = languages();
-  const mine = list.filter((l) => l.added);
+  const mine = languages().filter((l) => l.added);
 
   const add = async (file: File) => {
     try {
@@ -47,17 +71,10 @@ export function LanguageRow() {
   return (
     <>
       <div className="field-row">
-        <label htmlFor="set-language">{tr("Language")}</label>
-        <select id="set-language" value={setting} onChange={(e) => setLanguage(e.target.value)}>
-          <option value="system" lang={same.lang}>
-            {same.text}
-          </option>
-          {list.map((l) => (
-            <option key={l.code} value={l.code} lang={l.code}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+        <label htmlFor="set-language" className="language-label">
+          <LanguageLabel />
+        </label>
+        <LanguageSelect id="set-language" />
         <button className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>
           {tr("Add or translate…")}
         </button>

@@ -26,7 +26,7 @@ import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
 import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
 import { tr, trx, format } from "../i18n";
-import { LanguageRow } from "./LanguageRow";
+import { LanguageLabel, LanguageRow } from "./LanguageRow";
 
 const A11Y_OPTIONS: { key: keyof A11ySettings; name: string; hint: string }[] = [
   { key: "highContrast", name: tr("High contrast"), hint: tr("Stronger borders and text; turns off card fading") },
@@ -106,6 +106,16 @@ export function SettingsPage() {
     <div className="page settings">
       <h1>{tr("Settings")}</h1>
       <nav className="settings-nav" aria-label={tr("Settings sections")}>
+        <button
+          className="settings-nav-language"
+          onClick={() => {
+            const el = document.getElementById("set-language");
+            el?.scrollIntoView({ block: "center" });
+            el?.focus();
+          }}
+        >
+          <LanguageLabel />
+        </button>
         {[
           ...(isServer ? [["account", tr("Account")]] : []),
           ["appearance", tr("Appearance")],

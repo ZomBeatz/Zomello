@@ -10,6 +10,7 @@ import { LogoMark } from "./Logo";
 import { deviceWord, isDesktopApp, isMobileApp, isPhoneOrTablet } from "../storage";
 import { Modal } from "./ui";
 import { presetFeatures, PRESETS, type Preset } from "../features";
+import { LanguageLabel, LanguageSelect } from "./LanguageRow";
 import { tr, trx } from "../i18n";
 
 type Start = "explore" | "empty" | "import";
@@ -67,6 +68,12 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
       <div className="welcome-body">
         {step === 0 && (
           <section>
+            <div className="welcome-language">
+              <label htmlFor="welcome-language" className="language-label">
+                <LanguageLabel />
+              </label>
+              <LanguageSelect id="welcome-language" />
+            </div>
             <div className="welcome-hero">
               <LogoMark size={64} />
               <div>

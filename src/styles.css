@@ -536,6 +536,10 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .field > label, .field-row > label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .field select, .field input[type="date"] { width: 100%; }
 .field-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.language-label, .settings-nav-language { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.language-label svg, .settings-nav-language svg { flex: none; color: var(--accent); }
+.settings-nav button.settings-nav-language { color: var(--text); border-color: var(--accent); font-weight: 600; }
+.welcome-language { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .language-more { margin: -2px 0 16px; }
 .language-more p { margin: 0 0 8px; }
 .language-more input + p { margin: 8px 0 0; }

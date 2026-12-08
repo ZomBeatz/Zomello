@@ -10,7 +10,7 @@
 - **Activity says who did it:** on boards more than one person works on (on a server, or shared with people at home), each change in a card's Activity names who made it.
 
 **Languages**
-- **Zomello in Italian**, translated by DePealu. Zomello follows your device's language; **Settings > Appearance > Language** picks one. Each device has its own, and what you type on your boards stays as you typed it.
+- **Zomello in Italian**, translated by DePealu. Zomello follows your device's language; **Settings > Appearance > Language** picks one. Look for the globe, on the welcome screen and at the top of Settings; it says "Language" in English too, whatever language Zomello is in. Each device has its own, and what you type on your boards stays as you typed it.
 - **Language packs:** a language is one file of texts. **Add or translate…** next to Language saves a file with every text to fill in, and adds a finished (or half-finished) one to try. Anything not translated shows in English.
 
 Thanks to the TCI Boards fork (kasemeyer/Zomello) for showing what a team wanted on shared boards, and to DePealu for the Italian translation.
