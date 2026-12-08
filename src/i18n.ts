@@ -209,14 +209,28 @@ export function applyPack(pack: LanguagePack | null, locale?: Locale) {
   if (globalThis.document) document.documentElement.lang = lang;
 }
 
+/** The language "Same as this device" gives. */
+function deviceLanguage(): string {
+  const nav = globalThis.navigator;
+  return pickLanguage(nav?.languages?.length ? nav.languages : [nav?.language ?? "en"], languages().map((l) => l.code));
+}
+
+const getPack = async (code: string) => added.find((p) => p.code === code) ?? (await builtIn.get(code)?.());
+
+/** A text in the device's language, whatever language Zomello is in. */
+export async function inDeviceLanguage(en: string): Promise<{ text: string; lang: string }> {
+  const code = deviceLanguage();
+  const text = code === "en" ? "" : (await getPack(code).catch(() => undefined))?.texts[en];
+  return text ? { text, lang: code } : { text: en, lang: "en" };
+}
+
 /** Gets the language ready. If that goes wrong, Zomello opens in English. */
 export async function loadLanguage(): Promise<void> {
   try {
     const setting = languageSetting();
-    const nav = globalThis.navigator;
-    const code = setting !== "system" ? setting : pickLanguage(nav?.languages?.length ? nav.languages : [nav?.language ?? "en"], languages().map((l) => l.code));
+    const code = setting !== "system" ? setting : deviceLanguage();
     if (code === "en") return;
-    const pack = added.find((p) => p.code === code) ?? (await builtIn.get(code)?.());
+    const pack = await getPack(code);
     if (!pack) return;
     const locale = await (DATES[code] ?? DATES[base(code)])?.().catch(() => undefined);
     applyPack(pack, locale);

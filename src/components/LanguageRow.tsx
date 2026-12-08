@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileDown, FileUp, Trash2 } from "lucide-react";
-import { addPack, languages, languageSetting, packToTranslate, readPack, removePack, setLanguage, tr } from "../i18n";
+import { addPack, inDeviceLanguage, languages, languageSetting, packToTranslate, readPack, removePack, setLanguage, tr } from "../i18n";
 import { exportFile } from "../storage";
 import { useStore } from "../store";
 import { ask } from "./ui";
@@ -11,6 +11,9 @@ export function LanguageRow() {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const setting = languageSetting();
+  // Always in the device's own language: the way back for someone who can't read the one Zomello is in.
+  const [same, setSame] = useState({ text: "Same as this device", lang: "en" });
+  useEffect(() => void inDeviceLanguage("Same as this device").then(setSame), []);
   const list = languages();
   const mine = list.filter((l) => l.added);
 
@@ -44,7 +47,9 @@ export function LanguageRow() {
       <div className="field-row">
         <label htmlFor="set-language">{tr("Language")}</label>
         <select id="set-language" value={setting} onChange={(e) => setLanguage(e.target.value)}>
-          <option value="system">{tr("Same as this device")}</option>
+          <option value="system" lang={same.lang}>
+            {same.text}
+          </option>
           {list.map((l) => (
             <option key={l.code} value={l.code} lang={l.code}>
               {l.name}

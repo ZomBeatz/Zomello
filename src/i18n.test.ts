@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyPack, format, pickLanguage, plural, readPack, tr } from "./i18n";
+import { applyPack, format, inDeviceLanguage, pickLanguage, plural, readPack, tr } from "./i18n";
 import english from "./locales/en.json";
 import italian from "./locales/it.json";
 
@@ -58,6 +58,21 @@ describe("language packs", () => {
       expect(i18n.tr("Close")).toBe(want);
       expect(i18n.languages().every((l) => l.name)).toBe(true);
       spy.mockRestore();
+    }
+  });
+
+  it("says \"Same as this device\" in the device's language, whatever Zomello is in", async () => {
+    const onDevice = async (...languages: string[]) => {
+      vi.stubGlobal("navigator", { languages });
+      const { text } = await inDeviceLanguage("Same as this device");
+      vi.unstubAllGlobals();
+      return text;
+    };
+    for (const pack of [italian, null]) {
+      applyPack(pack);
+      expect(await onDevice("en-US")).toBe("Same as this device");
+      expect(await onDevice("it-IT", "en")).toBe("Come questo dispositivo");
+      expect(await onDevice("ja")).toBe("Same as this device");
     }
   });
 

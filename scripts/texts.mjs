@@ -15,7 +15,7 @@ const BUILT = [
   "day", "days", "week", "weeks", "month", "months", "year", "years",
   "Previous day", "Previous week", "Previous month", "Next day", "Next week", "Next month",
   "Narrow", "Normal", "Wide", "Light", "Dark", "Compact", "Comfortable",
-  "phone", "tablet", "iPad",
+  "phone", "tablet", "iPad", "Same as this device",
 ];
 
 /** Hidden extras stay out of the file people translate, so it doesn't give them away. */
