@@ -2040,6 +2040,356 @@ html[data-reducemotion] .undead-mark .ud-hand { animation: none !important; }
 html[data-reducemotion] .wordmark .bat { display: none; }
 .halloween-hint { display: block; margin-top: 10px; font-style: italic; color: var(--muted); }
 
+/* ---------- Campfire: an Easter-egg style (everyone on a board reacts 🔥 to one chat message). Night blue and ember orange; light is warm sand. ---------- */
+:root[data-style="campfire"] {
+  --bg: #f7efe3;
+  --surface: #fffaf3;
+  --surface-2: #efe3d2;
+  --surface-3: #e6d6c0;
+  --column: #efe3d2;
+  --border: #e0cfb8;
+  --text: #2a1d14;
+  --text-2: #4f3d2f;
+  --muted: #74604f;
+  --accent: #b44a14;
+  --brand-orange: #1f3a6e;
+  --danger: #b3261e;
+  --warn: #8a5a00;
+  --ok: #2f7a3f;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="campfire"]:not([data-theme="light"]) {
+    --bg: #0f1830;
+    --surface: #182443;
+    --surface-2: #1f2c50;
+    --surface-3: #2c3b63;
+    --column: #131d38;
+    --border: #2c3b63;
+    --text: #f6e7d3;
+    --text-2: #d9c8b0;
+    --muted: #a9b2cc;
+    --accent: #ff9a4a;
+    --brand-orange: #ffd166;
+    --danger: #ff6b5c;
+    --warn: #ffd166;
+    --ok: #7bd88f;
+    --on-accent: #2b1405;
+    --shadow: 0 1px 2px #00000080;
+    --shadow-lg: 0 10px 40px #000000b3;
+    color-scheme: dark;
+  }
+}
+:root[data-style="campfire"][data-theme="dark"] {
+  --bg: #0f1830;
+  --surface: #182443;
+  --surface-2: #1f2c50;
+  --surface-3: #2c3b63;
+  --column: #131d38;
+  --border: #2c3b63;
+  --text: #f6e7d3;
+  --text-2: #d9c8b0;
+  --muted: #a9b2cc;
+  --accent: #ff9a4a;
+  --brand-orange: #ffd166;
+  --danger: #ff6b5c;
+  --warn: #ffd166;
+  --ok: #7bd88f;
+  --on-accent: #2b1405;
+  --shadow: 0 1px 2px #00000080;
+  --shadow-lg: 0 10px 40px #000000b3;
+  color-scheme: dark;
+}
+/* ---------- Walkie-Talkie: an Easter-egg style (over, answered with over and out). Army green and amber screen text; light is canvas. ---------- */
+:root[data-style="walkie"] {
+  --bg: #e9e3cc;
+  --surface: #f6f2e2;
+  --surface-2: #ddd5b8;
+  --surface-3: #d2c9a7;
+  --column: #ddd5b8;
+  --border: #bdb48f;
+  --text: #2a2d1b;
+  --text-2: #474b30;
+  --muted: #5f6244;
+  --accent: #4f5f24;
+  --brand-orange: #b35d0e;
+  --danger: #b3261e;
+  --warn: #8a5a00;
+  --ok: #3d6b1f;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="walkie"]:not([data-theme="light"]) {
+    --bg: #2a2f1c;
+    --surface: #343a24;
+    --surface-2: #3c4329;
+    --surface-3: #4a5232;
+    --column: #23281a;
+    --border: #59623d;
+    --text: #ffc65c;
+    --text-2: #e6b257;
+    --muted: #b39a62;
+    --accent: #ffb02e;
+    --brand-orange: #e2572b;
+    --danger: #ff6a4d;
+    --warn: #ffd166;
+    --ok: #a6d96a;
+    --on-accent: #241a03;
+    --shadow: 0 1px 2px #00000080;
+    --shadow-lg: 0 10px 40px #000000b3;
+    color-scheme: dark;
+  }
+}
+:root[data-style="walkie"][data-theme="dark"] {
+  --bg: #2a2f1c;
+  --surface: #343a24;
+  --surface-2: #3c4329;
+  --surface-3: #4a5232;
+  --column: #23281a;
+  --border: #59623d;
+  --text: #ffc65c;
+  --text-2: #e6b257;
+  --muted: #b39a62;
+  --accent: #ffb02e;
+  --brand-orange: #e2572b;
+  --danger: #ff6a4d;
+  --warn: #ffd166;
+  --ok: #a6d96a;
+  --on-accent: #241a03;
+  --shadow: 0 1px 2px #00000080;
+  --shadow-lg: 0 10px 40px #000000b3;
+  color-scheme: dark;
+}
+/* ---------- Dial-Up: an Easter-egg style (brb, g2g and ttyl in one chat). Gray windows on a teal desktop, square corners, beveled edges. ---------- */
+:root[data-style="dialup"] {
+  --bg: #d2cec4;
+  --surface: #ffffff;
+  --surface-2: #e4e1d9;
+  --surface-3: #c9c5ba;
+  --column: #c0bcb2;
+  --border: #77736b;
+  --text: #1b1b1b;
+  --text-2: #333333;
+  --muted: #555555;
+  --accent: #1c3f94;
+  --brand-orange: #b8580f;
+  --danger: #a8231b;
+  --warn: #7a5200;
+  --ok: #1f6b2a;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="dialup"]:not([data-theme="light"]) {
+    --bg: #23252a;
+    --surface: #2b2d33;
+    --surface-2: #34373e;
+    --surface-3: #40434b;
+    --column: #1d1f23;
+    --border: #5a5e68;
+    --text: #e6e6e6;
+    --text-2: #c8c8c8;
+    --muted: #a0a0a0;
+    --accent: #7aa2ff;
+    --brand-orange: #e8a33d;
+    --danger: #ff7b72;
+    --warn: #e8c547;
+    --ok: #6fd08c;
+    --on-accent: #0b1530;
+    --shadow: 0 1px 2px #00000080;
+    --shadow-lg: 0 10px 40px #000000b3;
+    color-scheme: dark;
+  }
+}
+:root[data-style="dialup"][data-theme="dark"] {
+  --bg: #23252a;
+  --surface: #2b2d33;
+  --surface-2: #34373e;
+  --surface-3: #40434b;
+  --column: #1d1f23;
+  --border: #5a5e68;
+  --text: #e6e6e6;
+  --text-2: #c8c8c8;
+  --muted: #a0a0a0;
+  --accent: #7aa2ff;
+  --brand-orange: #e8a33d;
+  --danger: #ff7b72;
+  --warn: #e8c547;
+  --ok: #6fd08c;
+  --on-accent: #0b1530;
+  --shadow: 0 1px 2px #00000080;
+  --shadow-lg: 0 10px 40px #000000b3;
+  color-scheme: dark;
+}
+/* ---------- Nice List: an Easter-egg style (a Santa card's checklist, checked twice). Pine green, gold and cranberry; light is fresh snow. ---------- */
+:root[data-style="nicelist"] {
+  --bg: #f6f8f7;
+  --surface: #ffffff;
+  --surface-2: #eaf1ee;
+  --surface-3: #d5e2dc;
+  --column: #eaf1ee;
+  --border: #d5e2dc;
+  --text: #14291f;
+  --text-2: #2f4a3c;
+  --muted: #536d60;
+  --accent: #b3262f;
+  --brand-orange: #1f7a4d;
+  --danger: #b3262f;
+  --warn: #8a5a00;
+  --ok: #1f7a4d;
+  --on-accent: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="nicelist"]:not([data-theme="light"]) {
+    --bg: #143a2b;
+    --surface: #1d4c39;
+    --surface-2: #245742;
+    --surface-3: #2c654d;
+    --column: #183f2f;
+    --border: #417a62;
+    --text: #fbf4e4;
+    --text-2: #dfe9e2;
+    --muted: #b4ccbf;
+    --accent: #f2c14e;
+    --brand-orange: #ff6b70;
+    --danger: #ff7b7f;
+    --warn: #f2c14e;
+    --ok: #8fe0a8;
+    --on-accent: #3a2802;
+    --shadow: 0 1px 2px #00000080;
+    --shadow-lg: 0 10px 40px #000000b3;
+    color-scheme: dark;
+  }
+}
+:root[data-style="nicelist"][data-theme="dark"] {
+  --bg: #143a2b;
+  --surface: #1d4c39;
+  --surface-2: #245742;
+  --surface-3: #2c654d;
+  --column: #183f2f;
+  --border: #417a62;
+  --text: #fbf4e4;
+  --text-2: #dfe9e2;
+  --muted: #b4ccbf;
+  --accent: #f2c14e;
+  --brand-orange: #ff6b70;
+  --danger: #ff7b7f;
+  --warn: #f2c14e;
+  --ok: #8fe0a8;
+  --on-accent: #3a2802;
+  --shadow: 0 1px 2px #00000080;
+  --shadow-lg: 0 10px 40px #000000b3;
+  color-scheme: dark;
+}
+
+/* Campfire: stars overhead and a warm glow from the bottom; the wordmark burns from ember to cream. */
+:root[data-style="campfire"] body {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 8%, color-mix(in srgb, var(--text) 70%, transparent) 99%, transparent),
+    radial-gradient(1px 1px at 34% 4%, color-mix(in srgb, var(--text) 60%, transparent) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 58% 11%, color-mix(in srgb, var(--text) 60%, transparent) 99%, transparent),
+    radial-gradient(1px 1px at 77% 6%, color-mix(in srgb, var(--text) 70%, transparent) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 91% 14%, color-mix(in srgb, var(--text) 50%, transparent) 99%, transparent),
+    radial-gradient(1200px 300px at 50% 115%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    var(--bg);
+}
+:root[data-style="campfire"] .wordmark, :root[data-style="campfire"] .wordmark span,
+:root[data-style="nicelist"] .wordmark, :root[data-style="nicelist"] .wordmark span {
+  background: linear-gradient(90deg, var(--accent), var(--brand-orange));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-style="campfire"] .wordmark, :root[data-style="campfire"] .wordmark span { background-image: linear-gradient(90deg, var(--accent), var(--text)); }
+:root[data-style="campfire"] .column { border-top: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); }
+.campfire-mark .cf-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: cf-flicker .9s ease-in-out infinite alternate; }
+.campfire-mark .cf-flame.b { animation-duration: .7s; animation-delay: -.3s; }
+.campfire-mark .cf-flame.c { animation-duration: 1.1s; animation-delay: -.5s; }
+.campfire-mark .cf-spark { animation: cf-spark 1.8s ease-out infinite; }
+.campfire-mark .cf-spark.b { animation-delay: -.9s; }
+@keyframes cf-flicker { 0% { transform: scale(1, 1); } 50% { transform: scale(.94, 1.06) skewX(-2deg); } 100% { transform: scale(1.03, .95) skewX(2deg); } }
+@keyframes cf-spark { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-160px); opacity: 0; } }
+
+/* Walkie-Talkie: a rubber-grip texture, a typewriter font and square, chunky buttons. */
+:root[data-style="walkie"] { --radius: 4px; }
+:root[data-style="walkie"] body {
+  font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace;
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text) 4%, transparent) 6px 7px), var(--bg);
+}
+:root[data-style="walkie"] .btn.primary { box-shadow: inset 0 -3px 0 color-mix(in srgb, #000 30%, transparent); text-transform: uppercase; letter-spacing: .04em; }
+:root[data-style="walkie"] .wordmark, :root[data-style="walkie"] .wordmark span { color: var(--accent); letter-spacing: .02em; }
+.walkie-mark .wt-light { animation: wt-blink 2.4s steps(1) infinite; }
+.brand:hover .walkie-mark .wt-bars rect, .brand.egg-found .walkie-mark .wt-bars rect { transform-box: fill-box; transform-origin: 50% 100%; animation: wt-signal .5s ease-in-out infinite alternate; }
+.walkie-mark .wt-bars rect:nth-child(2) { animation-delay: -.2s; }
+.walkie-mark .wt-bars rect:nth-child(3) { animation-delay: -.35s; }
+@keyframes wt-blink { 0%, 80% { opacity: 1; } 90% { opacity: .2; } }
+@keyframes wt-signal { from { transform: scaleY(1); } to { transform: scaleY(.4); } }
+
+/* Dial-Up: a teal desktop for the sidebar, gray windows with beveled edges, square corners. */
+:root[data-style="dialup"] { --radius: 0px; }
+:root[data-style="dialup"] body { font-family: Verdana, Tahoma, "DejaVu Sans", sans-serif; }
+:root[data-style="dialup"] .sidebar { --text: #ffffff; --text-2: #e6f4f4; --muted: #cfe6e6; --surface-2: #3d9397; --surface-3: #4aa2a6; --border: #1f6568; background: #2f8286; }
+:root[data-style="dialup"][data-theme="dark"] .sidebar { background: #0f3d40; --surface-2: #1a5154; --surface-3: #22605f; }
+@media (prefers-color-scheme: dark) { :root[data-style="dialup"]:not([data-theme="light"]) .sidebar { background: #0f3d40; --surface-2: #1a5154; --surface-3: #22605f; } }
+:root[data-style="dialup"] .sidebar .nav-item.active { background: #1c3f94; color: #fff; }
+:root[data-style="dialup"] .btn, :root[data-style="dialup"] .column, :root[data-style="dialup"] .card-tile, :root[data-style="dialup"] .modal {
+  border-radius: 0; border: 2px solid; border-color: color-mix(in srgb, #fff 85%, var(--border)) var(--border) var(--border) color-mix(in srgb, #fff 85%, var(--border)); box-shadow: none;
+}
+:root[data-style="dialup"] .column-header { background: var(--accent); color: var(--on-accent); margin: -2px -2px 6px; padding: 5px 8px; }
+:root[data-style="dialup"] .column-header * { color: inherit; }
+:root[data-style="dialup"] .column-header .count { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
+:root[data-style="dialup"] .wordmark, :root[data-style="dialup"] .wordmark span { color: #fff; font-style: italic; }
+.dialup-mark .du-blocks rect { animation: du-load 2.2s steps(1) infinite; }
+.dialup-mark .du-blocks rect:nth-child(even) { animation-delay: -1.1s; }
+@keyframes du-load { 0%, 70% { opacity: 1; } 85% { opacity: .35; } }
+
+/* Nice List: lights strung along the top, snow on top of each column, a few slow snowflakes. */
+:root[data-style="nicelist"] .board-header { position: relative; }
+:root[data-style="nicelist"] .board-header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -13px; height: 16px; pointer-events: none; z-index: 2;
+  background:
+    linear-gradient(#0b241a, #0b241a) 0 2px / 100% 2px no-repeat,
+    radial-gradient(circle at 12px 9px, #e5484d 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 36px 11px, #f2c14e 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 60px 9px, #5fb3ee 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
+    radial-gradient(circle at 84px 11px, #4fb07a 4px, transparent 5px) 0 0 / 96px 16px repeat-x;
+  animation: nl-lights 3s steps(1) infinite;
+}
+@keyframes nl-lights { 50% { filter: brightness(1.35) saturate(1.2); } }
+:root[data-style="nicelist"] .column { border-top: 7px solid #f3f7f6; box-shadow: 0 -1px 0 #ffffff inset; }
+:root[data-style="nicelist"][data-theme="light"] .column { border-top-color: #ffffff; outline: 1px solid var(--border); }
+@media (prefers-color-scheme: light) { :root[data-style="nicelist"]:not([data-theme="dark"]) .column { border-top-color: #ffffff; outline: 1px solid var(--border); } }
+:root[data-style="nicelist"] body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .5;
+  background-image: radial-gradient(2px 2px at 10% 20%, #fff 99%, transparent), radial-gradient(3px 3px at 30% 60%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 55% 35%, #fff 99%, transparent), radial-gradient(2.5px 2.5px at 75% 75%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 90% 10%, #fff 99%, transparent);
+  background-size: 420px 420px; animation: nl-snow 30s linear infinite;
+}
+:root[data-style="nicelist"][data-theme="light"] body::after { display: none; }
+@media (prefers-color-scheme: light) { :root[data-style="nicelist"]:not([data-theme="dark"]) body::after { display: none; } }
+.nicelist-mark .nl-star { transform-box: fill-box; transform-origin: 50% 50%; animation: nl-twinkle 2s ease-in-out infinite; }
+@keyframes nl-snow { from { background-position: 0 0; } to { background-position: 40px 420px; } }
+@keyframes nl-twinkle { 50% { transform: scale(1.15) rotate(12deg); } }
+
+.seg.style-seg { flex-wrap: wrap; }
+.seg.style-seg button { white-space: nowrap; }
+
+/* Finishing a card: sparks (Campfire), a cracker pop (Nice List), a stamp (Walkie-Talkie, Dial-Up). */
+.egg-burst { position: fixed; inset: 0; pointer-events: none; z-index: 400; }
+.egg-burst i { position: absolute; width: 6px; height: 6px; border-radius: 1px; animation: egg-fly 1.1s ease-out forwards; }
+@keyframes egg-fly { to { transform: translate(var(--x), var(--y)) rotate(200deg); opacity: 0; } }
+.egg-stamp { position: fixed; translate: -100% -50%; z-index: 400; pointer-events: none; padding: 2px 8px; font-weight: 700; font-size: 12px; animation: egg-stamp 1.3s ease-out forwards; }
+.egg-stamp.walkie { background: var(--accent); color: var(--on-accent); font-family: ui-monospace, monospace; letter-spacing: .12em; transform: rotate(-6deg); }
+.egg-stamp.dialup { background: #1c3f94; color: #fff; border: 2px solid; border-color: #fff #66625b #66625b #fff; }
+@keyframes egg-stamp { 0% { opacity: 0; scale: 1.6; } 15% { opacity: 1; scale: 1; } 75% { opacity: 1; translate: -100% -50%; } 100% { opacity: 0; translate: -100% -140%; } }
+.brand.egg-found { animation: egg-found .6s ease-in-out 3; }
+@keyframes egg-found { 50% { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .campfire-mark *, .walkie-mark *, .dialup-mark *, .nicelist-mark *, .brand.egg-found { animation: none !important; }
+  :root[data-style="nicelist"] body::after, :root[data-style="nicelist"] .board-header::after { animation: none; }
+}
+html[data-reducemotion] :is(.campfire-mark, .walkie-mark, .dialup-mark, .nicelist-mark) *, html[data-reducemotion] .brand.egg-found { animation: none !important; }
+html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after { animation: none; }
+
 /* "New in Zomello" after an update */
 .whats-new { padding: 22px 24px 18px; }
 .whats-new-head { display: flex; align-items: center; gap: 10px; color: var(--accent); margin-bottom: 6px; }

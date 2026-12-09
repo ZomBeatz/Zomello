@@ -19,8 +19,8 @@ const BUILT = [
 ];
 
 /** Hidden extras stay out of the file people translate, so it doesn't give them away. */
-const HIDDEN_FILES = /^(easterEgg|undead|partyCat)\.ts$|SpinCat/;
-const HIDDEN = /Bass Drop|Party Cat|Undead|Beat pads|^Pad \d|braa|found styles|styles you've found|Hidden again|cat sing|Spinning cat|classic Zomello|[🎧🐱🧟]/iu;
+const HIDDEN_FILES = /^(easterEgg|undead|partyCat|hiddenStyles)\.ts$|SpinCat/;
+const HIDDEN = /Bass Drop|Party Cat|Undead|Beat pads|^Pad \d|braa|found styles|styles you've found|Hidden again|cat sing|Spinning cat|classic Zomello|Campfire|Walkie-Talkie|Dial-Up|Nice List|[🎧🐱🧟🔥📻💾🎄]/iu;
 /** Nothing to translate: names, keys and symbols. */
 const SAME = /^(Zomello:?|Google Calendar|Outlook:|Apple Calendar:|Android:|Trello:|Microsoft Planner:|iPhone ?\/ ?iPad:|Windows \/ Mac:|Mac|Esc|(Ctrl|Alt)[ +].)$/;
 

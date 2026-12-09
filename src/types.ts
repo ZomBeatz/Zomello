@@ -458,7 +458,7 @@ export interface Settings {
   features?: Partial<Record<import("./features").Feature, boolean>>;
 }
 
-export type AppStyle = "classic" | "bassdrop" | "partycat" | "undead";
+export type AppStyle = "classic" | "bassdrop" | "partycat" | "undead" | "campfire" | "walkie" | "dialup" | "nicelist";
 
 /** On a Zomello Server board: the owner, "member" (can change anything), "check" (comments, plus status and checklist ticks on their own cards) "view", or one of the board's own roles ("r:" and its id). */
 export type MemberRole = "owner" | "member" | "check" | "view" | `r:${string}`;

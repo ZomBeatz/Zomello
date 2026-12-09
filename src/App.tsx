@@ -56,6 +56,7 @@ import { AiDialog } from "./components/AiDialog";
 import { ConnectionBanner, SecureBanner } from "./components/RemoteGate";
 import { WelcomeGuide } from "./components/WelcomeGuide";
 import { watchForBraaains } from "./undead";
+import { watchCards, watchChats } from "./hiddenStyles";
 import { useWhatsNew, WhatsNew, whatsNewDue } from "./components/WhatsNew";
 import { CardDisplayHost } from "./components/CardDisplay";
 import { PeopleAccessHost } from "./components/PeopleAccess";
@@ -114,6 +115,11 @@ export default function App() {
   }, [loaded]);
   // Easter egg: a card called "Braaains" (watched in one window only, so it toasts once).
   useEffect(() => (loaded && !isExtraWindow ? watchForBraaains() : undefined), [loaded]);
+  useEffect(() => {
+    if (!loaded || isExtraWindow) return;
+    const a = watchCards(), b = watchChats();
+    return () => (a(), b());
+  }, [loaded]);
 
   // Android: text shared to Zomello from another app opens Quick add (wherever its boards are).
   useEffect(() => {

@@ -9,6 +9,10 @@ export function LogoMark({ size = 28, animate = false }: { size?: number; animat
   if (style === "bassdrop") return <BassDropMark size={size} animate={animate} />;
   if (style === "partycat") return <PartyCatMark size={size} animate={animate} />;
   if (style === "undead") return <UndeadMark size={size} animate={animate} />;
+  if (style === "campfire") return <CampfireMark size={size} />;
+  if (style === "walkie") return <WalkieMark size={size} />;
+  if (style === "dialup") return <DialUpMark size={size} />;
+  if (style === "nicelist") return <NiceListMark size={size} />;
   return (
     <svg width={size} height={size} viewBox="48 48 928 928" aria-hidden="true">
       <defs>
@@ -178,6 +182,42 @@ function UndeadMark({ size, animate }: { size: number; animate: boolean }) {
       </g>
       {/* fresh earth */}
       <path d="M 300 772 Q 512 712 724 772 Z" fill="#2c3a25" />
+    </svg>
+  );
+}
+
+/** Campfire: the columns are flames on crossed logs, under the stars. They flicker. */
+function CampfireMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="48 48 928 928" aria-hidden="true" className="campfire-mark">
+      <rect x="48" y="48" width="928" height="928" rx="208" fill="#0f1830" /><circle cx="180" cy="190" r="12" fill="#f7edcf" /><circle cx="300" cy="130" r="8" fill="#f7edcf" /><circle cx="720" cy="150" r="12" fill="#f7edcf" /><circle cx="850" cy="250" r="8" fill="#f7edcf" /><circle cx="520" cy="170" r="12" fill="#f7edcf" /><circle cx="640" cy="250" r="8" fill="#f7edcf" /><circle cx="260" cy="300" r="12" fill="#f7edcf" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#070c1a" strokeWidth="64" strokeLinecap="round" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#ff9a4a" strokeWidth="30" strokeLinecap="round" /><rect x="196" y="500" width="84" height="264" rx="30" fill="#ff9a4a" /><rect x="150" y="522" width="86" height="220" rx="30" fill="#070c1a" /><rect x="744" y="500" width="84" height="264" rx="30" fill="#ff9a4a" /><rect x="788" y="522" width="86" height="220" rx="30" fill="#070c1a" /><g className="cf-flame"><path d="M392 360C399 441 430 505 430 627C430 724 411 764 382 764C353 764 334 724 334 627C334 562 342 522 349 465C357 505 363 530 369 522C372 465 382 408 392 360Z" fill="#f2632c" /><path d="M387 530C391 575 407 611 407 678C407 732 397 754 382 754C367 754 357 732 357 678C357 642 361 620 365 588C369 611 372 624 375 620C377 588 382 557 387 530Z" fill="#ffb347" /></g><g className="cf-flame b"><path d="M502 470C495 529 464 576 464 664C464 735 483 764 512 764C541 764 560 735 560 664C560 617 552 588 545 546C537 576 531 593 525 588C522 546 512 505 502 470Z" fill="#ff9a4a" /><path d="M507 593C503 625 487 651 487 699C487 738 497 754 512 754C527 754 537 738 537 699C537 674 533 657 529 635C525 651 522 661 519 657C517 635 512 612 507 593Z" fill="#ffd98a" /></g><g className="cf-flame c"><path d="M652 570C659 609 690 640 690 698C690 745 671 764 642 764C613 764 594 745 594 698C594 667 602 648 609 620C617 640 623 651 629 648C632 620 642 593 652 570Z" fill="#ffd166" /><path d="M647 651C651 672 667 688 667 719C667 744 657 754 642 754C627 754 617 744 617 719C617 702 621 692 625 678C629 688 632 694 635 692C637 678 642 663 647 651Z" fill="#fff1c7" /></g><rect x="300" y="770" width="424" height="40" rx="20" fill="#82512f" transform="rotate(5 512 790)" /><rect x="300" y="770" width="424" height="40" rx="20" fill="#6a4128" transform="rotate(-5 512 790)" /><circle className="cf-spark" cx="560" cy="420" r="9" fill="#ff9a4a" /><circle className="cf-spark b" cx="660" cy="520" r="10" fill="#ffd166" />
+    </svg>
+  );
+}
+
+/** Walkie-Talkie: signal bars, an antenna and a handset on a coiled cord. */
+function WalkieMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="48 48 928 928" aria-hidden="true" className="walkie-mark">
+      <rect x="48" y="48" width="928" height="928" rx="208" fill="#3b4229" /><rect x="700" y="96" width="26" height="150" rx="13" fill="#1d2114" /><circle className="wt-light" cx="713" cy="96" r="22" fill="#ffb02e" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#1d2114" strokeWidth="64" strokeLinecap="round" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#ffb02e" strokeWidth="30" strokeLinecap="round" /><rect x="196" y="500" width="84" height="264" rx="30" fill="#ffb02e" /><rect x="150" y="522" width="86" height="220" rx="30" fill="#1d2114" /><rect x="744" y="500" width="84" height="264" rx="30" fill="#ffb02e" /><rect x="788" y="522" width="86" height="220" rx="30" fill="#1d2114" /><path d="M238 742C238 860 330 880 420 860" fill="none" stroke="#1d2114" strokeWidth="26" strokeLinecap="round" /><rect x="400" y="832" width="88" height="56" rx="28" fill="#ffb02e" /><g className="wt-bars"><rect x="334" y="590" width="96" height="174" rx="8" fill="#a8741a" /><rect x="464" y="500" width="96" height="264" rx="8" fill="#d6911f" /><rect x="594" y="400" width="96" height="364" rx="8" fill="#ffb02e" /></g>
+    </svg>
+  );
+}
+
+/** Dial-Up: an old gray window with a blue title bar; the columns fill up like a loading bar. */
+function DialUpMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="48 48 928 928" aria-hidden="true" className="dialup-mark">
+      <rect x="72" y="72" width="880" height="880" rx="40" fill="#d2cec4" /><path d="M72 940V72H940" fill="none" stroke="#ffffff" strokeWidth="24" /><path d="M84 940H940V84" fill="none" stroke="#66625b" strokeWidth="24" /><rect x="108" y="108" width="808" height="110" fill="#1c3f94" /><rect x="730" y="135" width="44" height="44" fill="#d2cec4" /><rect x="788" y="135" width="44" height="44" fill="#d2cec4" /><rect x="846" y="135" width="44" height="44" fill="#d2cec4" /><rect x="150" y="146" width="300" height="34" fill="#ffffff" opacity=".85" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#1b1b1b" strokeWidth="64" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#2f8286" strokeWidth="28" /><rect x="196" y="500" width="84" height="264" rx="6" fill="#2f8286" /><rect x="150" y="522" width="86" height="220" rx="6" fill="#1b1b1b" /><rect x="744" y="500" width="84" height="264" rx="6" fill="#2f8286" /><rect x="788" y="522" width="86" height="220" rx="6" fill="#1b1b1b" /><g className="du-blocks"><rect x="334" y="724" width="96" height="38" fill="#1c3f94" /><rect x="334" y="678" width="96" height="38" fill="#1c3f94" /><rect x="334" y="632" width="96" height="38" fill="#1c3f94" /><rect x="334" y="586" width="96" height="38" fill="#1c3f94" /><rect x="334" y="540" width="96" height="38" fill="#1c3f94" /><rect x="334" y="494" width="96" height="38" fill="#1c3f94" /><rect x="334" y="448" width="96" height="38" fill="#1c3f94" /><rect x="464" y="724" width="96" height="38" fill="#1c3f94" /><rect x="464" y="678" width="96" height="38" fill="#1c3f94" /><rect x="464" y="632" width="96" height="38" fill="#1c3f94" /><rect x="464" y="586" width="96" height="38" fill="#1c3f94" /><rect x="464" y="540" width="96" height="38" fill="#1c3f94" /><rect x="594" y="724" width="96" height="38" fill="#1c3f94" /><rect x="594" y="678" width="96" height="38" fill="#1c3f94" /><rect x="594" y="632" width="96" height="38" fill="#1c3f94" /></g>
+    </svg>
+  );
+}
+
+/** Nice List: a candy-cane headband, snowy pine trees and a gold star. */
+function NiceListMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="48 48 928 928" aria-hidden="true" className="nicelist-mark">
+      <rect x="48" y="48" width="928" height="928" rx="208" fill="#143a2b" /><circle cx="190" cy="210" r="13" fill="#ffffff" /><circle cx="830" cy="180" r="13" fill="#ffffff" /><circle cx="300" cy="320" r="13" fill="#ffffff" /><circle cx="760" cy="330" r="13" fill="#ffffff" /><circle cx="870" cy="420" r="13" fill="#ffffff" /><circle cx="150" cy="400" r="13" fill="#ffffff" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#0b241a" strokeWidth="64" strokeLinecap="round" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#ffffff" strokeWidth="30" strokeLinecap="round" /><path d="M 214 600 A 298 298 0 0 1 810 600" fill="none" stroke="#e5484d" strokeWidth="30" strokeDasharray="34 34" /><rect x="196" y="500" width="84" height="264" rx="30" fill="#e5484d" /><rect x="150" y="522" width="86" height="220" rx="30" fill="#0b241a" /><rect x="744" y="500" width="84" height="264" rx="30" fill="#e5484d" /><rect x="788" y="522" width="86" height="220" rx="30" fill="#0b241a" /><rect x="334" y="400" width="96" height="364" rx="30" fill="#2d8a5b" /><rect x="464" y="500" width="96" height="264" rx="30" fill="#3a9d68" /><rect x="594" y="590" width="96" height="174" rx="30" fill="#4fb07a" /><rect x="334" y="400" width="96" height="58" rx="29" fill="#ffffff" /><rect x="464" y="500" width="96" height="58" rx="29" fill="#ffffff" /><rect x="594" y="590" width="96" height="58" rx="29" fill="#ffffff" /><path className="nl-star" d="M382 300L400 346L448 348L410 378L424 424L382 398L340 424L354 378L316 348L364 346Z" fill="#f2c14e" />
     </svg>
   );
 }
