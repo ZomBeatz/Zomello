@@ -19,7 +19,7 @@ fn safe_name(name: &str) -> String {
     if s.is_empty() { "file".into() } else { s.chars().take(120).collect() }
 }
 
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -65,16 +65,19 @@ pub async fn file(State(app): State<App>, headers: HeaderMap, UrlPath(rel): UrlP
     let allowed = {
         let db = app.db.lock().unwrap();
         let mine = db.query_row("SELECT 1 FROM attachments WHERE rel = ? AND uploader = ?", params![rel, user.id], |_| Ok(())).optional().ok().flatten().is_some();
-        mine || ["cards", "boards"].iter().any(|t| {
-            db.query_row(
-                &format!("SELECT 1 FROM {t} x JOIN members m ON m.board_id = {} WHERE m.user_id = ? AND instr(x.data, ?) > 0 LIMIT 1", if *t == "boards" { "x.id" } else { "x.board_id" }),
-                params![user.id, rel],
-                |_| Ok(()),
-            )
-            .optional()
-            .ok()
-            .flatten()
-            .is_some()
+        mine || crate::sync::boards_of(&db, &user.id).iter().any(|board| {
+            let Some(a) = crate::access::of(&db, board, &user.id) else { return false };
+            let has = |sql: &str| db.query_row(sql, params![board, rel], |_| Ok(())).is_ok();
+            // On a card in a bucket they can see, in the board itself, or in a chat they can read.
+            let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ? AND instr(data, ?) > 0").unwrap();
+            let on_card = st
+                .query_map(params![board, rel], |r| r.get::<_, String>(0))
+                .unwrap()
+                .flatten()
+                .any(|d| serde_json::from_str::<Value>(&d).is_ok_and(|c| a.sees(c["listId"].as_str())));
+            on_card
+                || has("SELECT 1 FROM boards WHERE id = ? AND instr(data, ?) > 0")
+                || crate::chat::may_read(&db, board, &user.id) && has("SELECT 1 FROM messages WHERE board_id = ? AND instr(files, ?) > 0 LIMIT 1")
         })
     };
     if !allowed {
@@ -82,7 +85,9 @@ pub async fn file(State(app): State<App>, headers: HeaderMap, UrlPath(rel): UrlP
     }
     let bytes = tokio::fs::read(&path).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
     let mime = mime_guess::from_path(&path).first_or_octet_stream().to_string();
-    Ok(([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "private, max-age=86400".into())], bytes).into_response())
+    // An uploaded web page or drawing can't run anything here. (Browsers' PDF viewers don't open in a sandbox.)
+    let csp = if mime == "application/pdf" { "script-src 'none'" } else { "sandbox" };
+    Ok(([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "private, max-age=86400".into()), (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()), (header::CONTENT_SECURITY_POLICY, csp.into())], bytes).into_response())
 }
 
 /// GET /api/calendar/{board}/{feed}: a board's calendar feed, fetched by the server. Only addresses

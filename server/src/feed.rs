@@ -61,6 +61,7 @@ pub async fn calendar(State(app): State<App>, UrlPath(file): UrlPath<String>) ->
     let mut boards = Vec::new();
     let mut lists = Vec::new();
     let mut cards = Vec::new();
+    let mut access = std::collections::HashMap::new();
     let mut st = db.prepare("SELECT b.data FROM boards b JOIN members m ON m.board_id = b.id WHERE m.user_id = ?").unwrap();
     for data in st.query_map([&user], |r| r.get::<_, String>(0)).unwrap().flatten() {
         if let Ok(b) = serde_json::from_str::<Value>(&data) {
@@ -73,7 +74,11 @@ pub async fn calendar(State(app): State<App>, UrlPath(file): UrlPath<String>) ->
             .unwrap();
         for data in st.query_map([&user], |r| r.get::<_, String>(0)).unwrap().flatten() {
             if let Ok(v) = serde_json::from_str::<Value>(&data) {
-                out.push(v);
+                let board = v["boardId"].as_str().unwrap_or("");
+                let list = v[if table == "lists" { "id" } else { "listId" }].as_str();
+                if access.entry(board.to_string()).or_insert_with(|| crate::access::of(&db, board, &user)).as_ref().is_some_and(|a| a.sees(list)) {
+                    out.push(v);
+                }
             }
         }
     }

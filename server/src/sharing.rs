@@ -3,7 +3,7 @@
 //! change anything ("member"), check off ("check": comments, plus status and checklist ticks on
 //! their own cards) or only see the board ("view"); the owner picks, and can change it later.
 
-use crate::{auth, db, err, now, random_hex, App, ApiResult, Event};
+use crate::{access, auth, db, err, now, random_hex, App, ApiResult, Event};
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
@@ -27,6 +27,16 @@ fn reload(app: &App, board: &str, also: &[&str]) {
     let mut users = db::member_ids(&app.db.lock().unwrap(), board).unwrap_or_default();
     users.extend(also.iter().map(|s| s.to_string()));
     app.send(Event { users, kind: "reload", from: String::new(), json: "{}".into() });
+}
+
+/// May `user` invite, remove or re-role someone who has (or gets) `role`? The owner and admins: always.
+/// A role that may invite: only for roles below it in the list, so nobody can hand out more than they have.
+fn may_manage(db: &rusqlite::Connection, board: &str, user: &db::User, role: &str) -> bool {
+    if user.is_admin || db::board_owner(db, board).ok().flatten().as_deref() == Some(user.id.as_str()) {
+        return true;
+    }
+    let Some(a) = access::of(db, board, &user.id).filter(|a| a.invite) else { return false };
+    role == "view" || role.starts_with("r:") && access::of_role(&access::roles(db, board), role).rank > a.rank
 }
 
 /// GET /api/boards/{id}/sharing: members and pending invitations.
@@ -66,14 +76,14 @@ pub struct InviteReq {
 pub async fn invite(State(app): State<App>, headers: HeaderMap, Path(board): Path<String>, Json(req): Json<InviteReq>) -> ApiResult {
     let user = auth::require(&app, &headers)?;
     let role = req.role.unwrap_or_else(|| "member".into());
-    if !db::valid_role(&role) {
-        return Err(err(StatusCode::BAD_REQUEST, "Pick what they can do: edit, check off or view."));
-    }
     let to = {
         let db = app.db.lock().unwrap();
-        let owner = db::board_owner(&db, &board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
-        if owner != user.id && !user.is_admin {
-            return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can invite people."));
+        db::board_owner(&db, &board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
+        if !db::valid_role(&db, &board, &role) {
+            return Err(err(StatusCode::BAD_REQUEST, "Pick what they can do."));
+        }
+        if !may_manage(&db, &board, &user, &role) {
+            return Err(err(StatusCode::FORBIDDEN, "You can't invite people with that role."));
         }
         let (to, _) = db::user_by_name(&db, req.username.trim()).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "There's no one with that username."))?;
         if to.disabled {
@@ -124,7 +134,7 @@ pub async fn answer_invite(State(app): State<App>, headers: HeaderMap, Path((id,
         }
         db.execute("DELETE FROM invites WHERE id = ?", [&id]).ok();
         if answer == "accept" {
-            let role = if db::valid_role(&role) { role } else { "member".into() };
+            let role = if db::valid_role(&db, &board, &role) { role } else { "view".into() };
             db.execute("INSERT OR IGNORE INTO members (board_id, user_id, role, added) VALUES (?, ?, ?, ?)", params![board, user.id, role, now()]).ok();
         }
         board
@@ -139,15 +149,14 @@ pub async fn answer_invite(State(app): State<App>, headers: HeaderMap, Path((id,
 pub async fn cancel_invite(State(app): State<App>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult {
     let user = auth::require(&app, &headers)?;
     let db = app.db.lock().unwrap();
-    let (board, to): (String, String) = db
-        .query_row("SELECT board_id, to_user FROM invites WHERE id = ?", [&id], |r| Ok((r.get(0)?, r.get(1)?)))
+    let (board, to, role): (String, String, String) = db
+        .query_row("SELECT board_id, to_user, role FROM invites WHERE id = ?", [&id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .optional()
         .ok()
         .flatten()
         .ok_or_else(|| err(StatusCode::NOT_FOUND, "That invitation is gone."))?;
-    let owner = db::board_owner(&db, &board).ok().flatten();
-    if owner.as_deref() != Some(user.id.as_str()) && !user.is_admin {
-        return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can cancel invitations."));
+    if !may_manage(&db, &board, &user, &role) {
+        return Err(err(StatusCode::FORBIDDEN, "You can't cancel that invitation."));
     }
     db.execute("DELETE FROM invites WHERE id = ?", [&id]).ok();
     drop(db);
@@ -161,8 +170,8 @@ pub async fn remove_member(State(app): State<App>, headers: HeaderMap, Path((boa
     {
         let db = app.db.lock().unwrap();
         let owner = db::board_owner(&db, &board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
-        if owner != user.id && !user.is_admin {
-            return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can remove people."));
+        if !may_manage(&db, &board, &user, &db::role_of(&db, &board, &member).unwrap_or_default()) {
+            return Err(err(StatusCode::FORBIDDEN, "You can't remove them from this board."));
         }
         if member == owner {
             return Err(err(StatusCode::BAD_REQUEST, "The owner can't be removed. Give the board to someone else first."));
@@ -181,14 +190,15 @@ pub struct RoleReq {
 /// POST /api/boards/{id}/members/{user}: the owner (or an admin) changes what someone may do.
 pub async fn set_role(State(app): State<App>, headers: HeaderMap, Path((board, member)): Path<(String, String)>, Json(req): Json<RoleReq>) -> ApiResult {
     let user = auth::require(&app, &headers)?;
-    if !db::valid_role(&req.role) {
-        return Err(err(StatusCode::BAD_REQUEST, "Pick what they can do: edit, check off or view."));
-    }
     {
         let db = app.db.lock().unwrap();
         let owner = db::board_owner(&db, &board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
-        if owner != user.id && !user.is_admin {
-            return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can change what people can do."));
+        if !db::valid_role(&db, &board, &req.role) {
+            return Err(err(StatusCode::BAD_REQUEST, "Pick what they can do."));
+        }
+        let now_role = db::role_of(&db, &board, &member).unwrap_or_default();
+        if !may_manage(&db, &board, &user, &req.role) || !may_manage(&db, &board, &user, &now_role) {
+            return Err(err(StatusCode::FORBIDDEN, "You can't change what they can do."));
         }
         if member == owner {
             return Err(err(StatusCode::BAD_REQUEST, "The owner can always change everything."));

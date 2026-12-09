@@ -319,3 +319,172 @@ async fn calendar_links_are_private_and_can_be_turned_off() {
     assert_eq!(t.req("GET", &newer, None, None, None).await.status, 404);
     assert_eq!(t.req("GET", "/calendar/nope.ics", None, None, None).await.status, 404);
 }
+
+impl T {
+    async fn id_of(&self, who: &str) -> String {
+        self.get("/api/session", who).await.json()["user"]["id"].as_str().unwrap().to_string()
+    }
+    async fn card(&self, who: &str, id: &str) -> Value {
+        self.get("/api/data", who).await.json()["cards"][id].clone()
+    }
+    async fn save_card(&self, who: &str, card: &Value) -> Value {
+        self.post("/api/sync", who, json!({ "upserts": { "cards": [card] } })).await.json()["rejected"].clone()
+    }
+}
+
+#[tokio::test]
+async fn roles_hide_buckets_and_limit_inviting() {
+    let t = T::new();
+    let (pat, sam, alex) = t.people().await;
+    t.board(&pat, "b").await;
+    t.post("/api/sync", &pat, json!({ "upserts": { "lists": [{ "id": "secret", "boardId": "b", "title": "Gifts" }],
+        "cards": [{ "id": "gift", "boardId": "b", "listId": "secret", "title": "Surprise", "attachments": [{ "url": "attachments/x/y.png" }] }] } })).await;
+    t.share(&pat, "b", "sam", &sam).await;
+    assert!(t.post("/api/boards/b/options", &sam, json!({ "style": "roles" })).await.status == 403);
+    // Switching style changes nothing for people already there.
+    assert!(t.post("/api/boards/b/options", &pat, json!({ "style": "roles" })).await.ok());
+    let d = t.get("/api/data", &sam).await.json();
+    assert_eq!(d["boards"]["b"]["mine"]["level"], "edit");
+    assert!(d["boards"]["b"]["roles"][0].get("rules").is_none());
+
+    let roles = json!([
+        { "id": "top", "name": "Lead", "rules": { "full": true, "invite": true } },
+        { "id": "mid", "name": "Crew", "rules": { "otherBuckets": "work", "buckets": { "secret": "hidden" }, "comment": true, "details": true, "invite": true, "chat": "none" } },
+        { "id": "low", "name": "Guest", "rules": { "otherBuckets": "see" } }
+    ]);
+    assert!(t.post("/api/boards/b/options", &pat, json!({ "roles": roles })).await.ok());
+    let sam_id = t.id_of(&sam).await;
+    assert!(t.post(&format!("/api/boards/b/members/{sam_id}"), &pat, json!({ "role": "r:mid" })).await.ok());
+    let d = t.get("/api/data", &sam).await.json();
+    assert!(d["cards"].get("gift").is_none() && d["lists"].get("secret").is_none() && d["cards"].get("b-c").is_some());
+    // A hidden card can't be changed, deleted or followed, and a card can't be dropped in there.
+    t.save_card(&sam, &json!({ "id": "gift", "boardId": "b", "listId": "b-l", "title": "Found" })).await;
+    t.post("/api/sync", &sam, json!({ "deletes": { "cards": ["gift"] } })).await;
+    assert_eq!(t.card(&pat, "gift").await["title"], "Surprise");
+    assert_eq!(t.post("/api/cards/gift/watch", &sam, json!({})).await.status, 404);
+    // They may invite, but only to roles below their own, and can't promote themselves.
+    assert_eq!(t.post("/api/boards/b/invite", &sam, json!({ "username": "alex", "role": "r:top" })).await.status, 403);
+    assert_eq!(t.post("/api/boards/b/invite", &sam, json!({ "username": "alex", "role": "r:mid" })).await.status, 403);
+    assert_eq!(t.post("/api/boards/b/invite", &sam, json!({ "username": "alex" })).await.status, 403);
+    assert_eq!(t.post(&format!("/api/boards/b/members/{sam_id}"), &sam, json!({ "role": "r:low" })).await.status, 403);
+    assert!(t.post("/api/boards/b/invite", &sam, json!({ "username": "alex", "role": "r:low" })).await.ok());
+    let _ = alex;
+    // Simple would show the hidden bucket, so it's refused while someone has that role.
+    assert_eq!(t.post("/api/boards/b/options", &pat, json!({ "style": "simple" })).await.status, 409);
+}
+
+#[tokio::test]
+async fn live_changes_only_reach_people_who_can_see_them() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "open").await;
+    t.board(&pat, "mine").await;
+    t.share(&pat, "open", "sam", &sam).await;
+    let res = t.router.clone().oneshot(axum::http::Request::builder().uri("/api/events").header("cookie", &sam).body(Body::empty()).unwrap()).await.unwrap();
+    let mut body = res.into_body();
+    // One save that moves a card from the shared board to a private one, and changes the private board too.
+    t.post("/api/sync", &pat, json!({ "upserts": { "boards": [{ "id": "mine", "title": "Top secret" }], "cards": [{ "id": "open-c", "boardId": "mine", "listId": "mine-l", "title": "Private now" }] } })).await;
+    let mut got = String::new();
+    while !got.contains("event: ops") {
+        let f = tokio::time::timeout(std::time::Duration::from_secs(5), body.frame()).await.expect("an update").unwrap().unwrap();
+        got.push_str(&String::from_utf8_lossy(f.data_ref().unwrap()));
+    }
+    assert!(got.contains("open-c") && !got.contains("Private now") && !got.contains("Top secret"), "{got}");
+}
+
+#[tokio::test]
+async fn chat_inbox_blocking_and_reports() {
+    let t = T::new();
+    let (pat, sam, alex) = t.people().await;
+    t.board(&pat, "b").await;
+    t.share(&pat, "b", "sam", &sam).await;
+    let (pat_id, sam_id) = (t.id_of(&pat).await, t.id_of(&sam).await);
+    let say = |text: String| json!({ "text": text });
+    assert_eq!(t.get("/api/boards/b/chat", &sam).await.status, 403); // off until turned on
+    assert!(t.post("/api/boards/b/options", &pat, json!({ "chat": true })).await.ok());
+    assert_eq!(t.post("/api/boards/b/chat", &sam, say("hi".into())).await.status, 403); // house rules first
+    for who in [&pat, &sam, &alex] {
+        assert!(t.post("/api/me/agree", who, json!({})).await.ok());
+    }
+    let m = t.post("/api/boards/b/chat", &sam, say(format!("hi @[user:{pat_id}]"))).await.json();
+    let id = m["id"].as_i64().unwrap();
+    assert_eq!(t.get("/api/boards/b/chat", &alex).await.status, 403);
+    let s = t.get("/api/social", &pat).await.json();
+    assert_eq!((s["inbox"][0]["kind"].as_str(), s["chats"]["b"].as_i64()), (Some("chat-mention"), Some(1)));
+    assert_eq!(t.req("PATCH", &format!("/api/chat/{id}"), Some(&pat), Some(say("changed".into())), None).await.status, 403);
+    assert!(t.post(&format!("/api/chat/{id}/react"), &pat, json!({ "emoji": "🔥" })).await.ok());
+    assert_eq!(t.get("/api/boards/b/chat", &sam).await.json()["messages"][0]["reactions"][0]["users"][0], pat_id.as_str());
+
+    // Blocked: no more notifications from them.
+    t.post("/api/inbox/seen", &pat, json!({})).await;
+    t.post(&format!("/api/users/{sam_id}/block"), &pat, json!({})).await;
+    t.post("/api/boards/b/chat", &sam, say(format!("again @[user:{pat_id}]"))).await;
+    let s = t.get("/api/social", &pat).await.json();
+    assert_eq!((s["inbox"].as_array().unwrap().len(), s["chats"]["b"].as_i64()), (1, Some(0)));
+
+    // Comments are signed by the server, and nobody can rewrite someone else's.
+    let mut c = t.card(&sam, "b-c").await;
+    c["comments"] = json!([{ "id": "x", "text": "mine", "author": "Pat", "authorId": pat_id }]);
+    t.save_card(&sam, &c).await;
+    let mut c = t.card(&pat, "b-c").await;
+    assert_eq!((c["comments"][0]["author"].as_str(), c["comments"][0]["authorId"].as_str()), (Some("Sam"), Some(sam_id.as_str())));
+    c["comments"][0]["text"] = json!("rewritten");
+    t.save_card(&pat, &c).await;
+    assert_eq!(t.card(&pat, "b-c").await["comments"][0]["text"], "mine");
+
+    // Only people who can see it can report it; only admins see reports.
+    assert_eq!(t.post("/api/report", &alex, json!({ "kind": "message", "id": id.to_string() })).await.status, 404);
+    assert!(t.post("/api/report", &pat, json!({ "kind": "message", "id": id.to_string(), "reason": "spam" })).await.ok());
+    assert_eq!(t.get("/api/admin/safety", &sam).await.status, 403);
+    let r = t.get("/api/admin/safety", &pat).await.json()["reports"][0].clone();
+    assert_eq!(r["about"], "Sam");
+    assert!(t.post(&format!("/api/admin/reports/{}/remove", r["id"]), &pat, json!({})).await.ok());
+    assert_eq!(t.get("/api/boards/b/chat", &sam).await.json()["messages"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn approvers_forms_and_join_links() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b").await;
+    t.share(&pat, "b", "sam", &sam).await;
+    let pat_id = t.id_of(&pat).await;
+    t.post("/api/sync", &pat, json!({ "upserts": { "lists": [{ "id": "done", "boardId": "b", "title": "Done", "approvers": [pat_id] }] } })).await;
+    let mut c = t.card(&sam, "b-c").await;
+    c["listId"] = json!("done");
+    c["progress"] = json!("completed");
+    assert_eq!(t.save_card(&sam, &c).await.as_array().unwrap().len(), 1);
+    assert_eq!(t.card(&pat, "b-c").await["listId"], "b-l");
+    // Changing the bucket's settings doesn't get around it.
+    t.post("/api/sync", &sam, json!({ "upserts": { "lists": [{ "id": "done", "boardId": "b", "title": "Finished" }] } })).await;
+    let l = t.get("/api/data", &pat).await.json()["lists"]["done"].clone();
+    assert_eq!((l["title"].as_str(), l["approvers"][0].as_str()), (Some("Finished"), Some(pat_id.as_str())));
+    assert_eq!(t.save_card(&pat, &c).await, json!([]));
+
+    assert_eq!(t.post("/api/boards/b/form", &sam, json!({ "listId": "b-l" })).await.status, 403);
+    let f = t.post("/api/boards/b/form", &pat, json!({ "listId": "b-l", "title": "<b>Requests", "labels": { "name": "Your name", "thanks": "Thanks!" } })).await.json();
+    let path = f["path"].as_str().unwrap().to_string();
+    let page = t.req("GET", &path, None, None, None).await;
+    assert!(page.ok() && page.text.contains("&lt;b&gt;Requests") && !page.text.contains("<b>Requests"));
+    let send = |b: &'static str| {
+        let r = axum::http::Request::builder().method("POST").uri(&path).header("content-type", "application/x-www-form-urlencoded").body(Body::from(b)).unwrap();
+        t.router.clone().oneshot(r)
+    };
+    assert!(send("name=Kim&what=Fix+the+gate&details=It%27s+stuck&website=").await.unwrap().status().is_success());
+    send("name=Bot&what=Buy+now&details=&website=spam").await.unwrap();
+    let d = t.get("/api/data", &sam).await.json();
+    let titles: Vec<&str> = d["cards"].as_object().unwrap().values().filter_map(|c| c["title"].as_str()).collect();
+    assert!(titles.contains(&"Fix the gate") && !titles.contains(&"Buy now"), "{titles:?}");
+
+    // One person may join with the link, and isn't an admin.
+    assert_eq!(t.post("/api/admin/join", &sam, json!({ "people": 1, "days": 7 })).await.status, 403);
+    let link = t.post("/api/admin/join", &pat, json!({ "people": 1, "days": 7 })).await.json();
+    let token = link["path"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
+    let join = |token: &str, user: &str, name: &str| json!({ "token": token, "username": user, "displayName": name, "password": "longenough1" });
+    assert_eq!(t.req("POST", "/api/join", None, Some(join("wrong", "kim", "Kim")), None).await.status, 403);
+    assert_eq!(t.req("POST", "/api/join", None, Some(join(&token, "kim", "sam")), None).await.status, 409);
+    let kim = t.req("POST", "/api/join", None, Some(join(&token, "kim", "Kim")), None).await;
+    assert!(kim.ok());
+    assert_eq!(t.get("/api/session", &kim.cookie.unwrap()).await.json()["user"]["isAdmin"], false);
+    assert_eq!(t.req("POST", "/api/join", None, Some(join(&token, "lee", "Lee")), None).await.status, 403);
+}

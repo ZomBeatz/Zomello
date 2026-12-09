@@ -236,3 +236,74 @@ pub async fn update_profile(State(app): State<App>, headers: HeaderMap, Json(req
     crate::sync::rename_person(&app, &user.id, &user.display_name, name)?;
     Ok("ok".into_response())
 }
+
+// ---- Join links: an admin shares a link, and people make their own account with it ----
+
+/// The live join link: its secret, and how many more people may use it.
+fn join_link(db: &rusqlite::Connection) -> Option<(String, i64, i64)> {
+    let v: serde_json::Value = serde_json::from_str(&db::meta(db, "join")?).ok()?;
+    let (token, left, until) = (v["token"].as_str()?.to_string(), v["left"].as_i64()?, v["until"].as_i64()?);
+    (left > 0 && until > now()).then_some((token, left, until))
+}
+
+fn save_join(db: &rusqlite::Connection, token: &str, left: i64, until: i64) {
+    db::set_meta(db, "join", &serde_json::json!({ "token": token, "left": left, "until": until }).to_string());
+}
+
+/// GET /api/admin/join
+pub async fn get_join(State(app): State<App>, headers: HeaderMap) -> ApiResult {
+    require_admin(&app, &headers)?;
+    let link = join_link(&app.db.lock().unwrap());
+    Ok(Json(link.map(|(t, left, until)| serde_json::json!({ "path": format!("/#/join/{t}"), "left": left, "until": until * 1000 }))).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct JoinLinkReq {
+    /// How many people may use it, and for how many days. 0 people turns it off.
+    people: i64,
+    days: i64,
+}
+
+/// POST /api/admin/join: a new link (the old one stops working).
+pub async fn set_join(State(app): State<App>, headers: HeaderMap, Json(req): Json<JoinLinkReq>) -> ApiResult {
+    require_admin(&app, &headers)?;
+    save_join(&app.db.lock().unwrap(), &random_hex(16), req.people.clamp(0, 500), now() + req.days.clamp(1, 90) * 86_400);
+    get_join(State(app), headers).await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JoinReq {
+    token: String,
+    username: String,
+    display_name: String,
+    password: String,
+}
+
+/// POST /api/join: make your own account (never an admin) and sign in.
+pub async fn join(State(app): State<App>, headers: HeaderMap, Json(req): Json<JoinReq>) -> ApiResult {
+    let gone = || err(StatusCode::FORBIDDEN, "That join link doesn't work any more. Ask for a new one.");
+    // Checked before the slow password hash, so a wrong link costs the server nothing.
+    if join_link(&app.db.lock().unwrap()).is_none_or(|(t, ..)| t != req.token) {
+        return Err(gone());
+    }
+    let username = check_username(&req.username)?;
+    check_password_rules(&req.password)?;
+    let hash = hash_password(&req.password);
+    let id = random_hex(12);
+    {
+        let db = app.db.lock().unwrap();
+        let (token, left, until) = join_link(&db).filter(|(t, ..)| *t == req.token).ok_or_else(gone)?;
+        let name: String = req.display_name.trim().chars().take(60).collect();
+        let name = if name.is_empty() { username.clone() } else { name };
+        // Cards are assigned by name, so two people can't share one.
+        if db::all_users(&db).unwrap_or_default().iter().any(|u| u.username == username || u.display_name.eq_ignore_ascii_case(&name)) {
+            return Err(err(StatusCode::CONFLICT, "That name or username is taken. Try another."));
+        }
+        db.execute("INSERT INTO users (id, username, display_name, pass_hash, is_admin, created) VALUES (?, ?, ?, ?, 0, ?)", params![id, username, name, hash, now()])
+            .map_err(|_| err(StatusCode::CONFLICT, "That name or username is taken. Try another."))?;
+        save_join(&db, &token, left - 1, until);
+    }
+    let token = new_session(&app, &id, &headers);
+    Ok(([(header::SET_COOKIE, cookie(&app, &headers, &token, SESSION_DAYS * 86_400))], "ok").into_response())
+}

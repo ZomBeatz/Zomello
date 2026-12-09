@@ -88,8 +88,85 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
            rel TEXT PRIMARY KEY,
            uploader TEXT,
            created INTEGER NOT NULL
+         );
+         -- 0.7.0: permission styles, chat, the inbox, and keeping it friendly.
+         CREATE TABLE IF NOT EXISTS board_opts (
+           board_id TEXT PRIMARY KEY REFERENCES boards(id) ON DELETE CASCADE,
+           style TEXT NOT NULL DEFAULT 'simple',
+           roles TEXT NOT NULL DEFAULT '[]',
+           chat INTEGER NOT NULL DEFAULT 0
+         );
+         CREATE TABLE IF NOT EXISTS messages (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+           user_id TEXT NOT NULL,
+           author TEXT NOT NULL,
+           text TEXT NOT NULL,
+           files TEXT NOT NULL DEFAULT '[]',
+           reply_to INTEGER,
+           created INTEGER NOT NULL,
+           edited INTEGER
+         );
+         CREATE INDEX IF NOT EXISTS messages_by_board ON messages(board_id, id);
+         CREATE TABLE IF NOT EXISTS reactions (
+           message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           emoji TEXT NOT NULL,
+           PRIMARY KEY (message_id, user_id, emoji)
+         );
+         CREATE TABLE IF NOT EXISTS chat_reads (
+           board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           last_read INTEGER NOT NULL,
+           PRIMARY KEY (board_id, user_id)
+         );
+         CREATE TABLE IF NOT EXISTS inbox (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           kind TEXT NOT NULL,
+           board_id TEXT REFERENCES boards(id) ON DELETE CASCADE,
+           card_id TEXT,
+           from_user TEXT,
+           from_name TEXT NOT NULL,
+           text TEXT NOT NULL DEFAULT '',
+           created INTEGER NOT NULL,
+           seen INTEGER NOT NULL DEFAULT 0
+         );
+         CREATE INDEX IF NOT EXISTS inbox_by_user ON inbox(user_id, id);
+         CREATE TABLE IF NOT EXISTS watching (
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           card_id TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+           PRIMARY KEY (user_id, card_id)
+         );
+         CREATE TABLE IF NOT EXISTS blocks (
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           blocked_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           PRIMARY KEY (user_id, blocked_id)
+         );
+         CREATE TABLE IF NOT EXISTS reports (
+           id INTEGER PRIMARY KEY AUTOINCREMENT,
+           reporter TEXT NOT NULL,
+           kind TEXT NOT NULL,
+           board_id TEXT,
+           card_id TEXT,
+           target_id TEXT NOT NULL,
+           about_user TEXT,
+           about_name TEXT NOT NULL,
+           text TEXT NOT NULL,
+           reason TEXT NOT NULL,
+           created INTEGER NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS forms (
+           board_id TEXT PRIMARY KEY REFERENCES boards(id) ON DELETE CASCADE,
+           token TEXT NOT NULL UNIQUE,
+           data TEXT NOT NULL
          );",
     )?;
+    // 0.7.0: which version of the house rules someone agreed to.
+    let has_agreed: bool = db.query_row("SELECT COUNT(*) FROM pragma_table_info('users') WHERE name = 'agreed'", [], |r| r.get::<_, i64>(0))? > 0;
+    if !has_agreed {
+        db.execute("ALTER TABLE users ADD COLUMN agreed INTEGER NOT NULL DEFAULT 0", [])?;
+    }
     db.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema', '1')", [])?;
     // 0.6.2: an invitation says what the person may do ("member" edits, "check", "view").
     let has_role: bool = db.query_row("SELECT COUNT(*) FROM pragma_table_info('invites') WHERE name = 'role'", [], |r| r.get::<_, i64>(0))? > 0;
@@ -157,14 +234,20 @@ pub fn role_of(db: &Connection, board: &str, user: &str) -> Option<String> {
     db.query_row("SELECT role FROM members WHERE board_id = ? AND user_id = ?", params![board, user], |r| r.get(0)).optional().ok().flatten()
 }
 
-/// They may change anything on the board (its owner, or a member who isn't limited to checking off or viewing).
-pub fn can_edit(db: &Connection, board: &str, user: &str) -> bool {
-    matches!(role_of(db, board, user).as_deref(), Some("owner" | "member"))
+/// A role someone can be given on this board: the simple levels, or one of its own roles.
+pub fn valid_role(db: &Connection, board: &str, role: &str) -> bool {
+    match role.strip_prefix("r:") {
+        Some(id) => crate::access::roles(db, board).iter().any(|r| r["id"] == id),
+        None => matches!(role, "member" | "check" | "view"),
+    }
 }
 
-/// The roles a board's owner can give someone.
-pub fn valid_role(role: &str) -> bool {
-    matches!(role, "member" | "check" | "view")
+pub fn meta(db: &Connection, key: &str) -> Option<String> {
+    db.query_row("SELECT value FROM meta WHERE key = ?", [key], |r| r.get(0)).optional().ok().flatten()
+}
+
+pub fn set_meta(db: &Connection, key: &str, value: &str) {
+    db.execute("INSERT INTO meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2", params![key, value]).ok();
 }
 
 pub fn board_owner(db: &Connection, board: &str) -> rusqlite::Result<Option<String>> {

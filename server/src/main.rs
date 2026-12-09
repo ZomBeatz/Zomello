@@ -29,12 +29,14 @@ mod access;
 mod admin;
 mod auth;
 mod calendar;
+mod chat;
 mod db;
 mod discovery;
 mod feed;
 mod platform;
 mod files;
 mod sharing;
+mod social;
 mod sync;
 mod tls;
 #[cfg(test)]
@@ -71,7 +73,7 @@ pub struct Config {
 #[derive(Clone)]
 pub struct Event {
     pub users: Vec<String>,
-    /// "ops" | "user" | "reload" | "invites" | "signout"
+    /// "ops" | "user" | "reload" | "invites" | "chat" | "inbox" | "signout"
     pub kind: &'static str,
     /// The browser tab that caused it (it already has the change).
     pub from: String,
@@ -172,6 +174,8 @@ fn router(app: App) -> Router {
         .route("/api/session", get(auth::session))
         .route("/api/setup", post(auth::setup))
         .route("/api/login", post(auth::login))
+        .route("/api/join", post(auth::join))
+        .route("/api/admin/join", get(auth::get_join).post(auth::set_join))
         .route("/api/logout", post(auth::logout))
         .route("/api/me/password", post(auth::change_password))
         .route("/api/me/profile", post(auth::update_profile))
@@ -186,6 +190,21 @@ fn router(app: App) -> Router {
         .route("/api/boards/{id}/members/{user}", delete(sharing::remove_member).post(sharing::set_role))
         .route("/api/boards/{id}/leave", post(sharing::leave))
         .route("/api/boards/{id}/transfer", post(sharing::transfer))
+        .route("/api/boards/{id}/options", post(chat::options))
+        .route("/api/boards/{id}/chat", get(chat::list).post(chat::post))
+        .route("/api/boards/{id}/chat/read", post(chat::read))
+        .route("/api/boards/{id}/form", get(social::get_form).post(social::set_form).delete(social::remove_form))
+        .route("/api/chat/{id}", patch(chat::edit).delete(chat::remove))
+        .route("/api/chat/{id}/react", post(chat::react))
+        .route("/api/social", get(social::social))
+        .route("/api/me/agree", post(social::agree))
+        .route("/api/inbox/seen", post(social::seen))
+        .route("/api/cards/{id}/watch", post(social::watch))
+        .route("/api/users/{id}/block", post(social::block))
+        .route("/api/report", post(social::report))
+        .route("/api/admin/safety", get(social::safety).post(social::set_safety))
+        .route("/api/admin/reports/{id}/{action}", post(social::resolve))
+        .route("/form/{token}", get(social::show_form).post(social::send_form))
         .route("/api/invites", get(sharing::my_invites))
         .route("/api/invites/{id}", delete(sharing::cancel_invite))
         .route("/api/invites/{id}/{answer}", post(sharing::answer_invite))
