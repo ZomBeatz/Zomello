@@ -424,7 +424,7 @@ export interface Settings {
   unlockedStyles: AppStyle[];
   /** The version whose "New in Zomello" note has been seen (e.g. "0.6"). */
   seenWhatsNew?: string;
-  /** Check GitHub once a day for a newer version (only offered on copies from GitHub; see updates.ts). Off until turned on. */
+  /** Check GitHub once a day for a newer version (only on copies from GitHub; see updates.ts). On unless set to false. */
   checkUpdates?: boolean;
   /** A new version you said to skip: it isn't mentioned again, but the next one is. */
   skippedVersion?: string;

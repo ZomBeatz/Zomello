@@ -2401,6 +2401,7 @@ html[data-reducemotion] .wordmark .bat { display: none; }
 html[data-reducemotion] :is(.campfire-mark, .walkie-mark, .dialup-mark, .nicelist-mark) *, html[data-reducemotion] .brand.egg-found { animation: none !important; }
 html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after { animation: none; }
 
+.welcome-updates { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-2); }
 .update-row { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
 .update-row .update-new { color: var(--accent); }
 

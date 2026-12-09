@@ -654,7 +654,7 @@ function LogRow() {
 
 /** About: hear about new versions (only on copies from GitHub; see updates.ts). */
 function UpdateRow() {
-  const on = useStore((s) => s.data.settings.checkUpdates === true);
+  const on = useStore((s) => s.data.settings.checkUpdates !== false);
   const skipped = useStore((s) => s.data.settings.skippedVersion);
   const { latest, checking, failed } = useUpdates();
   if (!canCheckUpdates()) return null;

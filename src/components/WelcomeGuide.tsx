@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { WHATS_NEW } from "./WhatsNew";
+import { UpdatesTick, WHATS_NEW } from "./WhatsNew";
+import { canCheckUpdates } from "../updates";
 import {
   ArrowLeft, ArrowRight, FileUp, Keyboard, LayoutGrid, MousePointerClick, Move, Search, Sparkles, Undo2, Zap,
 } from "lucide-react";
@@ -202,6 +203,12 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
                 </span>
               </li>
             </ul>
+            {canCheckUpdates() && (
+              <div className="welcome-updates">
+                <UpdatesTick />
+                <small className="muted">{tr("Zomello checks GitHub once a day for a new version. Nothing about you or your boards is sent.")}</small>
+              </div>
+            )}
             <p className="muted small">
               {isPhoneOrTablet ? (
                 <>

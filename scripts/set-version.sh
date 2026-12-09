@@ -30,6 +30,6 @@ find . -name '*.bak' -not -path './node_modules/*' -not -path '*/target/*' -dele
 echo "Zomello $old -> $new"
 echo "Still by hand:"
 echo "  - CHANGELOG.md: a '## $new' section"
-echo "  - src/components/WhatsNew.tsx: 'version' and items, if this release gets a New in Zomello note"
+echo "  - src/whatsNewVersion.ts and the items in src/components/WhatsNew.tsx, if this release gets a New in Zomello note"
 echo "  - zombeatz-docs/site/zomello/whats-new.md (and 'New in version' lines)"
 echo "Then: git add -A && git commit -m \"Zomello $new\" && git tag v$new && git push origin main v$new"

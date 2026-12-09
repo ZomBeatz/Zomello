@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { create } from "zustand";
 import { AtSign, BellRing, MessagesSquare, Shield, Sparkles, Timer } from "lucide-react";
 import { canCheckUpdates } from "../updates";
+import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
 import { logLine } from "../logs";
 import { openExternal } from "../storage";
@@ -10,14 +11,15 @@ import { Modal } from "./ui";
 import { tr, trx } from "../i18n";
 
 /**
- * "New in Zomello": a short note shown once after updating to a new version ("0.6" covers every 0.6.x, "0.6.1" only that one), with the few
- * things worth trying. Update WHATS_NEW for each release; the full list is the guide's What's new page.
+ * "New in Zomello": a short note shown once after updating to a new version, with the few things worth trying.
+ * Update WHATS_NEW's items and WHATS_NEW_VERSION (src/whatsNewVersion.ts) for each release; the full list is the
+ * guide's What's new page.
  */
 export const WHATS_NEW: {
   version: string;
-  items: { icon: ReactNode; title: string; text: string; action?: { label: string; run: () => void }; show?: () => boolean }[];
+  items: { icon: ReactNode; title: string; text: string; action?: { label: string; run: () => void }; show?: () => boolean; control?: () => ReactNode }[];
 } = {
-  version: "0.7",
+  version: WHATS_NEW_VERSION,
   items: [
     {
       icon: <AtSign size={18} />,
@@ -43,22 +45,31 @@ export const WHATS_NEW: {
     {
       icon: <BellRing size={18} />,
       title: tr("Hear about new versions"),
-      text: tr("Zomello can check GitHub once a day and tell you when there's a new version. Nothing about you or your boards is sent. Change it any time in Settings > About."),
-      action: { label: tr("Turn on"), run: () => useStore.getState().updateSettings({ checkUpdates: true }) },
-      // Only on copies from GitHub, and only if it hasn't been turned on or off yet.
-      show: () => canCheckUpdates() && useStore.getState().data.settings.checkUpdates === undefined,
+      text: tr("Zomello checks GitHub once a day and tells you when there's a new version. Nothing about you or your boards is sent. Rather not? Untick it here, or later in Settings > About."),
+      control: () => <UpdatesTick />,
+      // Only on copies from GitHub (see updates.ts).
+      show: canCheckUpdates,
     },
   ],
 };
 
 const GUIDE_WHATS_NEW = "https://docs.zombeatzmedia.com/zomello/whats-new";
 
+/** "Tell me when there's a new version", for the welcome guide and "New in Zomello". */
+export function UpdatesTick() {
+  const on = useStore((s) => s.data.settings.checkUpdates !== false);
+  return (
+    <label className="check-row small">
+      <input type="checkbox" checked={on} onChange={(e) => useStore.getState().updateSettings({ checkUpdates: e.target.checked })} />
+      {tr("Tell me when there's a new version")}
+    </label>
+  );
+}
+
 export const useWhatsNew = create<{ open: boolean }>(() => ({ open: false }));
 export const openWhatsNew = () => useWhatsNew.setState({ open: true });
 
-/** This version has a note, and it hasn't been seen on this account yet. */
-export const whatsNewDue = (seen: string | undefined) =>
-  seen !== WHATS_NEW.version && (__APP_VERSION__ === WHATS_NEW.version || __APP_VERSION__.startsWith(`${WHATS_NEW.version}.`));
+export { whatsNewDue };
 
 /** Opens the guide's full list. If the browser doesn't open, say so and offer the link instead of doing nothing. */
 function seeEverything(close: () => void) {
@@ -87,6 +98,7 @@ export function WhatsNew() {
             <div>
               <b>{it.title}</b>
               <p className="muted">{it.text}</p>
+              {it.control?.()}
               {it.action && (
                 <button
                   className="btn sm"

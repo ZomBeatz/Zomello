@@ -5,12 +5,13 @@ import { isDesktopApp, notify, openExternal } from "./storage";
 import { useStore } from "./store";
 import { logLine } from "./logs";
 import { tr } from "./i18n";
+import { whatsNewDue } from "./whatsNewVersion";
 
 /**
- * "A new version is out": once a day, when turned on in Settings > About, Zomello asks GitHub for the newest
- * published release and says so when it's newer. Nothing about the person or their boards is sent; GitHub sees
- * the address the request comes from, as with any website. Off until someone turns it on (the privacy policy
- * promises Zomello only connects where you choose).
+ * "A new version is out": once a day Zomello asks GitHub for the newest published release and says so when it's
+ * newer. Nothing about the person or their boards is sent; GitHub sees the address the request comes from, as with
+ * any website. On unless turned off, and the choice is put in front of people before the first check: in the
+ * welcome guide on a new install, in "New in Zomello" after an update, and always in Settings > About.
  *
  * Only for copies that came from GitHub: the Windows, Linux and Mac downloads, and the admins of a Zomello
  * Server (who are the ones who can update it). Never in the store copies (Google Play, App Store, Mac App Store,
@@ -91,19 +92,29 @@ function tell(latest: NonNullable<Updates["latest"]>) {
 
 /** Checks now if it's been a day, then keeps an eye on it while Zomello stays open. */
 export function watchUpdates(): () => void {
+  let tried = 0;
   const run = async () => {
-    if (!canCheckUpdates() || useStore.getState().data.settings.checkUpdates !== true) return;
+    const s = useStore.getState().data.settings;
+    if (!canCheckUpdates() || s.checkUpdates === false) return;
+    // Not before the person has seen the choice (welcome guide, or the "New in Zomello" note after an update).
+    if (!s.onboarded || whatsNewDue(s.seenWhatsNew)) return;
+    // A failed check (offline) tries again later, not on every change.
+    if (Date.now() - tried < 30 * 60_000 && !useUpdates.getState().latest) return;
+    tried = Date.now();
     const latest = Date.now() - lastCheck().at > DAY ? await checkForUpdate() : useUpdates.getState().latest;
     if (latest) tell(latest);
   };
   const t = setTimeout(run, 8000);
   const i = setInterval(run, 6 * 60 * 60 * 1000);
-  // Turning it on checks right away.
+  // Turning it back on checks right away; finishing the welcome guide or closing "New in Zomello" lets the first check happen.
   const unsub = useStore.subscribe((s, p) => {
-    if (s.data.settings.checkUpdates === true && p.data.settings.checkUpdates !== true) {
+    const a = s.data.settings, b = p.data.settings;
+    if (a === b) return;
+    if (a.checkUpdates !== false && b.checkUpdates === false) {
       localStorage.removeItem(CHECKED);
+      tried = 0;
       void run();
-    }
+    } else if (a.onboarded !== b.onboarded || a.seenWhatsNew !== b.seenWhatsNew) void run();
   });
   return () => (clearTimeout(t), clearInterval(i), unsub());
 }

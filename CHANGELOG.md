@@ -18,7 +18,7 @@
 - **Sprints:** plan a week or two of work, see how far along it is, and carry on what's left. Off until you turn it on in **Settings > Features**.
 
 **Staying up to date**
-- **Hear about new versions:** the Windows, Linux and Mac downloads (and a Zomello Server's admins) can check GitHub once a day and tell you when a new version is out, with a link to it. Off until you turn it on in **Settings > About**. Nothing about you or your boards is sent. The app store copies get their updates from the store as before.
+- **Hear about new versions:** the Windows, Linux and Mac downloads (and a Zomello Server's admins) check GitHub once a day and tell you when a new version is out, with a link to it. Nothing about you or your boards is sent. You can turn it off when you set up Zomello, in the "New in Zomello" note, or any time in **Settings > About**. The app store copies get their updates from the store as before.
 
 **Running a server**
 - **Join links:** let people make their own account, for as many people and as long as you allow. On the Admin page.

@@ -2256,9 +2256,10 @@
     "You have the newest version.": "Hai la versione più recente.",
     "You have {version}. Settings > About has the link.": "Hai la {version}. Trovi il link in Impostazioni > Informazioni.",
     "Zomello asks GitHub once a day. Nothing about you or your boards is sent; GitHub sees your internet address, like any website.": "Zomello chiede a GitHub una volta al giorno. Non viene inviato nulla su di te o sulle tue bacheche; GitHub vede il tuo indirizzo internet, come qualsiasi sito web.",
-    "Zomello can check GitHub once a day and tell you when there's a new version. Nothing about you or your boards is sent. Change it any time in Settings > About.": "Zomello può controllare GitHub una volta al giorno e avvisarti quando esce una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche. Puoi cambiarlo quando vuoi in Impostazioni > Informazioni.",
     "Zomello {version} is out": "È uscito Zomello {version}",
     "Zomello {version} is out.": "È uscito Zomello {version}.",
-    "Zomello {version} is out. Update this server to get it.": "È uscito Zomello {version}. Aggiorna questo server per averlo."
+    "Zomello {version} is out. Update this server to get it.": "È uscito Zomello {version}. Aggiorna questo server per averlo.",
+    "Zomello checks GitHub once a day and tells you when there's a new version. Nothing about you or your boards is sent. Rather not? Untick it here, or later in Settings > About.": "Zomello controlla GitHub una volta al giorno e ti avvisa quando esce una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche. Preferisci di no? Togli la spunta qui, o più tardi in Impostazioni > Informazioni.",
+    "Zomello checks GitHub once a day for a new version. Nothing about you or your boards is sent.": "Zomello controlla GitHub una volta al giorno se c'è una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche."
   }
 }
