@@ -1,25 +1,33 @@
 import { create } from "zustand";
-import { isServer, myInvites, type Invite } from "./server";
+import { answerInvite, isServer, loadData, myInvites, type Invite } from "./server";
 import { useStore } from "./store";
 import { tr } from "./i18n";
 
-let primed = false;
-
-/** Zomello Server: board invitations waiting for you (shown on Home). */
-export const useInvites = create<{ invites: Invite[]; refresh: () => Promise<void> }>((set, get) => ({
+/** Zomello Server: board invitations waiting for you (on Home and in the inbox, which also tells you about new ones). */
+export const useInvites = create<{ invites: Invite[]; refresh: () => Promise<void> }>((set) => ({
   invites: [],
   async refresh() {
     if (!isServer) return;
     try {
-      const next = await myInvites();
-      const known = new Set(get().invites.map((i) => i.id));
-      const fresh = next.filter((i) => !known.has(i.id));
-      set({ invites: next });
-      // A heads-up for invitations that arrive while you're here (Home already lists the waiting ones).
-      if (primed) for (const i of fresh) useStore.getState().toast(tr("{from} invited you to “{boardTitle}”. Accept it on Home.", { from: i.from, boardTitle: i.boardTitle }));
-      primed = true;
+      set({ invites: await myInvites() });
     } catch {
       /* offline: try again on the next update */
     }
   },
 }));
+
+/** Accept or decline an invitation; an accepted board opens. */
+export async function answerInvitation(i: Pick<Invite, "id" | "boardId" | "boardTitle">, answer: "accept" | "decline") {
+  const st = useStore.getState();
+  try {
+    await answerInvite(i.id, answer);
+    await useInvites.getState().refresh();
+    if (answer === "accept") {
+      st.reloadFromServer(await loadData());
+      st.toast(tr("“{title}” is on your boards now", { title: i.boardTitle }));
+      if (useStore.getState().data.boards[i.boardId]) st.navigate({ page: "board", boardId: i.boardId });
+    }
+  } catch (e) {
+    st.toast(String(e instanceof Error ? e.message : e));
+  }
+}

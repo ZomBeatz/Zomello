@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { Ban, Crown, Flag, LogOut, MoreHorizontal, Send, UserMinus, X } from "lucide-react";
+import { Ban, Crown, Flag, Globe, LogOut, MoreHorizontal, Send, UserMinus, UsersRound, X } from "lucide-react";
 import type { Board, MemberRole } from "../types";
 import { useStore } from "../store";
 import {
-  cancelInvite, directory, invite, leaveBoard, me, removeMember, setMemberRole, sharing, transferBoard, type DirectoryUser, type Member,
+  cancelInvite, directory, invite, leaveBoard, me, openBoards, removeMember, setMemberRole, sharing, teams, transferBoard, type DirectoryUser, type Member, type Team,
 } from "../server";
-import { toggleBlock, useSocial } from "../social";
+import { openTeams, toggleBlock, useSocial } from "../social";
 import { BoardOptions } from "./BoardOptions";
 import { openReport } from "./Social";
 import { ask, Avatar, MenuItem, Modal, Popover } from "./ui";
-import { tr, trx } from "../i18n";
+import { plural, tr, trx } from "../i18n";
 
 type Sharing = Awaited<ReturnType<typeof sharing>>;
 
@@ -20,7 +20,7 @@ const LEVELS: { role: Exclude<MemberRole, "owner">; name: string; hint: string }
   { role: "view", name: tr("View only"), hint: tr("See the board and its cards, change nothing") },
 ];
 const roleOf = (board: Board, role?: MemberRole) => board.roles?.find((r) => role === `r:${r.id}`);
-const levelName = (board: Board, role?: MemberRole) => roleOf(board, role)?.name ?? (role?.startsWith("r:") ? tr("View only") : (LEVELS.find((l) => l.role === role)?.name ?? tr("Can edit")));
+export const levelName = (board: Board, role?: MemberRole) => roleOf(board, role)?.name ?? (role?.startsWith("r:") ? tr("View only") : (LEVELS.find((l) => l.role === role)?.name ?? tr("Can edit")));
 
 /** What this person may hand out on a board: the simple levels, or its roles (people with an inviting role: the ones below theirs). */
 function choicesFor(board: Board, all: boolean): { role: MemberRole; name: string; hint?: string }[] {
@@ -132,6 +132,7 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
               <span className="grow">
                 {m.displayName} <span className="muted small">@{m.username}</span>
                 {m.userId === me?.id && <span className="muted small">{" "}{tr("(you)")}</span>}
+                {m.team && <span className="muted small">{" · "}{tr("through {team}", { team: info.teams.find((t) => t.id === m.team)?.name ?? tr("a team") })}</span>}
               </span>
               {m.role === "owner" ? (
                 <span className="chip small">
@@ -147,7 +148,8 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
                       choices={choices}
                       value={m.role}
                       label={tr("What {displayName} can do", { displayName: m.displayName })}
-                      onChange={(r) => void run(() => setMemberRole(board.id, m.userId, r), `${m.displayName}: ${levelName(board, r)}`)}
+                      // Through a team: a role picked here is theirs, whatever happens to the team.
+                      onChange={(r) => void run(() => setMemberRole(board.id, m.userId, r), m.team ? tr("{displayName}: {level}, on their own now (not through the team)", { displayName: m.displayName, level: levelName(board, r) }) : `${m.displayName}: ${levelName(board, r)}`)}
                     />
                     {owner && (
                       <button
@@ -161,17 +163,19 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
                         <Crown size={13} />{" "}{tr("Make owner")}
                       </button>
                     )}
-                    <button
-                      className="icon-btn"
-                      title={tr("Remove {displayName}", { displayName: m.displayName })}
-                      aria-label={tr("Remove {displayName}", { displayName: m.displayName })}
-                      onClick={async () => {
-                        if (await ask(tr("Remove {displayName} from “{title}”? The board disappears for them.", { displayName: m.displayName, title: board.title }), { okText: tr("Remove"), danger: true }))
-                          void run(() => removeMember(board.id, m.userId), tr("Removed {displayName}", { displayName: m.displayName }));
-                      }}
-                    >
-                      <UserMinus size={15} />
-                    </button>
+                    {!m.team && (
+                      <button
+                        className="icon-btn"
+                        title={tr("Remove {displayName}", { displayName: m.displayName })}
+                        aria-label={tr("Remove {displayName}", { displayName: m.displayName })}
+                        onClick={async () => {
+                          if (await ask(tr("Remove {displayName} from “{title}”? The board disappears for them.", { displayName: m.displayName, title: board.title }), { okText: tr("Remove"), danger: true }))
+                            void run(() => removeMember(board.id, m.userId), tr("Removed {displayName}", { displayName: m.displayName }));
+                        }}
+                      >
+                        <UserMinus size={15} />
+                      </button>
+                    )}
                   </>
                 )
               )}
@@ -221,9 +225,21 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
           </>
         )}
 
+        {info && (canManage || info.teams.length > 0) && (
+          <TeamsOnBoard board={board} info={info} choices={choices} canManage={canManage} full={full} run={run} />
+        )}
+        {info && full && <OpenToEveryone board={board} info={info} run={run} />}
+
         {full && <BoardOptions board={board} onChanged={() => void refresh()} />}
 
-        {info && !owner && info.members.some((m) => m.userId === me?.id) && (
+        {info?.members.find((m) => m.userId === me?.id)?.team ? (
+          <p className="muted small">
+            {tr("You're on this board through a team. To leave the board, leave the team.")}{" "}
+            <button className="link-btn" onClick={() => (onClose(), openTeams())}>
+              {tr("Your teams")}
+            </button>
+          </p>
+        ) : info && !owner && info.members.some((m) => m.userId === me?.id) && (
           <button
             className="btn danger-outline"
             onClick={async () => {
@@ -245,5 +261,132 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
         </p>}
       </div>
     </Modal>
+  );
+}
+
+type Run = (fn: () => Promise<unknown>, ok: string) => Promise<void>;
+
+/** The teams the board is shared with, and sharing it with another of yours. */
+function TeamsOnBoard({ board, info, choices, canManage, full, run }: { board: Board; info: Sharing; choices: ReturnType<typeof choicesFor>; canManage: boolean; full: boolean; run: Run }) {
+  const [mine, setMine] = useState<Team[] | null>(null);
+  const [teamId, setTeamId] = useState("");
+  const [picked, setPicked] = useState<MemberRole>("member");
+  useEffect(() => {
+    if (canManage) void teams.list().then(setMine).catch(() => setMine([]));
+  }, [canManage, info.teams.length]);
+  const free = (mine ?? []).filter((t) => !info.teams.some((x) => x.id === t.id));
+  const team = free.find((t) => t.id === teamId) ?? free[0];
+  const role = choices.some((c) => c.role === picked) ? picked : (choices.find((c) => c.role === "r:editor") ?? choices[0])?.role ?? "view";
+  // With an inviting role: only teams whose role is below yours.
+  const mayChange = (r: MemberRole) => full || r === "view" || choices.some((c) => c.role === r);
+  return (
+    <>
+      <h4>
+        <UsersRound size={13} />{" "}{tr("Teams")}
+      </h4>
+      {info.teams.length > 0 && (
+        <ul className="share-list">
+          {info.teams.map((t) => (
+            <li key={t.id}>
+              <span className="team-icon" aria-hidden>
+                <UsersRound size={14} />
+              </span>
+              <span className="grow">
+                {t.name} <span className="muted small">{plural(t.people, tr("person"), tr("people"))}</span>
+              </span>
+              {canManage && mayChange(t.role) ? (
+                <>
+                  <LevelPicker
+                    board={board}
+                    choices={choices}
+                    value={t.role}
+                    label={tr("What the team {team} can do", { team: t.name })}
+                    onChange={(r) => void run(() => teams.share(board.id, t.id, r), `${t.name}: ${levelName(board, r)}`)}
+                  />
+                  <button
+                    className="icon-btn"
+                    title={tr("Take {team} off this board", { team: t.name })}
+                    aria-label={tr("Take {team} off this board", { team: t.name })}
+                    onClick={async () => {
+                      if (await ask(tr("Take the team “{team}” off “{title}”? People who are on the board only through the team lose it.", { team: t.name, title: board.title }), { okText: tr("Take off"), danger: true }))
+                        void run(() => teams.unshare(board.id, t.id), tr("{team} is off this board", { team: t.name }));
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                </>
+              ) : (
+                <span className="chip small">{levelName(board, t.role)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canManage &&
+        mine &&
+        (team ? (
+          <form
+            className="share-invite"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(() => teams.share(board.id, team.id, role), tr("Shared with {team}. Everyone in it has the board now.", { team: team.name }));
+            }}
+          >
+            <select aria-label={tr("Team")} value={team.id} onChange={(e) => setTeamId(e.target.value)}>
+              {free.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <LevelPicker board={board} choices={choices} value={role} onChange={setPicked} label={tr("What the team can do")} />
+            <button className="btn">
+              <UsersRound size={14} />{" "}{tr("Share")}
+            </button>
+          </form>
+        ) : (
+          <p className="muted small">
+            {mine.length ? tr("Every team you're in is on this board.") : tr("Share boards with a group of people at once: make a team in Settings > Teams.")}{" "}
+            {!mine.length && (
+              <button type="button" className="link-btn" onClick={openTeams}>
+                {tr("Teams")}
+              </button>
+            )}
+          </p>
+        ))}
+    </>
+  );
+}
+
+/** The owner opens the board to everyone on the server: it's listed for all, and anyone can join. */
+function OpenToEveryone({ board, info, run }: { board: Board; info: Sharing; run: Run }) {
+  const all = choicesFor(board, true);
+  const first = all.find((c) => c.role === "view" || c.role === "r:viewer")?.role ?? all[all.length - 1]?.role ?? "view";
+  return (
+    <>
+      <h4>
+        <Globe size={13} />{" "}{tr("Everyone on this server")}
+      </h4>
+      <label className="check-row">
+        <input
+          type="checkbox"
+          checked={!!info.open}
+          onChange={(e) =>
+            void run(
+              () => openBoards.set(board.id, e.target.checked ? first : null),
+              e.target.checked ? tr("Anyone on this server can join “{title}” now", { title: board.title }) : tr("Not open to everyone any more. People already on it stay."),
+            )
+          }
+        />
+        <span>{tr("Anyone on this server can find and join this board")}</span>
+      </label>
+      {info.open && (
+        <div className="row gap open-role">
+          <span className="muted small">{tr("People who join:")}</span>
+          <LevelPicker board={board} choices={all} value={info.open} onChange={(r) => void run(() => openBoards.set(board.id, r), tr("People who join: {level}", { level: levelName(board, r) }))} label={tr("What people who join can do")} />
+        </div>
+      )}
+      <p className="muted small">{tr("Open boards are listed on everyone's Home page, under Boards on this server. Turning it off keeps the people already on it.")}</p>
+    </>
   );
 }

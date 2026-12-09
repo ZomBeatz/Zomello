@@ -634,6 +634,102 @@ async fn request_forms_ask_their_own_questions() {
     assert_eq!(cards().await.len(), 1);
 }
 
+#[tokio::test]
+async fn teams_open_boards_and_invitations() {
+    let t = T::new();
+    let (pat, sam, alex) = t.people().await;
+    let (sam_id, alex_id) = (t.id_of(&sam).await, t.id_of(&alex).await);
+    t.board(&sam, "s").await;
+    let inbox = |who: String| {
+        let t = &t;
+        async move { t.get("/api/social", &who).await.json()["inbox"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap().to_string()).collect::<Vec<_>>() }
+    };
+    let role_on = |who: String, board: &'static str| {
+        let t = &t;
+        async move { t.get(&format!("/api/boards/{board}/sharing"), &who).await.json()["members"].as_array().map(|m| m.iter().map(|m| (m["userId"].as_str().unwrap().to_string(), m["role"].as_str().unwrap().to_string(), m["team"].as_str().map(str::to_string))).collect::<Vec<_>>()) }
+    };
+
+    // Sam makes a team and adds Alex, who hears about it.
+    let crew = t.post("/api/teams", &sam, json!({ "name": "  Crew " })).await.json();
+    assert_eq!(crew["name"], "Crew");
+    let crew_id = crew["id"].as_str().unwrap().to_string();
+    assert_eq!(t.post("/api/teams", &alex, json!({ "name": "crew" })).await.status, 409, "names are unique");
+    assert!(t.post(&format!("/api/teams/{crew_id}/people"), &sam, json!({ "username": "alex" })).await.ok());
+    assert!(inbox(alex.clone()).await.contains(&"team".to_string()));
+    assert_eq!(t.post(&format!("/api/teams/{crew_id}/people"), &alex, json!({ "username": "pat" })).await.status, 403, "only managers add people");
+
+    // Sharing the board with the team puts Alex on it.
+    assert!(t.post("/api/boards/s/teams", &sam, json!({ "teamId": crew_id, "role": "view" })).await.ok());
+    assert!(t.boards_of(&alex).await.contains(&"s".to_string()));
+    assert!(inbox(alex.clone()).await.contains(&"teamBoard".to_string()));
+    let sharing = t.get("/api/boards/s/sharing", &sam).await.json();
+    assert_eq!((sharing["teams"][0]["name"].as_str(), sharing["teams"][0]["people"].as_i64()), (Some("Crew"), Some(2)));
+    assert!(role_on(sam.clone(), "s").await.unwrap().contains(&(alex_id.clone(), "view".into(), Some(crew_id.clone()))));
+    assert_eq!(t.card_title(&alex, "s-c").await.as_deref(), Some("Paint fence"));
+    // Through a team: leaving or being removed goes through the team.
+    assert_eq!(t.post("/api/boards/s/leave", &alex, json!({})).await.status, 409);
+    assert_eq!(t.req("DELETE", &format!("/api/boards/s/members/{alex_id}"), Some(&sam), None, Some("http://zomello.test")).await.status, 409);
+    // A role of their own wins; taking it away leaves the team's.
+    assert!(t.post(&format!("/api/boards/s/members/{alex_id}"), &sam, json!({ "role": "member" })).await.ok());
+    assert!(role_on(sam.clone(), "s").await.unwrap().contains(&(alex_id.clone(), "member".into(), None)));
+    assert!(t.req("DELETE", &format!("/api/boards/s/members/{alex_id}"), Some(&sam), None, Some("http://zomello.test")).await.ok());
+    assert!(role_on(sam.clone(), "s").await.unwrap().contains(&(alex_id.clone(), "view".into(), Some(crew_id.clone()))));
+    // In two teams: the better role.
+    let leads = t.post("/api/teams", &sam, json!({ "name": "Leads" })).await.json()["id"].as_str().unwrap().to_string();
+    t.post(&format!("/api/teams/{leads}/people"), &sam, json!({ "username": "alex" })).await;
+    assert!(t.post("/api/boards/s/teams", &sam, json!({ "teamId": leads, "role": "check" })).await.ok());
+    assert!(role_on(sam.clone(), "s").await.unwrap().contains(&(alex_id.clone(), "check".into(), Some(leads.clone()))));
+    // Roles follow the board when it switches to its own roles.
+    assert!(t.post("/api/boards/s/options", &sam, json!({ "style": "roles" })).await.ok());
+    let teams = t.get("/api/boards/s/sharing", &sam).await.json()["teams"].clone();
+    assert_eq!(teams.as_array().unwrap().iter().map(|t| t["role"].as_str().unwrap()).collect::<Vec<_>>(), ["r:viewer", "r:helper"]);
+    assert!(role_on(sam.clone(), "s").await.unwrap().contains(&(alex_id.clone(), "r:helper".into(), Some(leads.clone()))));
+    // Out of both teams: off the board.
+    assert!(t.req("DELETE", &format!("/api/teams/{leads}"), Some(&sam), None, Some("http://zomello.test")).await.ok());
+    assert!(t.req("DELETE", &format!("/api/teams/{crew_id}/people/{alex_id}"), Some(&alex), None, Some("http://zomello.test")).await.ok(), "people can leave a team");
+    assert!(!t.boards_of(&alex).await.contains(&"s".to_string()));
+    assert_eq!(t.req("DELETE", &format!("/api/teams/{crew_id}/people/{sam_id}"), Some(&sam), None, Some("http://zomello.test")).await.status, 200, "the last one out");
+    assert_eq!(t.get("/api/teams", &sam).await.json(), json!([]));
+
+    // An admin sees every team; someone who blocked you can't be added or invited by you.
+    let pats = t.post("/api/teams", &pat, json!({ "name": "Office" })).await.json()["id"].as_str().unwrap().to_string();
+    assert_eq!(t.get("/api/teams", &pat).await.json().as_array().unwrap().len(), 1);
+    t.post(&format!("/api/users/{sam_id}/block"), &alex, json!({})).await;
+    let mine = t.post("/api/teams", &sam, json!({ "name": "Mine" })).await.json()["id"].as_str().unwrap().to_string();
+    assert_eq!(t.post(&format!("/api/teams/{mine}/people"), &sam, json!({ "username": "alex" })).await.status, 403);
+    assert_eq!(t.post("/api/boards/s/invite", &sam, json!({ "username": "alex" })).await.status, 403);
+    // Only teams you're in.
+    assert_eq!(t.post("/api/boards/s/teams", &sam, json!({ "teamId": pats, "role": "r:viewer" })).await.status, 403);
+
+    // Invitations wait in the inbox until they're answered or cancelled.
+    t.board(&pat, "p").await;
+    t.post("/api/boards/p/invite", &pat, json!({ "username": "sam" })).await;
+    assert!(inbox(sam.clone()).await.contains(&"invite".to_string()));
+    let id = t.get("/api/invites", &sam).await.json()[0]["id"].as_str().unwrap().to_string();
+    assert!(t.req("DELETE", &format!("/api/invites/{id}"), Some(&pat), None, Some("http://zomello.test")).await.ok());
+    assert!(!inbox(sam.clone()).await.contains(&"invite".to_string()));
+    t.post("/api/boards/p/invite", &pat, json!({ "username": "sam" })).await;
+    let id = t.get("/api/invites", &sam).await.json()[0]["id"].as_str().unwrap().to_string();
+    assert!(t.post(&format!("/api/invites/{id}/accept"), &sam, json!({})).await.ok());
+    assert!(!inbox(sam.clone()).await.contains(&"invite".to_string()));
+    // An owner can only hand a board to someone on it.
+    assert_eq!(t.post("/api/boards/s/transfer", &sam, json!({ "userId": t.id_of(&pat).await })).await.status, 400);
+
+    // A board open to everyone on the server.
+    t.board(&pat, "o").await;
+    assert_eq!(t.post("/api/boards/o/open", &sam, json!({ "role": "check" })).await.status, 403);
+    assert!(t.post("/api/boards/o/open", &pat, json!({ "role": "check" })).await.ok());
+    let open = t.get("/api/open-boards", &alex).await.json();
+    assert_eq!((open[0]["id"].as_str(), open[0]["joined"].as_bool(), open[0]["role"].as_str()), (Some("o"), Some(false), Some("check")));
+    assert!(t.post("/api/boards/o/join", &alex, json!({})).await.ok());
+    assert!(role_on(pat.clone(), "o").await.unwrap().contains(&(alex_id.clone(), "check".into(), None)));
+    assert_eq!(t.get("/api/open-boards", &alex).await.json()[0]["joined"], true);
+    assert!(t.post("/api/boards/o/open", &pat, json!({ "role": null })).await.ok());
+    assert_eq!(t.get("/api/open-boards", &sam).await.json(), json!([]));
+    assert_eq!(t.post("/api/boards/o/join", &sam, json!({})).await.status, 403);
+    assert!(t.boards_of(&alex).await.contains(&"o".to_string()), "people who joined stay");
+}
+
 #[test]
 fn full_disk_errors_are_recognised() {
     assert!(crate::out_of_space("database or disk is full"));

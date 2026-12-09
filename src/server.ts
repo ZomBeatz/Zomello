@@ -99,6 +99,15 @@ export interface Member {
   displayName: string;
   username: string;
   role: MemberRole;
+  /** The team they're on the board through (not there: they were added themselves). */
+  team?: ID;
+}
+/** A team a board is shared with. */
+export interface BoardTeam {
+  id: ID;
+  name: string;
+  role: MemberRole;
+  people: number;
 }
 export interface Invite {
   id: ID;
@@ -108,7 +117,14 @@ export interface Invite {
   created: number;
 }
 export const sharing = (boardId: ID) =>
-  api<{ ownerId: ID; members: Member[]; pending: { id: ID; userId: ID; displayName: string; username: string; role?: MemberRole }[] }>(`/api/boards/${boardId}/sharing`);
+  api<{
+    ownerId: ID;
+    members: Member[];
+    pending: { id: ID; userId: ID; displayName: string; username: string; role?: MemberRole }[];
+    teams: BoardTeam[];
+    /** Open to everyone on the server, with this role. */
+    open: MemberRole | null;
+  }>(`/api/boards/${boardId}/sharing`);
 export const invite = (boardId: ID, username: string, role: MemberRole = "member") => api(`/api/boards/${boardId}/invite`, { method: "POST", json: { username, role } });
 export const setMemberRole = (boardId: ID, userId: ID, role: MemberRole) => api(`/api/boards/${boardId}/members/${userId}`, { method: "POST", json: { role } });
 /** What you may do on a shared server board (undefined when it isn't a server board). "custom": a role. */
@@ -162,6 +178,54 @@ export const leaveBoard = (boardId: ID) => api(`/api/boards/${boardId}/leave`, {
 export const transferBoard = (boardId: ID, userId: ID) => api(`/api/boards/${boardId}/transfer`, { method: "POST", json: { userId } });
 export const myInvites = () => api<Invite[]>("/api/invites");
 export const answerInvite = (id: ID, answer: "accept" | "decline") => api(`/api/invites/${id}/${answer}`, { method: "POST" });
+
+/** Teams: share a board with a whole team. Joining a team gives you its boards; leaving takes them away. */
+export interface Team {
+  id: ID;
+  name: string;
+  people: { userId: ID; displayName: string; username: string; manager: boolean }[];
+  /** The boards it's on that you can see. */
+  boards: { boardId: ID; title: string; role: MemberRole }[];
+  /** You're in it. */
+  mine: boolean;
+  /** You may change it (a manager, or an admin). */
+  manage: boolean;
+}
+export const TEAMS_EVENT = "zomello:teams";
+export const teams = {
+  list: () => api<Team[]>("/api/teams"),
+  create: (name: string) => api<Team>("/api/teams", { method: "POST", json: { name } }),
+  rename: (id: ID, name: string) => api<Team>(`/api/teams/${id}`, { method: "PATCH", json: { name } }),
+  remove: (id: ID) => api(`/api/teams/${id}`, { method: "DELETE" }),
+  addPerson: (id: ID, username: string) => api<Team>(`/api/teams/${id}/people`, { method: "POST", json: { username } }),
+  /** Take someone off, or leave (yourself). The last one out deletes the team (null). */
+  removePerson: (id: ID, userId: ID) => api<Team | null>(`/api/teams/${id}/people/${userId}`, { method: "DELETE" }),
+  setManager: (id: ID, userId: ID, manager: boolean) => api<Team>(`/api/teams/${id}/people/${userId}`, { method: "POST", json: { manager } }),
+  share: (boardId: ID, teamId: ID, role: MemberRole) => api<BoardTeam[]>(`/api/boards/${boardId}/teams`, { method: "POST", json: { teamId, role } }),
+  unshare: (boardId: ID, teamId: ID) => api<BoardTeam[]>(`/api/boards/${boardId}/teams/${teamId}`, { method: "DELETE" }),
+};
+
+/** A board everyone on the server can join. */
+export interface OpenBoard {
+  id: ID;
+  title: string;
+  color: string;
+  icon?: string;
+  description: string;
+  owner: string;
+  people: number;
+  role: MemberRole;
+  /** The name of the board's own role, when it's one. */
+  roleName: string | null;
+  joined: boolean;
+}
+export const OPEN_BOARDS_EVENT = "zomello:open-boards";
+export const openBoards = {
+  list: () => api<OpenBoard[]>("/api/open-boards"),
+  /** Open the board to everyone with this role, or stop (null; people already on it stay). */
+  set: (boardId: ID, role: MemberRole | null) => api(`/api/boards/${boardId}/open`, { method: "POST", json: { role } }),
+  join: (boardId: ID) => api(`/api/boards/${boardId}/join`, { method: "POST", json: {} }),
+};
 
 /** Is this board yours (as opposed to shared with you)? Everything is yours outside server mode. */
 export const ownsBoard = (b: Board) => !isServer || !b.ownerId || b.ownerId === me?.id;
@@ -372,6 +436,8 @@ export function subscribe(handlers: {
     es.addEventListener("user", (e) => handlers.user(JSON.parse((e as MessageEvent).data)));
     es.addEventListener("reload", () => handlers.reload());
     es.addEventListener("invites", () => handlers.invites());
+    es.addEventListener("teams", () => window.dispatchEvent(new Event(TEAMS_EVENT)));
+    es.addEventListener("openBoards", () => window.dispatchEvent(new Event(OPEN_BOARDS_EVENT)));
     es.onerror = () => {
       es?.close();
       setOnline(false);

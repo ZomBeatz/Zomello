@@ -293,10 +293,19 @@ pub async fn options(State(app): State<App>, headers: HeaderMap, Path(board): Pa
             if !ok {
                 return Err(err(StatusCode::BAD_REQUEST, "Every role needs a name (30 roles at most)."));
             }
-            // People whose role was deleted fall back to View only.
+            // People (and teams, and an open board) whose role was deleted fall back to View only.
             for m in db::members(&tx, &board).unwrap_or_default() {
                 if m.role.strip_prefix("r:").is_some_and(|id| !ids.contains(id)) {
                     tx.execute("UPDATE members SET role = 'view' WHERE board_id = ? AND user_id = ?", params![board, m.user_id]).ok();
+                }
+            }
+            for (table, col) in [("board_teams", "role"), ("board_opts", "open")] {
+                let gone: Vec<String> = tx
+                    .prepare(&format!("SELECT {col} FROM {table} WHERE board_id = ? AND {col} LIKE 'r:%'"))
+                    .and_then(|mut st| st.query_map([&board], |r| r.get(0))?.collect())
+                    .unwrap_or_default();
+                for role in gone.iter().filter(|r| !ids.contains(&r[2..])) {
+                    tx.execute(&format!("UPDATE {table} SET {col} = 'view' WHERE board_id = ? AND {col} = ?"), params![board, role]).ok();
                 }
             }
             tx.execute("UPDATE board_opts SET roles = ? WHERE board_id = ?", params![Value::Array(list).to_string(), board]).ok();
@@ -313,22 +322,21 @@ pub async fn options(State(app): State<App>, headers: HeaderMap, Path(board): Pa
                 }
                 tx.execute("UPDATE board_opts SET roles = ? WHERE board_id = ?", params![Value::Array(roles).to_string(), board]).ok();
                 for (from, to) in [("member", "r:editor"), ("check", "r:helper"), ("view", "r:viewer")] {
-                    for table in ["members", "invites"] {
-                        tx.execute(&format!("UPDATE {table} SET role = ? WHERE board_id = ? AND role = ?"), params![to, board, from]).ok();
+                    for (table, col) in ROLE_COLUMNS {
+                        tx.execute(&format!("UPDATE {table} SET {col} = ? WHERE board_id = ? AND {col} = ?"), params![to, board, from]).ok();
                     }
                 }
             } else if style == "simple" && was == "roles" {
                 let roles = access::roles(&tx, &board);
                 // Never more than they had. A hidden bucket has no simple level, so that is refused while someone has such a role.
-                for table in ["members", "invites"] {
+                for (table, col) in ROLE_COLUMNS {
                     for r in &roles {
                         let role = format!("r:{}", r["id"].as_str().unwrap_or(""));
                         let a = access::of_role(&roles, &role);
                         if hides(&a) {
-                            let who = if table == "members" { "user_id" } else { "to_user" };
-                            let n: i64 = tx.query_row(&format!("SELECT COUNT({who}) FROM {table} WHERE board_id = ? AND role = ?"), params![board, role], |r| r.get(0)).unwrap_or(0);
+                            let n: i64 = tx.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE board_id = ? AND {col} = ?"), params![board, role], |r| r.get(0)).unwrap_or(0);
                             if n > 0 {
-                                return Err(err(StatusCode::CONFLICT, &format!("Simple shows everyone every bucket, and the role “{}” hides some. Give those people another role first.", r["name"].as_str().unwrap_or(""))));
+                                return Err(err(StatusCode::CONFLICT, &format!("Simple shows everyone every bucket, and the role “{}” hides some. Give those people (or teams) another role first.", r["name"].as_str().unwrap_or(""))));
                             }
                         }
                         let to = if a.edit {
@@ -338,7 +346,7 @@ pub async fn options(State(app): State<App>, headers: HeaderMap, Path(board): Pa
                         } else {
                             "view"
                         };
-                        tx.execute(&format!("UPDATE {table} SET role = ? WHERE board_id = ? AND role = ?"), params![to, board, role]).ok();
+                        tx.execute(&format!("UPDATE {table} SET {col} = ? WHERE board_id = ? AND {col} = ?"), params![to, board, role]).ok();
                     }
                 }
             }
@@ -346,13 +354,18 @@ pub async fn options(State(app): State<App>, headers: HeaderMap, Path(board): Pa
                 tx.execute("UPDATE board_opts SET style = ? WHERE board_id = ?", params![style, board]).ok();
             }
         }
-        let users = db::member_ids(&tx, &board).unwrap_or_default();
+        // Someone in two teams may now be better off through the other one.
+        let mut users = crate::teams::sync_board(&tx, &board);
+        users.extend(db::member_ids(&tx, &board).unwrap_or_default());
         tx.commit().map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
         users
     };
     app.send(Event { users, kind: "reload", from: String::new(), json: "{}".into() });
     Ok("ok".into_response())
 }
+
+/// Where a board's roles are kept: its people, invitations, teams, and the role for joining an open board.
+const ROLE_COLUMNS: [(&str, &str); 4] = [("members", "role"), ("invites", "role"), ("board_teams", "role"), ("board_opts", "open")];
 
 /// A role that hides at least one bucket.
 fn hides(a: &access::Access) -> bool {

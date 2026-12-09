@@ -41,6 +41,7 @@ mod forms;
 mod sharing;
 mod social;
 mod sync;
+mod teams;
 mod tls;
 #[cfg(test)]
 mod tests;
@@ -214,6 +215,15 @@ fn router(app: App) -> Router {
         .route("/api/boards/{id}/members/{user}", delete(sharing::remove_member).post(sharing::set_role))
         .route("/api/boards/{id}/leave", post(sharing::leave))
         .route("/api/boards/{id}/transfer", post(sharing::transfer))
+        .route("/api/boards/{id}/open", post(sharing::set_open))
+        .route("/api/boards/{id}/join", post(sharing::join))
+        .route("/api/boards/{id}/teams", post(teams::share))
+        .route("/api/boards/{id}/teams/{team}", delete(teams::unshare))
+        .route("/api/open-boards", get(sharing::open_boards))
+        .route("/api/teams", get(teams::list).post(teams::create))
+        .route("/api/teams/{id}", patch(teams::rename).delete(teams::remove))
+        .route("/api/teams/{id}/people", post(teams::add_person))
+        .route("/api/teams/{id}/people/{user}", delete(teams::remove_person).post(teams::set_manager))
         .route("/api/boards/{id}/options", post(chat::options))
         .route("/api/boards/{id}/chat", get(chat::list).post(chat::post))
         .route("/api/boards/{id}/chat/read", post(chat::read))

@@ -115,7 +115,8 @@ pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, car
     app.send(Event { users: vec![to.to_string()], kind: "inbox", from: String::new(), json: "{}".into() });
 }
 
-fn is_blocked(db: &Connection, user: &str, other: &str) -> bool {
+/// Has `user` blocked `other`?
+pub fn is_blocked(db: &Connection, user: &str, other: &str) -> bool {
     db.query_row("SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?", params![user, other], |_| Ok(())).is_ok()
 }
 
@@ -202,10 +203,12 @@ pub async fn social(State(app): State<App>, headers: HeaderMap) -> ApiResult {
         })
         .unwrap()
         .flatten()
-        // Only what they can still open.
-        .filter(|i| match (i["cardId"].as_str(), i["boardId"].as_str()) {
-            (Some(c), _) => access::sees_card(&db, c, &user.id),
-            (None, Some(b)) => chat::may_read(&db, b, &user.id),
+        // Only what they can still open (an invitation: while it's waiting for an answer).
+        .filter(|i| match (i["kind"].as_str(), i["cardId"].as_str(), i["boardId"].as_str()) {
+            (Some("invite"), _, Some(b)) => db.query_row("SELECT 1 FROM invites WHERE board_id = ? AND to_user = ?", params![b, user.id], |_| Ok(())).is_ok(),
+            (Some("teamBoard"), _, Some(b)) => db::is_member(&db, b, &user.id).unwrap_or(false),
+            (_, Some(c), _) => access::sees_card(&db, c, &user.id),
+            (_, None, Some(b)) => chat::may_read(&db, b, &user.id),
             _ => i["kind"] != "report" || user.is_admin,
         })
         .collect();

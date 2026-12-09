@@ -214,7 +214,7 @@ pub async fn add_member(State(app): State<App>, headers: HeaderMap, Path(id): Pa
         if db::board_owner(&db, &id).ok().flatten().is_none() {
             return Err(err(StatusCode::NOT_FOUND, "No such board"));
         }
-        db.execute("INSERT OR IGNORE INTO members (board_id, user_id, role, added) VALUES (?, ?, 'member', ?)", params![id, req.user_id, now()])
+        db.execute("INSERT INTO members (board_id, user_id, role, added) VALUES (?1, ?2, 'member', ?3) ON CONFLICT(board_id, user_id) DO UPDATE SET via = NULL", params![id, req.user_id, now()])
             .map_err(|e| err(StatusCode::BAD_REQUEST, &e.to_string()))?;
         db.execute("DELETE FROM invites WHERE board_id = ? AND to_user = ?", params![id, req.user_id]).ok();
         db::member_ids(&db, &id).unwrap_or_default()

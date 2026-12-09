@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addDays } from "date-fns";
-import { AlertTriangle, CalendarClock, CheckCircle2, FileUp, FolderOpen, LayoutTemplate, Mail, Users, Plus, Sparkles, Sun, Timer } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, FileUp, FolderOpen, Globe, LayoutTemplate, Mail, Users, Plus, Sparkles, Sun, Timer } from "lucide-react";
 import { openBoardWindow } from "../windows";
 import type { Card } from "../types";
 import { useStore } from "../store";
@@ -9,11 +9,11 @@ import { ColorPicker, Empty, ProgressIcon } from "./ui";
 import { openCardMenu, openContextMenu } from "./ContextMenu";
 import { boardMenu } from "./boardMenu";
 import { BASIC_START, BLANK_START, BOARD_TEMPLATES, QUICK_STARTS, type BoardTemplate } from "../boardTemplates";
-import { useInvites } from "../invites";
+import { answerInvitation, useInvites } from "../invites";
 import { FEATURES, featureOn, useFeature } from "../features";
-import { answerInvite, isServer, loadData as serverLoadData } from "../server";
+import { isServer, loadData as serverLoadData, OPEN_BOARDS_EVENT, openBoards, type OpenBoard } from "../server";
 import { toggleDone } from "../blocked";
-import { tr, trx } from "../i18n";
+import { plural, tr, trx } from "../i18n";
 
 export function HomePage() {
   const ai = useFeature("ai");
@@ -185,6 +185,8 @@ export function HomePage() {
         </div>
       </div>
 
+      <OpenBoards />
+
       {recentDone.length > 0 && (
         <>
           <h2>
@@ -206,18 +208,6 @@ export function HomePage() {
 function Invitations() {
   const invites = useInvites((s) => s.invites);
   if (!isServer || invites.length === 0) return null;
-  const answer = async (id: string, a: "accept" | "decline", title: string) => {
-    try {
-      await answerInvite(id, a);
-      await useInvites.getState().refresh();
-      if (a === "accept") {
-        useStore.getState().reloadFromServer(await serverLoadData());
-        useStore.getState().toast(tr("“{title}” is on your boards now", { title }));
-      }
-    } catch (e) {
-      useStore.getState().toast(String(e instanceof Error ? e.message : e));
-    }
-  };
   return (
     <section className="panel invites-panel">
       <h3>
@@ -229,16 +219,72 @@ function Invitations() {
             <span className="grow">
               <b>{i.from}</b>{" "}{tr("invited you to")}{" "}<b>{i.boardTitle}</b>
             </span>
-            <button className="btn sm primary" onClick={() => void answer(i.id, "accept", i.boardTitle)}>
+            <button className="btn sm primary" onClick={() => void answerInvitation(i, "accept")}>
               {tr("Accept")}
             </button>
-            <button className="btn sm ghost" onClick={() => void answer(i.id, "decline", i.boardTitle)}>
+            <button className="btn sm ghost" onClick={() => void answerInvitation(i, "decline")}>
               {tr("Decline")}
             </button>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Zomello Server: boards their owners opened to everyone on the server, that you aren't on yet. */
+function OpenBoards() {
+  const [list, setList] = useState<OpenBoard[]>([]);
+  const mine = useStore((s) => s.data.boards);
+  useEffect(() => {
+    if (!isServer) return;
+    const load = () => void openBoards.list().then(setList).catch(() => {});
+    load();
+    window.addEventListener(OPEN_BOARDS_EVENT, load);
+    return () => window.removeEventListener(OPEN_BOARDS_EVENT, load);
+  }, []);
+  const shown = list.filter((b) => !mine[b.id]);
+  if (!shown.length) return null;
+  const level = (b: OpenBoard) => b.roleName ?? ({ member: tr("Can edit"), check: tr("Check off") } as Record<string, string>)[b.role] ?? tr("View only");
+  const join = async (b: OpenBoard) => {
+    const st = useStore.getState();
+    try {
+      await openBoards.join(b.id);
+      st.reloadFromServer(await serverLoadData());
+      st.toast(tr("You joined “{title}”", { title: b.title }));
+      if (useStore.getState().data.boards[b.id]) st.navigate({ page: "board", boardId: b.id });
+    } catch (e) {
+      st.toast(String(e instanceof Error ? e.message : e));
+      void openBoards.list().then(setList).catch(() => {});
+    }
+  };
+  return (
+    <>
+      <h2>
+        <Globe size={18} />{" "}{tr("Boards on this server")}
+      </h2>
+      <p className="muted small">{tr("Their owners opened them to everyone here. Join one and it's with your boards.")}</p>
+      <ul className="home-list panel open-boards">
+        {shown.map((b) => (
+          <li key={b.id}>
+            <span className="open-board-color" style={{ background: b.color }} />
+            <span className="grow">
+              <b>
+                {b.icon ? `${b.icon} ` : ""}
+                {b.title}
+              </b>
+              <small className="muted">
+                {tr("{owner}'s board", { owner: b.owner })} · {plural(b.people, tr("person"), tr("people"))} · {level(b)}
+              </small>
+              {b.description && <small className="muted ellipsis">{b.description}</small>}
+            </span>
+            <button className="btn sm primary" onClick={() => void join(b)}>
+              {tr("Join")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

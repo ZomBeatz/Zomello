@@ -180,6 +180,41 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
     if !has_role {
         db.execute("ALTER TABLE invites ADD COLUMN role TEXT NOT NULL DEFAULT 'member'", [])?;
     }
+    // 0.7.1: teams, and boards open to everyone on the server.
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS teams (
+           id TEXT PRIMARY KEY,
+           name TEXT NOT NULL,
+           created INTEGER NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS team_members (
+           team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           manager INTEGER NOT NULL DEFAULT 0,
+           added INTEGER NOT NULL,
+           PRIMARY KEY (team_id, user_id)
+         );
+         CREATE INDEX IF NOT EXISTS team_members_by_user ON team_members(user_id);
+         CREATE TABLE IF NOT EXISTS board_teams (
+           board_id TEXT NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+           team_id TEXT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+           role TEXT NOT NULL,
+           added INTEGER NOT NULL,
+           PRIMARY KEY (board_id, team_id)
+         );
+         CREATE INDEX IF NOT EXISTS board_teams_by_team ON board_teams(team_id);",
+    )?;
+    let has = |table: &str, col: &str| -> rusqlite::Result<bool> {
+        Ok(db.query_row(&format!("SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = ?"), [col], |r| r.get::<_, i64>(0))? > 0)
+    };
+    // Someone on a board through a team: "team:<id>". Nothing: added in their own right.
+    if !has("members", "via")? {
+        db.execute("ALTER TABLE members ADD COLUMN via TEXT", [])?;
+    }
+    // A board everyone on the server can join, and the role they get. Nothing: not open.
+    if !has("board_opts", "open")? {
+        db.execute("ALTER TABLE board_opts ADD COLUMN open TEXT", [])?;
+    }
     Ok(())
 }
 
@@ -275,15 +310,29 @@ pub struct Member {
     pub display_name: String,
     pub username: String,
     pub role: String,
+    /// The team they're on the board through, if they weren't added themselves.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub team: Option<String>,
 }
 
 pub fn members(db: &Connection, board: &str) -> rusqlite::Result<Vec<Member>> {
     let mut st = db.prepare(
-        "SELECT m.user_id, u.display_name, u.username, m.role FROM members m JOIN users u ON u.id = m.user_id
+        "SELECT m.user_id, u.display_name, u.username, m.role, m.via FROM members m JOIN users u ON u.id = m.user_id
          WHERE m.board_id = ? ORDER BY (m.role = 'owner') DESC, u.display_name COLLATE NOCASE",
     )?;
     let rows = st.query_map([board], |r| {
-        Ok(Member { user_id: r.get(0)?, display_name: r.get(1)?, username: r.get(2)?, role: r.get(3)? })
+        let via: Option<String> = r.get(4)?;
+        Ok(Member { user_id: r.get(0)?, display_name: r.get(1)?, username: r.get(2)?, role: r.get(3)?, team: via.and_then(|v| v.strip_prefix("team:").map(str::to_string)) })
     })?;
     rows.collect()
+}
+
+/// The team someone is on a board through (None: they were added themselves, or aren't on it).
+pub fn via_team(db: &Connection, board: &str, user: &str) -> Option<String> {
+    db.query_row("SELECT via FROM members WHERE board_id = ? AND user_id = ?", params![board, user], |r| r.get::<_, Option<String>>(0))
+        .optional()
+        .ok()
+        .flatten()
+        .flatten()
+        .and_then(|v| v.strip_prefix("team:").map(str::to_string))
 }

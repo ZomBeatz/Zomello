@@ -4,6 +4,7 @@ import { BellRing, CheckCheck, Copy, Flag, Inbox, Link2, ShieldCheck, X } from "
 import { api, logout } from "../server";
 import { agreeToRules, inboxLine, inboxPreview, markSeen, openInboxItem, sendReport, toggleBlock, tryIt, useSocial } from "../social";
 import { useStore } from "../store";
+import { answerInvitation, useInvites } from "../invites";
 import { timeAgo } from "../utils";
 import { copyText } from "./Markdown";
 import { Avatar, Modal } from "./ui";
@@ -71,6 +72,7 @@ function ReportDialog({ target }: { target: ReportTarget }) {
 
 function InboxDialog() {
   const inbox = useSocial((s) => s.inbox);
+  const invites = useInvites((s) => s.invites);
   useStore((s) => s.data);
   const close = () => useSocial.setState({ inboxOpen: false });
   return (
@@ -92,18 +94,32 @@ function InboxDialog() {
       <div className="customize-body">
         {inbox.length === 0 && <p className="muted">{tr("Nothing yet. Mentions, cards assigned to you and news about cards you follow show up here.")}</p>}
         <ul className="inbox-list">
-          {inbox.map((i) => (
-            <li key={i.id}>
-              <button className={i.seen ? "" : "unseen"} onClick={() => openInboxItem(i)}>
-                <Avatar name={i.from} size={28} />
-                <span className="grow">
-                  <span>{inboxLine(i)}</span>
-                  {i.text && <small className="muted ellipsis">{inboxPreview(i)}</small>}
-                  <small className="muted">{timeAgo(i.createdAt)}</small>
-                </span>
-              </button>
-            </li>
-          ))}
+          {inbox.map((i) => {
+            // An invitation waiting for an answer: answer it right here.
+            const invite = i.kind === "invite" ? invites.find((x) => x.boardId === i.boardId) : undefined;
+            return (
+              <li key={i.id}>
+                <button className={i.seen ? "" : "unseen"} onClick={() => openInboxItem(i)}>
+                  <Avatar name={i.from} size={28} />
+                  <span className="grow">
+                    <span>{inboxLine(i)}</span>
+                    {inboxPreview(i) && <small className="muted ellipsis">{inboxPreview(i)}</small>}
+                    <small className="muted">{timeAgo(i.createdAt)}</small>
+                  </span>
+                </button>
+                {invite && (
+                  <div className="inbox-actions">
+                    <button className="btn sm primary" onClick={() => (markSeen(i.id), void answerInvitation(invite, "accept"), close())}>
+                      {tr("Accept")}
+                    </button>
+                    <button className="btn sm ghost" onClick={() => (markSeen(i.id), void answerInvitation(invite, "decline"))}>
+                      {tr("Decline")}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </Modal>

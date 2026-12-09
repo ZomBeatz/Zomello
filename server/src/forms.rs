@@ -133,7 +133,7 @@ fn clean(app: &App, db: &Connection, board: &str, user: &db::User, req: &Value) 
         "intro": text(&req["intro"], 2000),
         "lang": text(&req["lang"], 10),
         "labels": words,
-        "name": match req["name"].as_str() { Some(s @ ("optional" | "off")) => s, _ => "required" },
+        "name": req["name"].as_str().filter(|s| ["optional", "off"].contains(s)).unwrap_or("required"),
         "details": req["details"] != false,
         "questions": questions,
         "defaults": defaults,
@@ -431,7 +431,7 @@ fn answer(f: &Value, q: &Value, sent: &Sent, field_type: Option<&str>, field: Op
             let words = picked.join(", ");
             let value = match field_type {
                 Some("checkbox") => Some(json!(!picked.is_empty())),
-                _ => Some(json!(words)).filter(|_| !picked.is_empty()),
+                _ => (!picked.is_empty()).then(|| json!(words)),
             };
             (words, value)
         }
@@ -450,18 +450,18 @@ fn answer(f: &Value, q: &Value, sent: &Sent, field_type: Option<&str>, field: Op
             if !s.is_empty() && !ok {
                 return Err(format!("\u{201c}{label}\u{201d} needs a date."));
             }
-            (s.clone(), Some(json!(s)).filter(|_| ok))
+            (s.clone(), ok.then(|| json!(s)))
         }
         "email" => {
             let s = sent.get(&key, 200);
             if !s.is_empty() && !(s.contains('@') && !s.contains(char::is_whitespace)) {
                 return Err(format!("\u{201c}{label}\u{201d} needs an email address."));
             }
-            (s.clone(), Some(json!(s)).filter(|_| !s.is_empty()))
+            (s.clone(), (!s.is_empty()).then(|| json!(s)))
         }
         kind => {
             let s = sent.get(&key, if kind == "long" { 4000 } else { 200 });
-            (s.clone(), Some(json!(s)).filter(|_| !s.is_empty()))
+            (s.clone(), (!s.is_empty()).then(|| json!(s)))
         }
     };
     if q["required"] == true && words.is_empty() {
@@ -595,20 +595,20 @@ fn save_request(app: &App, board: &str, form: &Value, r: Request_) -> Result<(),
     }
     let order: f64 = {
         let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ?").unwrap();
-        let min = st.query_map([&board], |r| r.get::<_, String>(0)).unwrap().flatten().filter_map(|d| serde_json::from_str::<Value>(&d).ok()).filter(|c| c["listId"] == list).filter_map(|c| c["order"].as_f64()).fold(0.0, f64::min);
+        let min = st.query_map([board], |r| r.get::<_, String>(0)).unwrap().flatten().filter_map(|d| serde_json::from_str::<Value>(&d).ok()).filter(|c| c["listId"] == list).filter_map(|c| c["order"].as_f64()).fold(0.0, f64::min);
         min - 1.0
     };
     let mut text = plain(&lines.join("\n"));
     if !details.is_empty() {
-        text += &format!("\n{}", plain(&details));
+        text += &format!("\n{}", plain(details));
     }
     let d = &form["defaults"];
     // People and labels as they are now (someone may have left, a label may be gone).
-    let members: Vec<db::Member> = db::members(&db, &board).unwrap_or_default();
+    let members: Vec<db::Member> = db::members(&db, board).unwrap_or_default();
     let assignees: Vec<&str> = d["assignees"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).filter(|a| members.iter().any(|m| m.display_name == *a)).collect();
     let label_ids: Vec<&Value> = d["labelIds"].as_array().into_iter().flatten().filter(|l| b["labels"].as_array().into_iter().flatten().any(|x| x["id"] == **l)).collect();
     let card = json!({
-        "id": format!("form-{}", random_hex(8)), "boardId": board, "listId": list, "title": social::filter(&db, &what),
+        "id": format!("form-{}", random_hex(8)), "boardId": board, "listId": list, "title": social::filter(&db, what),
         "description": social::filter(&db, &text).trim_end(),
         "labelIds": label_ids, "priority": d["priority"].as_str().unwrap_or("medium"), "progress": "notStarted", "startDate": null,
         "dueDate": d["dueDays"].as_i64().map(day_after), "checklist": [], "attachments": attached, "comments": [],
@@ -619,14 +619,14 @@ fn save_request(app: &App, board: &str, form: &Value, r: Request_) -> Result<(),
     if db.execute("INSERT INTO cards (id, board_id, data, updated) VALUES (?, ?, ?, ?)", params![card["id"].as_str(), board, card.to_string(), now()]).is_err() {
         return Err("This server couldn't save your request just now. Please try again.");
     }
-    crate::sync::send_ops(app, &db, "", &[], &[], &[card.clone()], &json!({ "lists": [], "cards": [], "boards": [] }), &db::member_ids(&db, &board).unwrap_or_default());
+    crate::sync::send_ops(app, &db, "", &[], &[], std::slice::from_ref(&card), &json!({ "lists": [], "cards": [], "boards": [] }), &db::member_ids(&db, board).unwrap_or_default());
     // The owner hears about it, and so does everyone it's assigned to.
     let from = db::User { id: String::new(), username: String::new(), display_name: if name.is_empty() { "Someone".into() } else { name }, is_admin: false, disabled: false, created: 0, last_login: None };
     let mut told = std::collections::BTreeSet::new();
-    let owner = db::board_owner(&db, &board).ok().flatten();
+    let owner = db::board_owner(&db, board).ok().flatten();
     for m in owner.iter().cloned().chain(members.iter().filter(|m| assignees.contains(&m.display_name.as_str())).map(|m| m.user_id.clone())) {
         if told.insert(m.clone()) {
-            social::notify(app, &db, &m, "request", &board, card["id"].as_str(), &from, "");
+            social::notify(app, &db, &m, "request", board, card["id"].as_str(), &from, "");
         }
     }
     Ok(())

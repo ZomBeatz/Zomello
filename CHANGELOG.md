@@ -19,6 +19,13 @@
 - Drag the board's empty space sideways, or turn the mouse wheel over a bucket's name, a short bucket or the space between buckets. A long bucket still scrolls its own cards.
 - Arrows at the board's edges move a screenful at a time.
 
+**Teams, and boards for everyone** (Zomello Server)
+- **Teams:** make one in **Settings > Teams** and add people. Share a board with the whole team from the board's **Share** window, with what they can do. Everyone in the team is on the board; people who join the team get its boards, and people who leave lose them. Someone you invited yourself keeps their own place. A team's managers add and remove people; anyone can make a team, and admins see them all.
+- **Open to everyone:** a board's owner can open it to everyone on the server (**Share > Everyone on this server**) and pick what people who join can do. Open boards are listed on everyone's Home page under **Boards on this server**, with a **Join** button. Closing it again keeps the people already on it.
+- **Invitations in the inbox:** a board invitation shows up in your inbox with **Accept** and **Decline**, and goes away once you answer (or it's cancelled). Home still lists them too.
+- Someone who blocked you can't get your invitations or be added to your teams.
+- An owner can only hand a board to someone already on it (admins can still give a board to anyone).
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

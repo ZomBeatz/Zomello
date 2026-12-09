@@ -2582,11 +2582,25 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .look-compact .chat-hidden { margin-left: 4px; }
 
 .inbox-list { list-style: none; margin: 0; padding: 0; }
-.inbox-list button { display: flex; gap: 10px; width: 100%; padding: 9px 8px; border-radius: 8px; text-align: left; }
-.inbox-list button:hover { background: var(--surface-2); }
-.inbox-list button.unseen { background: var(--accent-soft); font-weight: 600; }
+.inbox-list li > button { display: flex; gap: 10px; width: 100%; padding: 9px 8px; border-radius: 8px; text-align: left; }
+.inbox-list li > button:hover { background: var(--surface-2); }
+.inbox-list li > button.unseen { background: var(--accent-soft); font-weight: 600; }
 .inbox-list .grow { display: flex; flex-direction: column; }
 .inbox-list small { font-weight: 400; }
+.inbox-actions { display: flex; gap: 6px; padding: 0 8px 8px 46px; }
+/* Teams (Settings > Teams, and the Share window). */
+.team { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.team-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-name { font-weight: 600; }
+.team-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); color: var(--text-2); flex: none; }
+.team .check-row.small { font-size: 12.5px; padding: 0; }
+.team p { margin: 0; }
+.share-body h4 svg { vertical-align: -2px; }
+.open-role { align-items: center; }
+/* Home: boards anyone on the server can join. */
+.open-boards li { display: flex; align-items: center; gap: 10px; }
+.open-boards .grow { display: flex; flex-direction: column; min-width: 0; }
+.open-board-color { width: 6px; align-self: stretch; border-radius: 3px; flex: none; }
 .house-rules { padding: 20px; }
 .house-rules h2 { margin-top: 0; }
 .house-rules li { margin: 6px 0; }

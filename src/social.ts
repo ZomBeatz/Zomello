@@ -10,7 +10,7 @@ import { tr } from "./i18n";
 
 export interface InboxItem {
   id: number;
-  kind: "assigned" | "mention" | "comment" | "done" | "moved" | "due" | "chat-mention" | "chat-reply" | "request" | "report";
+  kind: "assigned" | "mention" | "comment" | "done" | "moved" | "due" | "chat-mention" | "chat-reply" | "request" | "report" | "invite" | "team" | "teamBoard";
   boardId: ID | null;
   cardId: ID | null;
   from: string;
@@ -178,18 +178,35 @@ export function inboxLine(i: InboxItem): string {
       return tr("New request from {from}: “{card}”", p);
     case "report":
       return tr("{from} sent a report", p);
+    case "invite":
+      return tr("{from} invited you to “{title}”", { from: i.from, title: i.text });
+    case "team":
+      return tr("{from} added you to the team “{team}”", { from: i.from, team: i.text });
+    case "teamBoard":
+      return tr("{from} shared “{board}” with your team “{team}”", { ...p, team: i.text });
   }
 }
-export const inboxPreview = (i: InboxItem) => refText(i.text).replace(/\s+/g, " ").slice(0, 140);
+/** The words under the line (an invitation or a team says it all in the line). */
+export const inboxPreview = (i: InboxItem) => (["invite", "team", "teamBoard"].includes(i.kind) ? "" : refText(i.text).replace(/\s+/g, " ").slice(0, 140));
 
 export function openInboxItem(i: InboxItem) {
   markSeen(i.id);
   useSocial.setState({ inboxOpen: false });
   const st = useStore.getState();
   if (i.kind === "report") return st.navigate({ page: "admin" });
+  // Invitations wait on Home too; teams are in Settings.
+  if (i.kind === "invite") return st.navigate({ page: "home" });
+  if (i.kind === "team") return openTeams();
+  if (i.kind === "teamBoard") return i.boardId && st.data.boards[i.boardId] && st.navigate({ page: "board", boardId: i.boardId });
   if (i.boardId && st.data.boards[i.boardId]) st.navigate({ page: "board", boardId: i.boardId });
   if (i.cardId) st.openCard(i.cardId);
   else useSocial.setState({ chatOpen: true });
+}
+
+/** Settings, at Teams. */
+export function openTeams() {
+  useStore.getState().navigate({ page: "settings" });
+  setTimeout(() => document.getElementById("set-teams")?.scrollIntoView({ block: "start" }), 50);
 }
 
 /** Open a board's chat with a card ready to talk about. */
