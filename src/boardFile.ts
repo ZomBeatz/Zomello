@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Board, Card, ID, List } from "./types";
 import { canSaveOnAndroid, inTauri, isDesktopApp, isPhoneOrTablet, saveOnAndroid, shareFile, shareOnAndroid, storeFile, storedSrc } from "./storage";
 import { invoke } from "@tauri-apps/api/core";
-import { plural, uid } from "./utils";
+import { plural, uid, withoutServerBits } from "./utils";
 import { useStore } from "./store";
 import { tr } from "./i18n";
 
@@ -47,7 +47,7 @@ export async function buildBoardFile(
 ): Promise<{ bytes: Uint8Array; name: string; missing: number }> {
   const board = data.boards[boardId];
   const cards = Object.values(data.cards).filter((c) => c.boardId === boardId && (!only || only.cardIds.includes(c.id)));
-  const lists = Object.values(data.lists).filter((l) => l.boardId === boardId && (!only || cards.some((c) => c.listId === l.id)));
+  const lists = Object.values(data.lists).filter((l) => l.boardId === boardId && (!only || cards.some((c) => c.listId === l.id))).map(({ approvers: _a, ...l }) => l);
   const files: Record<string, Uint8Array> = {};
   const index: Record<string, string> = {};
   let missing = 0;
@@ -68,7 +68,7 @@ export async function buildBoardFile(
     }
   }
   // Calendar feed addresses can be private links, and server ownership means nothing elsewhere.
-  const { ownerId: _o, members: _m, calendarFeeds: _f, ...cleanBoard } = board;
+  const { calendarFeeds: _f, ...cleanBoard } = withoutServerBits(board);
   const bundle = { format: FORMAT, version: VERSION, exportedAt: Date.now(), board: cleanBoard, lists, cards, files: index, ...(only ? { into: only.into } : {}) };
   const bytes = zipSync({ "board.json": strToU8(JSON.stringify(bundle)), ...files }, { level: 6 });
   const name = `${board.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || tr("Board")}${BOARD_EXT}`;

@@ -6,6 +6,9 @@ import {
 } from "lucide-react";
 import { inTauri, openExternal } from "../storage";
 import { useStore } from "../store";
+import { openRef, refMarkdown, type Picks } from "../refs";
+import type { ID } from "../types";
+import { useRefPicker } from "./RefPicker";
 import { AutoTextarea, useSaveOnUnmount } from "./ui";
 import { tr } from "../i18n";
 
@@ -81,7 +84,9 @@ export function Markdown({
   className?: string;
   onToggleTask?: (index: number) => void;
 }) {
-  const html = useMemo(() => noteHtml(text), [text]);
+  // People, cards and boards named in it read as they're called now.
+  const named = refMarkdown(text);
+  const html = useMemo(() => noteHtml(named), [named]);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -122,6 +127,7 @@ export function Markdown({
         if (a?.getAttribute("href")) {
           e.preventDefault();
           e.stopPropagation();
+          if (openRef(a.getAttribute("href")!)) return;
           void openExternal(a.getAttribute("href")!);
           return;
         }
@@ -240,6 +246,8 @@ const ACTIONS: (Action | "sep")[] = [
   { icon: <Minus size={15} />, title: tr("Divider"), run: (t) => block(t, "\n---\n", 5) },
 ];
 
+const NO_PICKS: Picks = new Map();
+
 /** Textarea with a formatting toolbar. */
 export function MarkdownEditor({
   value,
@@ -248,7 +256,10 @@ export function MarkdownEditor({
   onKeyDown,
   placeholder,
   autoFocus,
+  refs,
 }: {
+  /** Offer people, cards and boards while typing @ or # (see refs.ts). */
+  refs?: { picks: Picks; boardId: ID };
   value: string;
   onChange: (v: string) => void;
   onBlur?: (e: React.FocusEvent) => void;
@@ -257,6 +268,7 @@ export function MarkdownEditor({
   autoFocus?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const picker = useRefPicker(ref, value, onChange, refs?.picks ?? NO_PICKS, refs?.boardId);
   return (
     <div
       className="md-editor"
@@ -283,14 +295,17 @@ export function MarkdownEditor({
           ),
         )}
       </div>
+      {picker.menu}
       <AutoTextarea
         ref={ref}
         autoFocus={autoFocus}
         className="desc"
+        onPaste={refs ? picker.onPaste : undefined}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
+          if (picker.onKey(e)) return;
           if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
             const act = ACTIONS.find((a): a is Action => a !== "sep" && a.key === e.key.toLowerCase());
             if (act && ref.current) {

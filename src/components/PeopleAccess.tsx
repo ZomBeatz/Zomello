@@ -113,7 +113,7 @@ export function PeopleAccessHost() {
   );
 }
 
-function Tick({ on, onChange, children }: { on?: boolean; onChange: (on: boolean) => void; children: React.ReactNode }) {
+export function Tick({ on, onChange, children }: { on?: boolean; onChange: (on: boolean) => void; children: React.ReactNode }) {
   return (
     <label className="check-row small">
       <input type="checkbox" checked={!!on} onChange={(e) => onChange(e.target.checked)} />
@@ -134,7 +134,7 @@ function CheckExtras({ rules, onChange }: { rules: ShareRules; onChange: (r: Par
 }
 
 /** Custom…: each bucket, and each thing they can do. Enforced by this computer (src-tauri/src/people.rs). */
-function CustomRules({ board, rules, onChange }: { board: Board; rules: ShareRules; onChange: (r: Partial<ShareRules>) => void }) {
+export function CustomRules({ board, rules, onChange }: { board: Board; rules: ShareRules; onChange: (r: Partial<ShareRules>) => void }) {
   const all = useStore((s) => s.data.lists);
   const lists = useMemo(() => Object.values(all).filter((l) => l.boardId === board.id && !l.archived).sort(byOrder), [all, board.id]);
   const other = rules.otherBuckets ?? "see";

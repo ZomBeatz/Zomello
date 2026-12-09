@@ -1,4 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { Lock } from "lucide-react";
+import { isServer, ownsBoard } from "../../server";
+import { mayMoveInto, useSocial } from "../../social";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { archiveList, deleteList as deleteListAction } from "../../actions";
 import { useDragSensors, useIsPhone } from "../../mobile";
 import { EFFORTS } from "../../assign";
@@ -212,6 +215,20 @@ export function KanbanView({
     return (type === "column" ? closestCenter : closestCorners)({ ...args, droppableContainers });
   };
 
+  const pointer = useRef<[number, number] | null>(null);
+  useEffect(() => {
+    const at = (e: PointerEvent | TouchEvent) => {
+      const p = "touches" in e ? e.touches[0] : e;
+      if (p) pointer.current = [p.clientX, p.clientY];
+    };
+    window.addEventListener("pointermove", at, true);
+    window.addEventListener("touchmove", at, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("pointermove", at, true);
+      window.removeEventListener("touchmove", at, true);
+    };
+  }, []);
+
   const onDragStart = ({ active }: DragStartEvent) => {
     setActiveId(active.id);
     if (phone) navigator.vibrate?.(12); // a small tick when the card lifts (Android)
@@ -241,6 +258,12 @@ export function KanbanView({
     const cols = dragCols;
     setActiveId(null);
     setDragCols(null);
+    // Dropped on the chat: link the card there, and leave it where it was.
+    if (active.data.current?.type === "card" && pointer.current && document.elementsFromPoint(...pointer.current).some((el) => el.closest("[data-chat-drop]"))) {
+      const c = allCards[String(active.id)];
+      if (c) useSocial.setState({ insert: { label: `#${c.title}`, token: `#[card:${c.id}]` } });
+      return;
+    }
     if (!over) return;
 
     if (active.data.current?.type === "column") {
@@ -272,6 +295,7 @@ export function KanbanView({
       return;
     }
     const list = group.list!;
+    if (!sameGroup && !mayMoveInto(list)) return st.toast(tr("Only some people can move cards into “{title}”.", { title: list.title }), { key: "locked-bucket" });
     if (list.sort !== "custom") {
       // A sorted bucket decides positions itself, so a drop never rewrites anyone's custom order.
       if (sameGroup) st.toast(tr("“{title}” is sorted by {name}. Switch it to Custom order to arrange cards by hand.", { title: list.title, name: SORT_MODES.find((m) => m.id === list.sort)!.name }), { key: "sort-hint" });
@@ -443,6 +467,11 @@ function Column({
               </button>
             )}
           </SortMenu>
+        )}
+        {isServer && !!list?.approvers?.length && (
+          <span className="rules-chip" title={tr("Only these people can move cards in: {names}", { names: approverNames(list, board) })} aria-label={tr("Only some people can move cards in")}>
+            <Lock size={12} />
+          </span>
         )}
         {list && hasRules(list) && (
           <button
@@ -892,6 +921,8 @@ function AddList({ boardId }: { boardId: ID }) {
   );
 }
 
+const approverNames = (l: List, b: Board) => (b.members ?? []).filter((m) => m.role === "owner" || l.approvers?.includes(m.userId)).map((m) => m.displayName).join(", ");
+
 const hasRules = (l: List) =>
   !!(
     l.autoProgress || l.newPriority || l.newLabelIds?.length || l.arriveLabelIds?.length || l.newTemplateId || l.arriveDueDays != null ||
@@ -1126,6 +1157,27 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
           </label>
         </section>
         <AutoAssignRule list={list} board={liveBoard} />
+        {isServer && ownsBoard(liveBoard) && (liveBoard.members?.length ?? 0) > 1 && (
+          <section>
+            <h4>{tr("Who can move cards in")}</h4>
+            <p className="muted small">{tr("Pick people to keep this bucket for them, for example an Approved bucket. You always can. With no one picked, everyone who can edit can.")}</p>
+            <div className="row wrap gap-sm">
+              {liveBoard.members!.filter((m) => m.role !== "owner").map((m) => {
+                const on = !!list.approvers?.includes(m.userId);
+                return (
+                  <button
+                    key={m.userId}
+                    className={`chip toggle ${on ? "on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => updateList(list.id, { approvers: on ? list.approvers!.filter((x) => x !== m.userId) : [...(list.approvers ?? []), m.userId] })}
+                  >
+                    <Avatar name={m.displayName} size={18} /> {m.displayName}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <section>
           <h4>{tr("Tidy up")}</h4>
           <label className="rule-row">

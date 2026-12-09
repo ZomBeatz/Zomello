@@ -1,4 +1,4 @@
-import type { AppData, Board, Card, ID, List, MemberRole } from "./types";
+import type { AppData, Board, BoardRole, Card, ID, List, MemberRole, ShareLevel } from "./types";
 import { tr } from "./i18n";
 
 /**
@@ -31,14 +31,14 @@ export const setMe = (u: SessionUser | null) => void (me = u);
 
 export const SIGNED_OUT_EVENT = "zomello:signed-out";
 
-async function api<T = unknown>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+export async function api<T = unknown>(path: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const res = await fetch(path, {
     credentials: "same-origin",
     ...init,
     headers: { ...(init?.json !== undefined ? { "Content-Type": "application/json" } : {}), ...init?.headers },
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   });
-  if (res.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/me/password")) {
+  if (res.status === 401 && !path.startsWith("/api/login") && path !== "/api/join" && !path.startsWith("/api/me/password")) {
     window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   }
   const text = await res.text();
@@ -57,6 +57,8 @@ async function api<T = unknown>(path: string, init?: RequestInit & { json?: unkn
 export const getSession = () => api<{ user: SessionUser | null; setupNeeded: boolean; selfCert?: boolean; version: string }>("/api/session");
 export const setup = (username: string, displayName: string, password: string) =>
   api("/api/setup", { method: "POST", json: { username, displayName, password } });
+export const join = (token: string, username: string, displayName: string, password: string) =>
+  api("/api/join", { method: "POST", json: { token, username, displayName, password } });
 export const login = (username: string, password: string) => api("/api/login", { method: "POST", json: { username, password } });
 export const logout = () => api("/api/logout", { method: "POST" });
 export const changePassword = (current: string, next: string) => api("/api/me/password", { method: "POST", json: { current, next } });
@@ -88,11 +90,25 @@ export const sharing = (boardId: ID) =>
   api<{ ownerId: ID; members: Member[]; pending: { id: ID; userId: ID; displayName: string; username: string; role?: MemberRole }[] }>(`/api/boards/${boardId}/sharing`);
 export const invite = (boardId: ID, username: string, role: MemberRole = "member") => api(`/api/boards/${boardId}/invite`, { method: "POST", json: { username, role } });
 export const setMemberRole = (boardId: ID, userId: ID, role: MemberRole) => api(`/api/boards/${boardId}/members/${userId}`, { method: "POST", json: { role } });
-/** What you may do on a shared server board: "edit", "check", "view" (or undefined when it isn't a server board). */
-export function myLevel(board: { members?: { userId: ID; role: MemberRole }[] }): "edit" | "check" | "view" | undefined {
+/** What you may do on a shared server board (undefined when it isn't a server board). "custom": a role. */
+export function myLevel(board: Board): ShareLevel | undefined {
+  if (board.mine) return board.mine.level;
   const role = board.members?.find((m) => m.userId === me?.id)?.role;
   return role === "check" || role === "view" ? role : role ? "edit" : undefined;
 }
+/** The owner turns chat on or off, and picks the permission style and roles. */
+export const setBoardOptions = (boardId: ID, json: { chat?: boolean; style?: "simple" | "roles"; roles?: BoardRole[] }) => api(`/api/boards/${boardId}/options`, { method: "POST", json });
+export interface BoardForm {
+  listId: ID;
+  title: string;
+  intro: string;
+  path: string;
+}
+export const boardForm = {
+  get: (boardId: ID) => api<BoardForm | null>(`/api/boards/${boardId}/form`),
+  set: (boardId: ID, json: object) => api<BoardForm>(`/api/boards/${boardId}/form`, { method: "POST", json }),
+  remove: (boardId: ID) => api(`/api/boards/${boardId}/form`, { method: "DELETE" }),
+};
 export const cancelInvite = (id: ID) => api(`/api/invites/${id}`, { method: "DELETE" });
 export const removeMember = (boardId: ID, userId: ID) => api(`/api/boards/${boardId}/members/${userId}`, { method: "DELETE" });
 export const leaveBoard = (boardId: ID) => api(`/api/boards/${boardId}/leave`, { method: "POST" });
@@ -274,6 +290,9 @@ export function subscribe(handlers: {
   user: (doc: ReturnType<typeof userDoc>) => void;
   reload: () => void;
   invites: () => void;
+  /** Connected (again), or something new for the inbox. */
+  social: (connected: boolean) => void;
+  chat: (e: { boardId: ID; message?: import("./social").Message; deleted?: number }) => void;
 }): () => void {
   let es: EventSource | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -287,7 +306,10 @@ export function subscribe(handlers: {
       if (!first) handlers.reload();
       first = false;
       handlers.invites();
+      handlers.social(true);
     });
+    es.addEventListener("inbox", () => handlers.social(false));
+    es.addEventListener("chat", (e) => handlers.chat(JSON.parse((e as MessageEvent).data)));
     es.addEventListener("ops", (e) => handlers.ops(JSON.parse((e as MessageEvent).data)));
     es.addEventListener("user", (e) => handlers.user(JSON.parse((e as MessageEvent).data)));
     es.addEventListener("reload", () => handlers.reload());

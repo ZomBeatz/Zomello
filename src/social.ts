@@ -1,0 +1,218 @@
+import { create } from "zustand";
+import { api, isServer, me } from "./server";
+import { useStore } from "./store";
+import { refText } from "./refs";
+import type { Comment, ID, List } from "./types";
+import { uid } from "./utils";
+import { tr } from "./i18n";
+
+/** The people side of a Zomello Server: inbox, board chats, following, blocking and the house rules. */
+
+export interface InboxItem {
+  id: number;
+  kind: "assigned" | "mention" | "comment" | "done" | "moved" | "due" | "chat-mention" | "chat-reply" | "request" | "report";
+  boardId: ID | null;
+  cardId: ID | null;
+  from: string;
+  text: string;
+  createdAt: number;
+  seen: boolean;
+}
+
+export interface Message {
+  id: number;
+  boardId: ID;
+  userId: ID;
+  author: string;
+  text: string;
+  files: { url: string; name: string }[];
+  replyTo: number | null;
+  createdAt: number;
+  edited: boolean;
+  reactions: { emoji: string; users: ID[] }[];
+}
+
+export interface Chat {
+  messages: Message[];
+  more: boolean;
+  /** Where the "New" line goes. */
+  lastRead: number;
+}
+
+interface Social {
+  inbox: InboxItem[];
+  /** Unread messages per board with a chat you can read. */
+  unread: Record<ID, number>;
+  blocked: ID[];
+  watching: ID[];
+  /** null until the server answered. */
+  agreed: boolean | null;
+  houseRules: string;
+  ownRules: boolean;
+  reports: number;
+  chats: Record<ID, Chat>;
+  chatOpen: boolean;
+  inboxOpen: boolean;
+  /** Put into the chat box (Discuss in chat, a card dropped on the chat). */
+  insert: { label: string; token: string } | null;
+  refresh(): Promise<void>;
+  loadChat(boardId: ID, older?: boolean): Promise<void>;
+  onChat(e: { boardId: ID; message?: Message; deleted?: number }): void;
+  markRead(boardId: ID): void;
+}
+
+let primed = false;
+
+export const useSocial = create<Social>((set, get) => ({
+  inbox: [],
+  unread: {},
+  blocked: [],
+  watching: [],
+  agreed: null,
+  houseRules: "",
+  ownRules: false,
+  reports: 0,
+  chats: {},
+  chatOpen: false,
+  inboxOpen: false,
+  insert: null,
+
+  async refresh() {
+    if (!isServer) return;
+    try {
+      const s = await api<Omit<Social, "chats" | "unread"> & { chats: Record<ID, number> }>("/api/social");
+      const known = new Set(get().inbox.map((i) => i.id));
+      const fresh = s.inbox.filter((i) => !i.seen && !known.has(i.id));
+      set({ inbox: s.inbox, unread: s.chats, blocked: s.blocked, watching: s.watching, agreed: s.agreed, houseRules: s.houseRules, ownRules: s.ownRules, reports: s.reports });
+      if (primed && fresh.length)
+        useStore.getState().toast(inboxLine(fresh[0]), { key: "inbox", action: { label: tr("Open"), run: () => openInboxItem(fresh[0]) } });
+      primed = true;
+    } catch {
+      /* offline: the next update tries again */
+    }
+  },
+
+  async loadChat(boardId, older) {
+    const had = get().chats[boardId];
+    const before = older ? had?.messages[0]?.id : undefined;
+    const c = await api<Chat>(`/api/boards/${boardId}/chat${before ? `?before=${before}` : ""}`);
+    set((s) => ({
+      chats: { ...s.chats, [boardId]: before && had ? { ...had, more: c.more, messages: [...c.messages, ...(s.chats[boardId]?.messages ?? [])] } : c },
+    }));
+  },
+
+  onChat({ boardId, message, deleted }) {
+    const chat = get().chats[boardId];
+    if (chat) {
+      let messages = chat.messages;
+      if (deleted) messages = messages.filter((m) => m.id !== deleted);
+      else if (message && messages.some((m) => m.id === message.id)) messages = messages.map((m) => (m.id === message.id ? message : m));
+      else if (message && message.id > (messages.at(-1)?.id ?? 0)) messages = [...messages, message];
+      set((s) => ({ chats: { ...s.chats, [boardId]: { ...chat, messages } } }));
+    }
+    void get().refresh();
+  },
+
+  markRead(boardId) {
+    if (!get().unread[boardId]) return;
+    set((s) => ({ unread: { ...s.unread, [boardId]: 0 } }));
+    void api(`/api/boards/${boardId}/chat/read`, { method: "POST" }).catch(() => {});
+  },
+}));
+
+const post = (path: string, json: unknown = {}) => api(path, { method: "POST", json });
+
+export const chatApi = {
+  send: (boardId: ID, m: { text: string; files?: { url: string; name: string }[]; replyTo?: number }) => api<Message>(`/api/boards/${boardId}/chat`, { method: "POST", json: m }),
+  edit: (id: number, text: string) => api(`/api/chat/${id}`, { method: "PATCH", json: { text } }),
+  remove: (id: number) => api(`/api/chat/${id}`, { method: "DELETE" }),
+  react: (id: number, emoji: string) => post(`/api/chat/${id}/react`, { emoji }),
+};
+
+/** Say what went wrong instead of failing quietly. */
+export const tryIt = (p: Promise<unknown>) => p.then(() => true, (e) => (useStore.getState().toast(e instanceof Error ? e.message : String(e)), false));
+
+export async function toggleWatch(cardId: ID) {
+  if (await tryIt(post(`/api/cards/${cardId}/watch`))) await useSocial.getState().refresh();
+}
+
+export async function toggleBlock(userId: ID) {
+  if (await tryIt(post(`/api/users/${userId}/block`))) await useSocial.getState().refresh();
+}
+
+export const sendReport = (r: { kind: "message" | "comment" | "user"; id: string; cardId?: ID; reason: string }) => post("/api/report", r);
+
+export async function agreeToRules() {
+  if (await tryIt(post("/api/me/agree"))) useSocial.setState({ agreed: true });
+}
+
+export function markSeen(id?: number) {
+  useSocial.setState((s) => ({ inbox: s.inbox.map((i) => (id === undefined || i.id === id ? { ...i, seen: true } : i)) }));
+  void post("/api/inbox/seen", { id }).catch(() => {});
+}
+
+/** One line for the inbox, e.g. "Sam mentioned you on “Buy paint”". */
+export function inboxLine(i: InboxItem): string {
+  const { data } = useStore.getState();
+  const p = { from: i.from, card: (i.cardId && data.cards[i.cardId]?.title) || tr("a card"), board: (i.boardId && data.boards[i.boardId]?.title) || tr("a board") };
+  switch (i.kind) {
+    case "assigned":
+      return tr("{from} assigned you “{card}”", p);
+    case "mention":
+      return tr("{from} mentioned you on “{card}”", p);
+    case "comment":
+      return tr("{from} commented on “{card}”", p);
+    case "done":
+      return tr("{from} completed “{card}”", p);
+    case "moved":
+      return tr("{from} moved “{card}”", p);
+    case "due":
+      return tr("{from} changed the due date of “{card}”", p);
+    case "chat-mention":
+      return tr("{from} mentioned you in the chat of “{board}”", p);
+    case "chat-reply":
+      return tr("{from} replied to you in the chat of “{board}”", p);
+    case "request":
+      return tr("New request from {from}: “{card}”", p);
+    case "report":
+      return tr("{from} sent a report", p);
+  }
+}
+export const inboxPreview = (i: InboxItem) => refText(i.text).replace(/\s+/g, " ").slice(0, 140);
+
+export function openInboxItem(i: InboxItem) {
+  markSeen(i.id);
+  useSocial.setState({ inboxOpen: false });
+  const st = useStore.getState();
+  if (i.kind === "report") return st.navigate({ page: "admin" });
+  if (i.boardId && st.data.boards[i.boardId]) st.navigate({ page: "board", boardId: i.boardId });
+  if (i.cardId) st.openCard(i.cardId);
+  else useSocial.setState({ chatOpen: true });
+}
+
+/** Open a board's chat with a card ready to talk about. */
+export function discuss(cardId: ID) {
+  const st = useStore.getState();
+  const card = st.data.cards[cardId];
+  if (!card) return;
+  st.openCard(null);
+  st.navigate({ page: "board", boardId: card.boardId });
+  useSocial.setState({ chatOpen: true, insert: { label: `#${card.title}`, token: `#[card:${cardId}]` } });
+}
+
+/** A comment by whoever is using this device: your account on a server, else Settings > People. */
+export const newComment = (text: string): Comment => ({
+  id: uid(),
+  text,
+  createdAt: Date.now(),
+  author: useStore.getState().data.settings.me || undefined,
+  ...(isServer && me ? { authorId: me.id, author: me.displayName } : {}),
+});
+
+/** Whether you may move cards into this bucket (its owner can keep it for some people). */
+export function mayMoveInto(list?: List): boolean {
+  if (!isServer || !list?.approvers?.length || !me) return true;
+  return list.approvers.includes(me.id) || useStore.getState().data.boards[list.boardId]?.ownerId === me.id;
+}
+
+export const isMine = (userId?: ID) => !!userId && userId === me?.id;

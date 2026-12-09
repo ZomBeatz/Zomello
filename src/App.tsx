@@ -38,6 +38,9 @@ import type { Ops } from "./server";
 import { isRemote } from "./remote";
 import { isServer, loadData as serverLoadData, RELOAD_EVENT, subscribe as serverSubscribe } from "./server";
 import { useInvites } from "./invites";
+import { Inbox } from "lucide-react";
+import { useSocial } from "./social";
+import { SocialHost } from "./components/Social";
 import { AdminPage } from "./components/AdminPage";
 import { ShareDialog } from "./components/ShareDialog";
 import { deviceWord, inTauri, isDesktopApp, isMobileApp, isPhoneOrTablet, openExternal, setAppIcon } from "./storage";
@@ -127,11 +130,18 @@ export default function App() {
       user: (doc) => useStore.getState().applyServerUserDoc(doc),
       reload,
       invites: () => void useInvites.getState().refresh(),
+      social: (connected) => {
+        const s = useSocial.getState();
+        void s.refresh();
+        // Catch up on chat messages missed while offline.
+        if (connected) for (const id of Object.keys(s.chats)) void s.loadChat(id).catch(() => {});
+      },
+      chat: (e) => useSocial.getState().onChat(e),
     });
     const rejected = (e: Event) => {
       reload();
       if ((e as CustomEvent<{ limited?: boolean }>).detail?.limited)
-        useStore.getState().toast(tr("Not everything you changed was kept: on this board you can only view or check off. The owner can change that in Share."));
+        useStore.getState().toast(tr("Not everything you changed was kept: the board's owner chose what you can do here. They can change that in Share."));
     };
     window.addEventListener(RELOAD_EVENT, rejected);
     return () => {
@@ -337,6 +347,7 @@ export default function App() {
       <CardDisplayHost />
       <PeopleAccessHost />
       <AutoAssign />
+      {isServer && <SocialHost />}
       <ConfirmHost />
     </div>
   );
@@ -345,6 +356,7 @@ export default function App() {
 /** Top bar on phone-sized screens: opens the sidebar drawer, search and quick add. */
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const { setSearchOpen, setOverlay } = useStore.getState();
+  const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
   return (
     <header className="phone-bar">
       <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
@@ -354,6 +366,12 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
         <LogoMark size={26} />
         <span className="phone-bar-title">{tr("Zomello")}</span>
       </button>
+      {isServer && (
+        <button className="icon-btn phone-inbox" onClick={() => useSocial.setState({ inboxOpen: true })} aria-label={tr("Inbox")}>
+          <Inbox size={19} />
+          {unseen > 0 && <span className="unread">{unseen > 99 ? "99+" : unseen}</span>}
+        </button>
+      )}
       <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label={tr("Search")}>
         <Search size={19} />
       </button>

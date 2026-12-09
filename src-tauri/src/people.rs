@@ -311,7 +311,7 @@ fn merge_card(old: &Value, n: &Value, r: &Rules, person: &str, lists_here: &dyn 
 
     // Details: what the card says and when.
     if r.details && (works_here || mine) {
-        for key in ["title", "description", "startDate", "dueDate", "labelIds", "fields", "cover", "coverImage", "coverSize", "effort", "checklist", "attachments", "recurrence", "estimate"] {
+        for key in ["title", "description", "startDate", "dueDate", "startTime", "dueTime", "sprintId", "labelIds", "fields", "cover", "coverImage", "coverSize", "effort", "checklist", "attachments", "recurrence", "estimate"] {
             if n.get(key).is_some() {
                 c[key] = n[key].clone();
             }

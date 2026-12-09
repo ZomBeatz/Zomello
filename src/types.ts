@@ -106,6 +106,8 @@ export interface Comment {
   createdAt: number;
   /** Who wrote it (Settings > People > "me" on that device). Older notes have none. */
   author?: string;
+  /** Zomello Server: their account (set by the server). */
+  authorId?: ID;
 }
 
 export interface Card {
@@ -156,6 +158,8 @@ export interface Card {
   createdAt: number;
   updatedAt: number;
   completedAt: number | null;
+  /** The sprint it's in (see src/sprints.ts). */
+  sprintId?: ID | null;
   /** Bucket rules leave this card alone: moving it, ticking its checklist and "Tidy up" don't change it. */
   skipRules?: boolean;
 }
@@ -209,6 +213,8 @@ export interface List {
   hideChecked?: boolean;
   /** Auto-assign: cards that arrive with no one get the person with the most room (see src/assign.ts). */
   autoAssign?: boolean;
+  /** Zomello Server: only these people (and the owner) may move cards in. Empty = everyone. */
+  approvers?: ID[];
 }
 
 export type BoardBackground =
@@ -297,8 +303,23 @@ export interface Board {
   /** Zomello Server only (set by the server): who owns the board, and everyone on it. */
   ownerId?: ID;
   members?: { userId: ID; displayName: string; username: string; role: MemberRole }[];
+  /** ...what you may do here, whether it has a chat, and its roles (highest first) when it uses them. */
+  mine?: { level: ShareLevel; invite: boolean; moderate: boolean; chat: "none" | "read" | "write"; rules?: RoleRules };
+  chat?: boolean;
+  style?: "simple" | "roles";
+  roles?: BoardRole[];
+  sprints?: Sprint[];
   order: number;
   createdAt: number;
+}
+
+export interface Sprint {
+  id: ID;
+  name: string;
+  /** yyyy-MM-dd */
+  start: string;
+  end: string;
+  state: "planned" | "active" | "done";
 }
 
 export type GroupBy = "bucket" | "progress" | "priority" | "assignee" | "label" | "due";
@@ -327,6 +348,8 @@ export interface Filter {
    * checkboxes, "set"/"empty" for the rest.
    */
   fields?: Record<ID, string[]>;
+  /** Only cards in this sprint ("none": in no sprint). */
+  sprint?: ID | null;
 }
 
 export interface SavedFilter {
@@ -425,6 +448,8 @@ export interface Settings {
   titleRepeats?: boolean;
   /** Party Cat's cat sings now and then (and when clicked). */
   catSings?: boolean;
+  /** How board chats look to you. */
+  chatLook?: "list" | "bubbles" | "compact";
   /** Desktop app: closing the window keeps Zomello running in the tray. */
   runInBackground: boolean;
   /** Zomello Servers this app can open (Plex style), alongside the boards stored here. */
@@ -435,8 +460,16 @@ export interface Settings {
 
 export type AppStyle = "classic" | "bassdrop" | "partycat" | "undead";
 
-/** On a Zomello Server board: the owner, "member" (can change anything), "check" (comments, plus status and checklist ticks on their own cards) or "view". */
-export type MemberRole = "owner" | "member" | "check" | "view";
+/** On a Zomello Server board: the owner, "member" (can change anything), "check" (comments, plus status and checklist ticks on their own cards) "view", or one of the board's own roles ("r:" and its id). */
+export type MemberRole = "owner" | "member" | "check" | "view" | `r:${string}`;
+
+/** One of a server board's own roles. Only people who hand out roles get `rules`. */
+export interface BoardRole {
+  id: ID;
+  name: string;
+  color?: string;
+  rules?: RoleRules;
+}
 
 /** A reusable card blueprint. Labels are stored by name so templates work on any board. */
 export interface CardTemplate {
@@ -494,6 +527,17 @@ export interface ShareRules {
   archive?: boolean;
   /** The priorities they may set (and change cards from). None: any. */
   priorities?: Priority[];
+}
+
+/** What a role may do (server/src/access.rs). */
+export interface RoleRules extends ShareRules {
+  /** Anything on the board. */
+  full?: boolean;
+  /** Invite people and hand out lower roles. */
+  invite?: boolean;
+  /** Delete other people's chat messages. */
+  moderate?: boolean;
+  chat?: "none" | "read" | "write";
 }
 
 /** Auto-assign: how much one person can carry on a board. */

@@ -32,8 +32,8 @@ import {
   CircleDot,
   Flag,
   Sun,
-  X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock } from "lucide-react";
-import type { Board, Card, DueFilter, FieldDef, FieldValue, Filter, GroupBy, ID, ViewMode } from "../types";
+  X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock, MessagesSquare } from "lucide-react";
+import type { Board, Card, DueFilter, FieldDef, FieldValue, Filter, GroupBy, ID, Settings, ViewMode } from "../types";
 import { useBoardUi, useStore } from "../store";
 import { addDays, nextMonday, parseISO } from "date-fns";
 import { plural as pluralWord, byOrder, emptyFilter, filterChoiceCount, filterIsActive, isLate, matchesFilter, todayISO, PALETTE, priorityList, PROGRESS, relatedSet, toISO, uid } from "../utils";
@@ -43,6 +43,10 @@ import { cardsOnScreen } from "./CardTile";
 import { useIsPhone } from "../mobile";
 import { BucketPicker, LabelPicker } from "./pickers";
 import { featureOn, useFeature, viewShown } from "../features";
+import { activeSprint } from "../sprints";
+import { isMine, useSocial } from "../social";
+import { ChatPanel } from "./ChatPanel";
+import { SprintBar } from "./SprintBar";
 import { ListView } from "./views/ListView";
 import { CalendarView } from "./views/CalendarView";
 import { TimelineView } from "./views/TimelineView";
@@ -71,6 +75,8 @@ const GROUPS: { id: GroupBy; name: string }[] = [
   { id: "due", name: tr("Due date") },
 ];
 
+const hasChat = (b: Board, features?: Settings["features"]) => !!b.chat && !!b.mine && b.mine.chat !== "none" && featureOn({ features }, "chat");
+
 export function BoardPage({ boardId }: { boardId: ID }) {
   const board = useStore((s) => s.data.boards[boardId]);
   const allLists = useStore((s) => s.data.lists);
@@ -78,6 +84,7 @@ export function BoardPage({ boardId }: { boardId: ID }) {
   const people = useStore((s) => s.data.settings.people);
   const features = useStore((s) => s.data.settings.features);
   const ui = useBoardUi(boardId);
+  const chatOpen = useSocial((s) => s.chatOpen);
   const selecting = useStore((s) => s.selecting);
   const selectedCount = useStore((s) => s.selected.length);
 
@@ -127,6 +134,8 @@ export function BoardPage({ boardId }: { boardId: ID }) {
     >
       <BoardHeader board={board} view={view} />
       <Toolbar board={board} ui={shownUi} people={people} count={cards.length} />
+      {(featureOn({ features }, "sprints") || activeSprint(board)) && <SprintBar board={board} />}
+      <div className="board-split">
       <div className="board-stage">
       {board.background.type !== "none" && (
         <div
@@ -156,9 +165,23 @@ export function BoardPage({ boardId }: { boardId: ID }) {
         {view === "charts" && <ChartsView board={board} lists={lists} cards={cards} people={people} />}
       </div>
       </div>
+      {chatOpen && hasChat(board, features) && <ChatPanel key={board.id} board={board} />}
+      </div>
       <SelectingHead />
       <SelectionBar boardId={boardId} />
     </div>
+  );
+}
+
+function ChatTab({ boardId }: { boardId: ID }) {
+  const open = useSocial((s) => s.chatOpen);
+  const unread = useSocial((s) => s.unread[boardId] ?? 0);
+  return (
+    <button className={open ? "active" : ""} aria-pressed={open} aria-label={tr("Chat")} title={tr("Chat")} onClick={() => useSocial.setState({ chatOpen: !open })}>
+      <MessagesSquare size={15} />
+      <span className="tab-label">{tr("Chat")}</span>
+      {unread > 0 && !open && <span className="unread">{unread > 99 ? "99+" : unread}</span>}
+    </button>
   );
 }
 
@@ -195,6 +218,7 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
             <span className="tab-label">{v.name}</span>
           </button>
         ))}
+        {hasChat(board, features) && <ChatTab boardId={board.id} />}
       </nav>
       <div className="grow" />
       <LabelManager board={board} />
@@ -690,7 +714,7 @@ function AccessChip({ board }: { board: Board }) {
             : tr("The board's owner chose what you can do here. Changes you can't make aren't kept.")
       }
     >
-      <Lock size={12} /> {level === "view" ? tr("View only") : level === "check" ? tr("Check off") : tr("Limited")}
+      <Lock size={12} /> {level === "view" ? tr("View only") : level === "check" ? tr("Check off") : board.roles?.find((r) => board.members?.some((m) => isMine(m.userId) && m.role === `r:${r.id}`))?.name ?? tr("Limited")}
     </span>
   );
 }

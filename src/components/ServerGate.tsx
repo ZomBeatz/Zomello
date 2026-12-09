@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Download, LogIn, ServerCrash, ShieldCheck } from "lucide-react";
-import { getSession, isServer, login, setMe, setup, SIGNED_OUT_EVENT } from "../server";
+import { getSession, isServer, join, login, setMe, setup, SIGNED_OUT_EVENT } from "../server";
 import { LogoMark } from "./Logo";
 import { PhoneBoardsButton } from "./PhoneBoardsButton";
 import { saveSignIn } from "../places";
@@ -12,6 +12,7 @@ type Gate = "checking" | "in" | "login" | "setup" | "unreachable";
 export function ServerGate({ children }: { children: ReactNode }) {
   const [gate, setGate] = useState<Gate>(isServer ? "checking" : "in");
   const [selfCert, setSelfCert] = useState(false);
+  const [haveAccount, setHaveAccount] = useState(false);
 
   const check = () =>
     getSession()
@@ -53,10 +54,17 @@ export function ServerGate({ children }: { children: ReactNode }) {
         <PhoneBoardsButton />
       </div>
     );
+  const token = /^#\/join\/([\w-]+)$/.exec(location.hash)?.[1];
+  const entered = () => {
+    if (token) history.replaceState(null, "", location.pathname);
+    saveSignIn();
+    location.reload();
+  };
+  if (gate === "login" && token && !haveAccount) return <SetupForm token={token} onDone={entered} hint={<button type="button" className="btn ghost" onClick={() => setHaveAccount(true)}>{tr("I already have an account")}</button>} />;
   return gate === "setup" ? (
     <SetupForm onDone={() => (saveSignIn(), location.reload())} hint={selfCert && <CertHint />} />
   ) : (
-    <LoginForm onDone={() => (saveSignIn(), location.reload())} hint={selfCert && <CertHint />} />
+    <LoginForm onDone={entered} hint={selfCert && <CertHint />} />
   );
 }
 
@@ -134,7 +142,8 @@ function LoginForm({ onDone, hint }: { onDone: () => void; hint?: ReactNode }) {
   );
 }
 
-function SetupForm({ onDone, hint }: { onDone: () => void; hint?: ReactNode }) {
+/** The first (admin) account, or with a join link's `token`, your own account on someone's server. */
+function SetupForm({ onDone, hint, token }: { onDone: () => void; hint?: ReactNode; token?: string }) {
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -151,7 +160,7 @@ function SetupForm({ onDone, hint }: { onDone: () => void; hint?: ReactNode }) {
         setBusy(true);
         setError("");
         try {
-          await setup(username, name, password);
+          await (token ? join(token, username, name, password) : setup(username, name, password));
           onDone();
         } catch (er) {
           setError(er instanceof Error ? er.message : String(er));
@@ -160,8 +169,8 @@ function SetupForm({ onDone, hint }: { onDone: () => void; hint?: ReactNode }) {
       }}
     >
       <LogoMark size={56} />
-      <h2>{tr("Set up your Zomello Server")}</h2>
-      <p className="muted">{tr("Create the first account. It's the admin: it can add people and manage every board.")}</p>
+      <h2>{token ? tr("Join this Zomello Server") : tr("Set up your Zomello Server")}</h2>
+      <p className="muted">{token ? tr("Someone shared a join link with you. Make your account to get started.") : tr("Create the first account. It's the admin: it can add people and manage every board.")}</p>
       <label>
         {tr("Your name")}
         <input autoFocus placeholder={tr("How others see you")} value={name} onChange={(e) => setName(e.target.value)} />
@@ -180,7 +189,7 @@ function SetupForm({ onDone, hint }: { onDone: () => void; hint?: ReactNode }) {
       </label>
       {(error || mismatch) && <p className="pair-error">{error || tr("The two passwords don't match yet.")}</p>}
       <button className="btn primary" disabled={busy || !username.trim() || password.length < 8 || mismatch}>
-        <ShieldCheck size={16} /> {busy ? tr("Setting up…") : tr("Create admin account")}
+        <ShieldCheck size={16} /> {busy ? tr("Setting up…") : token ? tr("Create account") : tr("Create admin account")}
       </button>
       {hint}
     </form>

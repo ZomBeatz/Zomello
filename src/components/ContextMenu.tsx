@@ -7,6 +7,9 @@ import {
   Archive,
   ArrowRightLeft,
   Bell,
+  BellRing,
+  MessagesSquare,
+  Timer,
   BookmarkPlus,
   Bot,
   Hourglass,
@@ -40,6 +43,9 @@ import type { ID } from "../types";
 import { copyCards } from "../cardClipboard";
 import { useStore } from "../store";
 import { featureOn, type Feature } from "../features";
+import { isServer } from "../server";
+import { discuss, toggleWatch, useSocial } from "../social";
+import { openSprints } from "../sprints";
 import { openLinked } from "./LinkedSheet";
 import { byOrder, describeRecurrence, priorityList, PROGRESS, RECURRENCE_PRESETS, relatedSet, toISO, safeArea } from "../utils";
 import { Avatar } from "./ui";
@@ -413,6 +419,26 @@ function cardMenu(cardId: ID): MenuEntry[] {
               st.navigate({ page: "board", boardId: card.boardId });
               st.setFilter(card.boardId, { relatedTo: cardId, relatedDeep: false });
             },
+          },
+        ]
+      : []),
+    ...(isServer
+      ? [
+          { label: tr("Follow"), icon: <BellRing size={14} />, checked: useSocial.getState().watching.includes(cardId), onClick: () => void toggleWatch(cardId) },
+          ...(data.boards[card.boardId]?.chat && data.boards[card.boardId].mine?.chat === "write"
+            ? [{ label: tr("Discuss in chat"), icon: <MessagesSquare size={14} />, feature: "chat" as const, onClick: () => discuss(cardId) }]
+            : []),
+        ]
+      : []),
+    ...(openSprints(data.boards[card.boardId]).length
+      ? [
+          {
+            label: tr("Sprint"),
+            icon: <Timer size={14} />,
+            feature: "sprints" as const,
+            submenu: [{ label: tr("(none)"), checked: !card.sprintId, onClick: () => set({ sprintId: null }) }].concat(
+              openSprints(data.boards[card.boardId]).map((x) => ({ label: x.name, checked: card.sprintId === x.id, onClick: () => set({ sprintId: x.id }) })),
+            ),
           },
         ]
       : []),

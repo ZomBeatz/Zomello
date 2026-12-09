@@ -3,6 +3,7 @@ import { CalendarPlus, Copy, KeyRound, LogOut, UserCog } from "lucide-react";
 import { useStore } from "../store";
 import { calendarLink, changePassword, loadData, logout, me, updateProfile } from "../server";
 import { copyText } from "./Markdown";
+import { BlockedPeople } from "./Social";
 import { ask, InlineEdit } from "./ui";
 import { tr } from "../i18n";
 
@@ -78,6 +79,7 @@ export function AccountPanel() {
       >
         <LogOut size={14} />{" "}{tr("Sign out")}
       </button>
+      <BlockedPeople />
       <CalendarLink />
     </section>
   );

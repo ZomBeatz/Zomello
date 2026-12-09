@@ -1,3 +1,5 @@
+import { Inbox } from "lucide-react";
+import { useSocial } from "../social";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDragSensors, useIsPhone } from "../mobile";
 import {
@@ -82,11 +84,13 @@ export function Sidebar() {
   const burst = useRef<{ from: Route | null; last: number }>({ from: null, last: 0 });
   const asideRef = useScrollFades();
 
-  const NavItem = ({ icon, label, onClick, on, kbd }: { icon: React.ReactNode; label: string; onClick: () => void; on?: boolean; kbd?: string }) => (
+  const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
+  const NavItem = ({ icon, label, onClick, on, kbd, count }: { icon: React.ReactNode; label: string; onClick: () => void; on?: boolean; kbd?: string; count?: number }) => (
     <button className={`nav-item ${on ? "active" : ""}`} onClick={onClick} title={collapsed ? label : undefined}>
       {icon}
       <span className="label">{label}</span>
       {kbd && <kbd className="label">{kbd}</kbd>}
+      {!!count && <span className="unread">{count > 99 ? "99+" : count}</span>}
     </button>
   );
 
@@ -145,6 +149,8 @@ export function Sidebar() {
         <NavItem icon={<Home size={16} />} label={tr("Home")} on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
         <NavItem icon={<Sun size={16} />} label={tr("My Day")} on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />
         <NavItem icon={<UserCheck size={16} />} label={tr("My Tasks")} on={route.page === "mytasks"} onClick={() => navigate({ page: "mytasks" })} />
+
+        {isServer && <NavItem icon={<Inbox size={16} />} label={tr("Inbox")} count={unseen} onClick={() => useSocial.setState({ inboxOpen: true })} />}
 
         {starred.length > 0 && (
           <>
@@ -587,6 +593,7 @@ function BoardLink({
     >
       {icon}
       <span className="ellipsis label">{board.title}</span>
+      {!collapsed && isServer && <ChatCount boardId={board.id} />}
       {!collapsed && (board.members?.length ?? 0) > 1 && <SharedMark board={board} />}
       {!collapsed && board.private && (
         <span className="private-mark muted" title={tr("Private: only on this device")} aria-label={tr("Private")}>
@@ -595,6 +602,12 @@ function BoardLink({
       )}
     </button>
   );
+}
+
+function ChatCount({ boardId }: { boardId: ID }) {
+  const n = useSocial((s) => s.unread[boardId] ?? 0);
+  const on = useFeature("chat");
+  return n && on ? <span className="unread" title={tr("New chat messages")}>{n > 99 ? "99+" : n}</span> : null;
 }
 
 /** Shared boards get a small people icon; hovering says whose board it is. */

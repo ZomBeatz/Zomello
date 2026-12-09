@@ -274,7 +274,7 @@ const DISCOVER_AFTER = 7 * 24 * 3600 * 1000;
  */
 function DiscoverFeatures() {
   const settings = useStore((s) => s.data.settings);
-  const off = FEATURES.filter((f) => !featureOn(settings, f.id));
+  const off = FEATURES.filter((f) => f.id !== "sprints" && !featureOn(settings, f.id));
   const since = settings.onboardedAt;
   if (!off.length || !since || Date.now() - since < DISCOVER_AFTER || settings.hiddenIntros?.includes("discover")) return null;
   const st = useStore.getState();

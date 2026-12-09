@@ -112,12 +112,13 @@ export const emptyFilter = (): Filter => ({
   noLabels: false,
   notLabelIds: [],
   fields: {},
+  sprint: null,
 });
 
 /** How many choices are on in the Filter menu (words and "related to" not counted). */
 export const filterChoiceCount = (f: Filter) =>
   f.labelIds.length + f.priorities.length + f.progress.length + f.assignees.length + (f.due !== "any" ? 1 : 0) +
-  (f.blocked && f.blocked !== "any" ? 1 : 0) + (f.noLabels ? 1 : 0) + (f.notLabelIds?.length ?? 0) +
+  (f.blocked && f.blocked !== "any" ? 1 : 0) + (f.noLabels ? 1 : 0) + (f.sprint ? 1 : 0) + (f.notLabelIds?.length ?? 0) +
   Object.values(f.fields ?? {}).reduce((n, v) => n + v.length, 0);
 
 export const filterIsActive = (f: Filter) => !!f.text || !!f.relatedTo || filterChoiceCount(f) > 0;
@@ -171,6 +172,7 @@ export function matchesFilter(card: Card, f: Filter, cards?: Record<string, Card
   if (f.text && !cardText(card).includes(f.text.toLowerCase())) return false;
   if ((f.labelIds.length || f.noLabels) && !(f.labelIds.some((l) => card.labelIds.includes(l)) || (f.noLabels && card.labelIds.length === 0)))
     return false;
+  if (f.sprint && (f.sprint === "none" ? !!card.sprintId : card.sprintId !== f.sprint)) return false;
   if (f.notLabelIds?.some((l) => card.labelIds.includes(l))) return false;
   if (f.blocked && f.blocked !== "any" && cards) {
     const b = card.progress !== "completed" && isBlocked(card, cards);
@@ -470,6 +472,12 @@ export function sortCards(cards: Card[], mode: import("./types").SortMode, desc 
     return cmp || a.order - b.order;
   });
   return desc ? out.reverse() : out;
+}
+
+/** A board without what only its Zomello Server knows (for copies and board files). */
+export function withoutServerBits(b: Board): Board {
+  const { ownerId: _o, members: _m, mine: _i, chat: _c, style: _s, roles: _r, ...rest } = b;
+  return rest;
 }
 
 /** Markdown → short plain-text preview. */

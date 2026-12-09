@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { BadgeKey, BadgeMode, Board, Card, ID } from "../types";
 import { useStore } from "../store";
+import { refText } from "../refs";
 import { queuePlace } from "../assign";
 import {
   agingLevel, checklistStats, describeRecurrence, dueStatus, formatDuration, formatFieldValue, fromISO, isBlocked, isImage,
@@ -271,7 +272,7 @@ export const CardTile = memo(function CardTile({
       {mode.notes === "full" && card.comments.length > 0 && (
         <p className="tile-note">
           <MessageSquare size={11} /> {card.comments[0].author && <b>{card.comments[0].author}: </b>}
-          {plainText(card.comments[0].text).slice(0, 110)}
+          {plainText(refText(card.comments[0].text)).slice(0, 110)}
           <span className="muted"> · {timeAgo(card.comments[0].createdAt)}</span>
         </p>
       )}

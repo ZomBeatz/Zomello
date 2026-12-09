@@ -14,6 +14,7 @@ import { isRemote } from "./remote";
 import { isServer, mergeOps, pushChanges, rebaseSnapshot, setBase, type Ops } from "./server";
 import {
   blockLoopReason, byOrder, defaultPriority, emptyFilter, fromISO, inverseLink, isBlocked, isLate, nextRecurrenceDate, PALETTE, subtaskLoopReason, toISO, todayISO, uid,
+  withoutServerBits,
 } from "./utils";
 import { tr } from "./i18n";
 
@@ -1055,7 +1056,7 @@ export const useStore = create<State>((set, get) => {
       const order = Math.max(...Object.values(d.boards).map((b) => b.order)) + 1;
       const labelMap = new Map(src.labels.map((l) => [l.id, uid()]));
       const board: Board = {
-        ...src,
+        ...withoutServerBits(src),
         id: uid(),
         title: opts?.title ?? `${src.title} (copy)`,
         order,
@@ -1069,7 +1070,7 @@ export const useStore = create<State>((set, get) => {
         .filter((l) => l.boardId === id && !l.archived)
         .map((l) => {
           const relabel = (ids?: ID[]) => ids?.map((x) => labelMap.get(x)).filter((x): x is ID => !!x);
-          const nl = { ...l, id: uid(), boardId: board.id, arriveLabelIds: relabel(l.arriveLabelIds), newLabelIds: relabel(l.newLabelIds) };
+          const nl = { ...l, approvers: undefined, id: uid(), boardId: board.id, arriveLabelIds: relabel(l.arriveLabelIds), newLabelIds: relabel(l.newLabelIds) };
           listMap.set(l.id, nl.id);
           return nl;
         });
@@ -1207,7 +1208,7 @@ export const useStore = create<State>((set, get) => {
           if (f.type === "select") v = match.options.find((o) => o.label === f.options.find((x) => x.id === v)?.label)?.id ?? null;
           fields[match.id] = v;
         }
-        return { ...d, cards: patchCard(d.cards, id, arrive(d, id, { boardId, listId, labelIds, order, fields })) };
+        return { ...d, cards: patchCard(d.cards, id, arrive(d, id, { boardId, listId, labelIds, order, fields, ...(c.sprintId ? { sprintId: null } : {}) })) };
       });
     },
     moveCardToList(id, listId) {

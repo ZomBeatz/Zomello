@@ -15,6 +15,8 @@ import {
   Ban,
   BookmarkPlus,
   FileText,
+  Flag,
+  MessagesSquare,
   ImageIcon,
   Pause,
   Play,
@@ -50,12 +52,15 @@ import { CardPicker, LabelPicker } from "./pickers";
 import { Markdown, MarkdownEditor, MarkdownField } from "./Markdown";
 import { ChecklistSection } from "./Checklist";
 import { useNow } from "./useNow";
+import { isServer } from "../server";
+import { discuss, isMine, newComment, toggleBlock, toggleWatch, useSocial } from "../social";
+import { encodeRefs, type Picks } from "../refs";
+import { openSprints, sprintName } from "../sprints";
+import { FollowButton, openReport } from "./Social";
 import { featureOn, sectionShown } from "../features";
 import { setProgress, toggleDone } from "../blocked";
 import { tr, trx, format } from "../i18n";
 
-/** A comment by whoever is using this device (Settings > People). */
-const newComment = (text: string) => ({ id: uid(), text, createdAt: Date.now(), author: useStore.getState().data.settings.me || undefined });
 
 export function CardModal({ cardId }: { cardId: ID }) {
   const card = useStore((s) => s.data.cards[cardId]);
@@ -97,11 +102,14 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
   );
   const set = (patch: Partial<Card>) => updateCard(card.id, patch);
   const [comment, setComment] = useState("");
+  const picks = useRef<Picks>(new Map());
+  const watching = useSocial((x) => x.watching.includes(card.id));
+  const blocked = useSocial((x) => x.blocked);
   // A note that was typed but not saved yet is kept when the card closes or another card opens.
   useSaveOnUnmount(() => {
     const text = comment.trim();
     const cur = useStore.getState().data.cards[card.id];
-    if (text && cur) updateCard(card.id, { comments: [newComment(text), ...cur.comments] });
+    if (text && cur) updateCard(card.id, { comments: [newComment(encodeRefs(text, picks.current)), ...cur.comments] });
   });
   const coverImg = card.coverImage ? card.attachments.find((a) => a.id === card.coverImage) : undefined;
 
@@ -388,11 +396,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             </h4>
             <MarkdownEditor
               placeholder={isPhoneOrTablet ? tr("Write a comment… (it's kept when you close the card)") : tr("Write a comment… (Ctrl+Enter to add; it's also kept if you close the card)")}
+              refs={{ picks: picks.current, boardId: card.boardId }}
               value={comment}
               onChange={setComment}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && comment.trim()) {
-                  set({ comments: [newComment(comment.trim()), ...card.comments] });
+                  set({ comments: [newComment(encodeRefs(comment.trim(), picks.current)), ...card.comments] });
                   setComment("");
                 }
               }}
@@ -401,7 +410,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               <button
                 className="btn primary sm"
                 onClick={() => {
-                  set({ comments: [newComment(comment.trim()), ...card.comments] });
+                  set({ comments: [newComment(encodeRefs(comment.trim(), picks.current)), ...card.comments] });
                   setComment("");
                 }}
               >
@@ -417,14 +426,32 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                       {c.author && <b className="small">{c.author}</b>}
                       <span className="muted small">{timeAgo(c.createdAt)}</span>
                     </span>
-                    <button
-                      className="icon-btn tiny"
-                      onClick={() => set({ comments: card.comments.filter((x) => x.id !== c.id) })}
-                    >
-                      <X size={13} />
-                    </button>
+                    <span className="row">
+                      {isServer && c.authorId && !isMine(c.authorId) && (
+                        <button className="icon-btn tiny" title={tr("Report…")} aria-label={tr("Report…")} onClick={() => openReport({ kind: "comment", id: c.id, cardId: card.id, name: c.author ?? "" })}>
+                          <Flag size={13} />
+                        </button>
+                      )}
+                      {(!c.authorId || isMine(c.authorId) || !isServer || board.mine?.level === "edit") && (
+                        <button
+                          className="icon-btn tiny"
+                          title={tr("Delete comment")}
+                          aria-label={tr("Delete comment")}
+                          onClick={() => set({ comments: card.comments.filter((x) => x.id !== c.id) })}
+                        >
+                          <X size={13} />
+                        </button>
+                      )}
+                    </span>
                   </div>
-                  <Markdown text={c.text} />
+                  {c.authorId && blocked.includes(c.authorId) ? (
+                    <p className="muted small">
+                      {tr("Comment from someone you blocked")}{" "}
+                      <button className="link-plain" onClick={() => void toggleBlock(c.authorId!)}>{tr("Unblock")}</button>
+                    </p>
+                  ) : (
+                    <Markdown text={c.text} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -472,6 +499,19 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                     {n === 1 ? tr("1 point") : tr("{n} points", { n })}
                   </option>
                 ))}
+              </select>
+            </Field>
+          )}
+          {(featureOn({ features }, "sprints") || card.sprintId) && (
+            <Field label={tr("Sprint")}>
+              <select value={card.sprintId ?? ""} onChange={(e) => set({ sprintId: e.target.value || null })}>
+                <option value="">{tr("(none)")}</option>
+                {openSprints(board).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+                {card.sprintId && !openSprints(board).some((x) => x.id === card.sprintId) && <option value={card.sprintId}>{sprintName(board, card.sprintId) ?? tr("Finished sprint")}</option>}
               </select>
             </Field>
           )}
@@ -545,6 +585,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           </Field>
 
           <div className="side-actions">
+            {isServer && <FollowButton on={watching} onClick={() => void toggleWatch(card.id)} />}
+            {board.chat && board.mine?.chat === "write" && featureOn({ features }, "chat") && (
+              <button className="btn" onClick={() => discuss(card.id)}>
+                <MessagesSquare size={14} /> {tr("Discuss in chat")}
+              </button>
+            )}
             <button className="btn" onClick={() => openCard(duplicateCard(card.id))}>
               <Copy size={14} />{" "}{tr("Duplicate")}
             </button>

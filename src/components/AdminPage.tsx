@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Copy, Download, KeyRound, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { admin, me, type AdminBoard, type AdminUser } from "../server";
 import { CertHint } from "./ServerGate";
+import { JoinLink, SafetyPanel } from "./Social";
 import { useStore } from "../store";
 import { ask, Avatar, InlineEdit } from "./ui";
 import { copyText } from "./Markdown";
@@ -119,12 +120,15 @@ export function AdminPage() {
       <section className="panel">
         <h3>{tr("People")}</h3>
         <AddUser onAdded={refresh} />
+        <JoinLink />
         <ul className="admin-list">
           {users.map((u) => (
             <UserRow key={u.id} user={u} isMe={u.id === me?.id} act={act} />
           ))}
         </ul>
       </section>
+
+      <SafetyPanel />
 
       <section className="panel">
         <h3>{tr("Boards")}</h3>

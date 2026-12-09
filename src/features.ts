@@ -8,7 +8,7 @@ import { tr } from "./i18n";
  * that already uses a hidden feature still shows it (see `sectionShown`), and turning the group back on
  * brings everything back.
  */
-export type Feature = "planning" | "linking" | "time" | "fields" | "views" | "automation" | "looks" | "ai";
+export type Feature = "planning" | "linking" | "time" | "fields" | "views" | "automation" | "looks" | "ai" | "chat" | "sprints";
 
 export const FEATURES: { id: Feature; name: string; what: string }[] = [
   { id: "planning", name: tr("Planning extras"), what: tr("Start dates and repeating tasks") },
@@ -18,6 +18,8 @@ export const FEATURES: { id: Feature; name: string; what: string }[] = [
   { id: "time", name: tr("Time tracking"), what: tr("Timers, focus countdowns, estimates and tracked time") },
   { id: "fields", name: tr("Custom fields"), what: tr("Your own fields on cards: numbers, choices, links and more") },
   { id: "automation", name: tr("Bucket automation"), what: tr("Bucket rules and work-in-progress limits") },
+  { id: "chat", name: tr("Board chat"), what: tr("The chat of boards that have one (Zomello Server)") },
+  { id: "sprints", name: tr("Sprints"), what: tr("Plan work in short stretches of a week or two, for teams that like that") },
   { id: "ai", name: tr("AI tools"), what: tr("Work orders and handing cards to an AI chat of your choice") },
 ];
 
@@ -25,13 +27,13 @@ export type Preset = "simple" | "standard" | "everything";
 
 /** Which groups each preset turns on. Everything not listed is off. */
 export const PRESETS: Record<Preset, { name: string; what: string; on: Feature[] }> = {
-  simple: { name: tr("Simple"), what: tr("Boards, cards, checklists, labels, due dates, reminders and the calendar"), on: [] },
-  standard: { name: tr("Standard"), what: tr("Simple, plus planning extras, linked tasks, more views and board looks"), on: ["planning", "linking", "views", "looks"] },
+  simple: { name: tr("Simple"), what: tr("Boards, cards, checklists, labels, due dates, reminders and the calendar"), on: ["chat"] },
+  standard: { name: tr("Standard"), what: tr("Simple, plus planning extras, linked tasks, more views and board looks"), on: ["chat", "planning", "linking", "views", "looks"] },
   everything: { name: tr("Everything"), what: tr("Every feature Zomello has"), on: FEATURES.map((f) => f.id) },
 };
 
-/** A group is on unless it was turned off, so people who never chose keep every feature they had. */
-export const featureOn = (settings: Pick<Settings, "features">, f: Feature) => settings.features?.[f] !== false;
+/** A group is on unless it was turned off, so people who never chose keep every feature they had. Sprints wait until someone wants them. */
+export const featureOn = (settings: Pick<Settings, "features">, f: Feature) => (f === "sprints" ? settings.features?.sprints === true : settings.features?.[f] !== false);
 
 export function useFeature(f: Feature): boolean {
   return useStore((s) => featureOn(s.data.settings, f));
@@ -43,7 +45,7 @@ export const viewShown = (settings: Pick<Settings, "features">, v: ViewMode) => 
 /** The preset the current switches match, or null for a custom mix. */
 export function currentPreset(settings: Pick<Settings, "features">): Preset | null {
   for (const [id, p] of Object.entries(PRESETS) as [Preset, (typeof PRESETS)[Preset]][])
-    if (FEATURES.every((f) => featureOn(settings, f.id) === p.on.includes(f.id))) return id;
+    if (FEATURES.every((f) => (f.id === "sprints" && settings.features?.sprints === undefined) || featureOn(settings, f.id) === p.on.includes(f.id))) return id;
   return null;
 }
 

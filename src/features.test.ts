@@ -19,7 +19,8 @@ const card = (extra: Partial<Card> = {}) =>
 
 describe("feature groups", () => {
   it("keeps everything on for people who never chose", () => {
-    for (const f of F.FEATURES) expect(F.featureOn({}, f.id)).toBe(true);
+    // Sprints are the exception: off until someone turns them on.
+    for (const f of F.FEATURES) expect(F.featureOn({}, f.id)).toBe(f.id !== "sprints");
     expect(F.currentPreset({})).toBe("everything");
   });
 
@@ -28,9 +29,9 @@ describe("feature groups", () => {
     expect(F.currentPreset({ features: { ...F.presetFeatures("simple"), time: true } })).toBeNull();
   });
 
-  it("Simple turns every group off", () => {
+  it("Simple turns every group off, but keeps the chat of shared boards", () => {
     const s = { features: F.presetFeatures("simple") };
-    for (const f of F.FEATURES) expect(F.featureOn(s, f.id)).toBe(false);
+    for (const f of F.FEATURES) expect(F.featureOn(s, f.id)).toBe(f.id === "chat");
   });
 
   it("always offers Board and Calendar, and the other views only with More views", () => {
