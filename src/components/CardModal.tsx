@@ -46,7 +46,7 @@ import {
   prettyDate, priorityList, priorityMeta, PROGRESS, progressMeta, timeAgo, todayISO, trackedMs, uid, WEEKDAYS,
 } from "../utils";
 
-import { fileUrlToPath, inTauri, isPhoneOrTablet, openExternal, openStored, storedSrc } from "../storage";
+import { fileUrlToPath, inTauri, isPhoneOrTablet, openExternal, openStored, saveStoredFile, storedSrc } from "../storage";
 import { createPortal } from "react-dom";
 import { Avatar, ColorPicker, CommitInput, InlineEdit, Modal, Popover, ProgressIcon, useSaveOnUnmount } from "./ui";
 import { CardPicker, LabelPicker } from "./pickers";
@@ -932,6 +932,9 @@ function Lightbox({
         </button>
         <button className="btn sm" onClick={() => openStored(a.url)}>
           <ExternalLink size={13} />{" "}{tr("Open in app")}
+        </button>
+        <button className="btn sm" onClick={() => void saveStoredFile(a.url, a.name)} title={tr("Save a copy on this device")}>
+          <Download size={13} />{" "}{tr("Download")}
         </button>
         <button className="icon-btn" onClick={onClose} title={tr("Close (Esc)")}>
           <X size={18} />

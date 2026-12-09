@@ -58,6 +58,9 @@ export const deviceWord: "iPad" | "tablet" | "phone" =
 /** Android app: its own Save dialog and share sheet (the app's browser has neither). */
 interface AndroidFiles {
   saveFile?(base64: string, name: string): void;
+  /** Save a file from the page's own server, or one of the app's own attached files: streamed, any size. */
+  saveFromUrl?(url: string, name: string): void;
+  saveFromPath?(path: string, name: string): void;
   shareFile?(base64: string, name: string): void;
   viewFile?(base64: string, name: string): void;
   setAppIcon?(style: string): void;
@@ -71,15 +74,72 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-/** Android app: the system's Save dialog. Resolves "saved", "cancelled" or "failed". */
-export function saveOnAndroid(bytes: Uint8Array, name: string): Promise<"saved" | "cancelled" | "failed"> {
+type Saved = "saved" | "cancelled" | "failed";
+
+/** Android app: start a save, and wait for the answer from the system's Save dialog. */
+function androidSave(start: () => void | Promise<void>): Promise<Saved> {
   return new Promise((resolve) => {
     const on = (e: Event) => {
       window.removeEventListener("zomello-file-saved", on);
-      resolve((e as CustomEvent<"saved" | "cancelled" | "failed">).detail);
+      resolve((e as CustomEvent<Saved>).detail);
     };
     window.addEventListener("zomello-file-saved", on);
-    androidFiles()!.saveFile!(toBase64(bytes), name);
+    Promise.resolve()
+      .then(start)
+      .catch(() => {
+        window.removeEventListener("zomello-file-saved", on);
+        resolve("failed");
+      });
+  });
+}
+
+/** Android app: the system's Save dialog. Resolves "saved", "cancelled" or "failed". */
+export const saveOnAndroid = (bytes: Uint8Array, name: string): Promise<Saved> => androidSave(() => androidFiles()!.saveFile!(toBase64(bytes), name));
+
+/**
+ * "Download" for an attached file: Android's Save dialog, the share sheet on iPhone and iPad (Save to Files),
+ * the Downloads folder in the desktop app, or the browser's own download.
+ */
+export async function saveStoredFile(url: string, name: string): Promise<void> {
+  const src = storedSrc(url);
+  const { useStore } = await import("./store");
+  const toast = (text: string) => useStore.getState().toast(text, { key: "save-file" });
+  const android = androidFiles();
+  if (android?.saveFile) {
+    let r: Saved;
+    // Straight from the server or from the app's own files when this version of the app can (any size).
+    if (!inTauri && android.saveFromUrl) r = await androidSave(() => android.saveFromUrl!(new URL(src, location.href).href, name));
+    else if (inTauri && !isRemote && android.saveFromPath) r = await androidSave(async () => android.saveFromPath!(await invoke<string>("attachment_abs_path", { rel: url }), name));
+    else {
+      const res = await fetch(src).catch(() => null);
+      if (!res?.ok) return toast(tr("Couldn't get that file."));
+      r = await saveOnAndroid(new Uint8Array(await res.arrayBuffer()), name);
+    }
+    if (r === "saved") toast(tr("Saved “{name}”", { name }));
+    else if (r === "failed") toast(tr("Android couldn't save the file there"));
+    return;
+  }
+  if (!inTauri && !isPhoneOrTablet) {
+    const a = Object.assign(document.createElement("a"), { href: src, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  const res = await fetch(src).catch(() => null);
+  if (!res?.ok) return toast(tr("Couldn't get that file."));
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (isPhoneOrTablet) {
+    const file = new File([bytes as BlobPart], name, { type: res.headers.get("content-type") || "application/octet-stream" });
+    const r = await shareFile(file);
+    if (r === "later") useStore.getState().toast(tr("“{name}” is ready.", { name }), { key: "save-file", action: { label: tr("Share"), run: () => void shareFile(file) } });
+    else if (r === "unsupported") toast(tr("This device can't save files from here. Use Open in… instead."));
+    return;
+  }
+  const path = await invoke<string>("export_bytes", bytes, { headers: { "x-name": encodeURIComponent(name) } });
+  useStore.getState().toast(tr("Saved in Downloads: {name}", { name: path.split(/[\\/]/).pop() ?? name }), {
+    key: "save-file",
+    action: { label: tr("Show"), run: () => void import("@tauri-apps/plugin-opener").then((o) => o.revealItemInDir(path)) },
   });
 }
 

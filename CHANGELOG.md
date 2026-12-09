@@ -5,6 +5,7 @@
 **Read files without downloading them**
 - Attached files open right inside Zomello: PDFs, Word, Excel and PowerPoint files, OpenDocument files, text, CSV, Markdown and JSON, zip files (to see what's in them), pictures, music and video. The arrow keys go through a card's files. **Open in app** and **Download** are at the top.
 - Videos and music can skip ahead: servers and the desktop app send just the part that's needed.
+- **Download** works everywhere, pictures included: on Android you pick where the file goes (big videos too), on iPhone and iPad it's **Save to Files**, and the desktop app puts it in Downloads. Before, the Android app couldn't download attached files at all.
 
 **Request forms, your way** (Zomello Server)
 - Ask your own questions: short answers, paragraphs, choice lists, checkboxes, dates, emails and numbers, each one required or not, in any order. An answer can fill in one of the board's fields (a question with the same name as a field does it by itself).

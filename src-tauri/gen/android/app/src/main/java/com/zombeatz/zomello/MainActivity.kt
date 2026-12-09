@@ -49,6 +49,34 @@ class MainActivity : TauriActivity() {
       )
     }
 
+  // "Download" for an attached file: the system's Save dialog, then the file is copied there in the background,
+  // straight from the server (or this app's own files), so it never passes through the page (any size works).
+  private var pendingCopy: ((android.net.Uri) -> Boolean)? = null
+  private val copyRequest =
+    registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+      val copy = pendingCopy
+      pendingCopy = null
+      if (uri == null || copy == null) {
+        tellSaved("cancelled")
+      } else {
+        Thread {
+          val ok = try { copy(uri) } catch (e: Exception) { false }
+          // Don't leave an empty or half-written file behind.
+          if (!ok) try { android.provider.DocumentsContract.deleteDocument(contentResolver, uri) } catch (ignored: Exception) {}
+          tellSaved(if (ok) "saved" else "failed")
+        }.start()
+      }
+    }
+
+  private fun tellSaved(result: String) {
+    runOnUiThread {
+      webView?.evaluateJavascript("window.dispatchEvent(new CustomEvent('zomello-file-saved', { detail: '$result' }))", null)
+    }
+  }
+
+  private fun copyInto(uri: android.net.Uri, input: java.io.InputStream): Boolean =
+    input.use { i -> contentResolver.openOutputStream(uri)?.use { i.copyTo(it, 64 * 1024); true } ?: false }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -153,6 +181,45 @@ class MainActivity : TauriActivity() {
     fun saveFile(base64: String, name: String) {
       pendingSave = Base64.decode(base64, Base64.DEFAULT)
       runOnUiThread { saveRequest.launch(name) }
+    }
+
+    /**
+     * Save a file from the server (or computer) this page came from, signed in with the page's own cookie.
+     * Only addresses on the page's own server; answers with a 'zomello-file-saved' event.
+     */
+    @JavascriptInterface
+    fun saveFromUrl(url: String, name: String) {
+      val target = try { java.net.URL(url) } catch (e: Exception) { return tellSaved("failed") }
+      runOnUiThread {
+        val page = try { java.net.URL(webView?.url ?: "") } catch (e: Exception) { null }
+        if (page == null || target.protocol != page.protocol || target.host != page.host || target.port != page.port) {
+          tellSaved("failed")
+          return@runOnUiThread
+        }
+        pendingCopy = { uri ->
+          val conn = target.openConnection() as java.net.HttpURLConnection
+          CookieManager.getInstance().getCookie(url)?.let { conn.setRequestProperty("Cookie", it) }
+          conn.instanceFollowRedirects = false
+          conn.connectTimeout = 15_000
+          conn.readTimeout = 60_000
+          conn.responseCode == 200 && copyInto(uri, conn.inputStream)
+        }
+        copyRequest.launch(name)
+      }
+    }
+
+    /** Save one of this app's own attached files (its full path, from attachment_abs_path). Only attached files. */
+    @JavascriptInterface
+    fun saveFromPath(path: String, name: String) {
+      val file = try { File(path).canonicalFile } catch (e: Exception) { return tellSaved("failed") }
+      val root = File(applicationInfo.dataDir).canonicalFile
+      if (!file.path.startsWith(root.path + File.separator) || !file.path.contains("${File.separator}attachments${File.separator}") || !file.isFile) {
+        return tellSaved("failed")
+      }
+      runOnUiThread {
+        pendingCopy = { uri -> copyInto(uri, file.inputStream()) }
+        copyRequest.launch(name)
+      }
     }
 
     /** Hand a file (base64) to another app: the share sheet (email, chat, Drive…). */

@@ -2379,6 +2379,10 @@
     "{file} is too big: each file can be {mb} MB at most.": "{file} è troppo grande: ogni file può essere al massimo di {mb} MB.",
     "Too many requests right now. Please try again in an hour.": "Troppe richieste in questo momento. Riprova tra un'ora.",
     "Please attach your files again.": "Allega di nuovo i tuoi file.",
-    "Open the form": "Apri il modulo"
+    "Open the form": "Apri il modulo",
+    "Save a copy on this device": "Salva una copia su questo dispositivo",
+    "Couldn't get that file.": "Impossibile ottenere quel file.",
+    "Saved in Downloads: {name}": "Salvato in Download: {name}",
+    "This device can't save files from here. Use Open in… instead.": "Questo dispositivo non può salvare file da qui. Usa invece Apri con…"
   }
 }

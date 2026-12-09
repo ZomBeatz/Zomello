@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileQuestion, FileText, Minus, Music, Plus, X } from "lucide-react";
 import type { Unzipped } from "fflate";
 import { colName, decodeText, extOf, guessDelimiter, kindOf, looksLikeText, parseCsv, readDocx, readOdp, readOds, readOdt, readPptx, readXlsx, unzipParts, zipEntries, type Block, type FileKind, type Run, type Sheet, type Slide } from "../fileKinds";
-import { inTauri, isPhoneOrTablet, openExternal, openStored, storedSrc } from "../storage";
+import { isPhoneOrTablet, openExternal, openStored, saveStoredFile, storedSrc } from "../storage";
 import { fileSize } from "../utils";
 import { Markdown } from "./Markdown";
 import { tr } from "../i18n";
@@ -73,11 +73,9 @@ export function FileViewerHost() {
         <button className="btn sm" onClick={() => void openStored(f.url)} title={tr("Open it in another app on this device")}>
           <ExternalLink size={13} /> {isPhoneOrTablet ? tr("Open in…") : tr("Open in app")}
         </button>
-        {!inTauri && (
-          <a className="btn sm" href={storedSrc(f.url)} download={f.name}>
-            <Download size={13} /> {tr("Download")}
-          </a>
-        )}
+        <button className="btn sm" onClick={() => void saveStoredFile(f.url, f.name)} title={tr("Save a copy on this device")}>
+          <Download size={13} /> {tr("Download")}
+        </button>
         <button className="icon-btn" onClick={close} title={tr("Close (Esc)")} aria-label={tr("Close (Esc)")}>
           <X size={18} />
         </button>
