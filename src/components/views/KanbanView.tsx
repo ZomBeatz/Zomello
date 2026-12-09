@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
-import { Lock } from "lucide-react";
+import { ChevronLeft, Lock } from "lucide-react";
+import { createPortal } from "react-dom";
 import { isServer, ownsBoard } from "../../server";
 import { mayMoveInto, useSocial } from "../../social";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -112,6 +113,116 @@ function useEdgePaging(enabled: boolean) {
 }
 
 /**
+ * Computers: getting along a long board. Drag the board's empty space sideways (the gaps, below the buckets,
+ * a bucket's empty part), or turn the mouse wheel where nothing scrolls up and down (bucket names, gaps,
+ * short buckets). Trackpads, and Shift with the wheel, already go sideways. Arrows at the edges page along.
+ */
+function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
+  const [edges, setEdges] = useState<{ left: boolean; right: boolean; stage: HTMLElement | null }>({ left: false, right: false, stage: null });
+  useEffect(() => {
+    const k = kanban.current;
+    const el = k?.closest<HTMLElement>(".board-content");
+    if (!enabled || !k || !el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const left = el.scrollLeft > 4;
+      const right = el.scrollLeft < max - 4;
+      const stage = el.parentElement;
+      setEdges((e) => (e.left === left && e.right === right && e.stage === stage ? e : { left, right, stage }));
+      k.classList.toggle("pannable", max > 4);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const sizes = new ResizeObserver(update);
+    sizes.observe(el);
+    sizes.observe(k);
+
+    const empty = (t: HTMLElement) => t === el || t === k || t.classList.contains("column") || t.classList.contains("column-body");
+    let end: (() => void) | null = null;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || e.pointerType !== "mouse" || !empty(e.target as HTMLElement) || el.scrollWidth <= el.clientWidth) return;
+      const x0 = e.clientX;
+      const left0 = el.scrollLeft;
+      let moving = false;
+      const move = (ev: PointerEvent) => {
+        const dx = ev.clientX - x0;
+        if (!moving) {
+          if (Math.abs(dx) < 5) return;
+          moving = true;
+          document.body.classList.add("panning-board");
+          getSelection()?.removeAllRanges();
+        }
+        el.scrollLeft = left0 - dx;
+      };
+      const up = () => {
+        end?.();
+        if (!moving) return;
+        // The click that ends a drag isn't a click on the board (which would end picking cards).
+        const eat = (c: MouseEvent) => c.stopPropagation();
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      };
+      end = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("blur", up);
+        document.body.classList.remove("panning-board");
+        end = null;
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("blur", up);
+    };
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
+      // Anything under the mouse that scrolls up and down (a long bucket, the board itself) keeps the wheel.
+      for (let n = e.target as HTMLElement | null; n; n = n === el ? null : n.parentElement) {
+        if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+      }
+      e.preventDefault();
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientWidth : 1);
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      end?.();
+      sizes.disconnect();
+      el.removeEventListener("scroll", update);
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("wheel", wheel);
+      k.classList.remove("pannable");
+      setEdges({ left: false, right: false, stage: null });
+    };
+  }, [kanban, enabled]);
+  return edges;
+}
+
+/** Arrows at the board's left and right edges, while there's more that way: a click moves a screenful along. */
+function EdgeArrows({ left, right, stage }: { left: boolean; right: boolean; stage: HTMLElement | null }) {
+  if (!stage || (!left && !right)) return null;
+  const page = (dir: number) => {
+    const el = stage.querySelector<HTMLElement>(":scope > .board-content");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: calm ? "auto" : "smooth" });
+  };
+  return createPortal(
+    <>
+      {left && (
+        <button className="board-edge left" title={tr("Scroll left")} aria-label={tr("Scroll left")} onClick={() => page(-1)}>
+          <ChevronLeft size={20} />
+        </button>
+      )}
+      {right && (
+        <button className="board-edge right" title={tr("Scroll right")} aria-label={tr("Scroll right")} onClick={() => page(1)}>
+          <ChevronRight size={20} />
+        </button>
+      )}
+    </>,
+    stage,
+  );
+}
+
+/**
  * Keyboard dragging (for people not using a mouse): focus a card or bucket header, press Shift+Space to
  * pick it up, arrow keys to move, Space to drop, Esc to cancel. Unlike the library default (plain Space,
  * from anywhere inside), this only starts on the focused card/header itself — so typing a space in a
@@ -194,6 +305,8 @@ export function KanbanView({
   const sensors = useDragSensors(6, useSensor(DeliberateKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const phone = useIsPhone();
   const edge = useEdgePaging(phone);
+  const kanbanRef = useRef<HTMLDivElement>(null);
+  const edges = useBoardScroll(kanbanRef, !phone);
 
   const findContainer = (id: UniqueIdentifier, cols = columns): string | undefined => {
     const s = String(id);
@@ -343,7 +456,7 @@ export function KanbanView({
         setDragCols(null);
       }}
     >
-      <div className="kanban">
+      <div className="kanban" ref={kanbanRef}>
         <SortableContext
           items={groupBy === "bucket" ? groups.map((g) => `${COL_PREFIX}${g.id}`) : []}
           strategy={horizontalListSortingStrategy}
@@ -366,6 +479,7 @@ export function KanbanView({
         {groupBy === "bucket" && <AddList boardId={board.id} />}
       </div>
       {phone && activeCard && <BucketChips groups={groups.filter((g) => g.patch)} />}
+      {!activeId && <EdgeArrows {...edges} />}
       <DragOverlay dropAnimation={null}>
         {activeCard ? (
           <div className="drag-overlay">

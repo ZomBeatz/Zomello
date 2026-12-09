@@ -752,6 +752,19 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .board-icon { font-size: 20px; line-height: 1; }
 .board-stage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
 .board-stage > .board-content { position: relative; z-index: 1; }
+/* Long boards on a computer: drag the empty space sideways, or page along with the arrows at the edges. */
+.kanban.pannable { cursor: grab; }
+body.panning-board, body.panning-board * { cursor: grabbing !important; user-select: none !important; }
+.board-edge {
+  position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 34px; height: 60px;
+  display: grid; place-items: center; border-radius: 10px; color: var(--text-2);
+  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border); box-shadow: var(--shadow);
+  opacity: .55; transition: opacity .15s, color .15s;
+}
+.board-edge:hover, .board-edge:focus-visible { opacity: 1; color: var(--text); }
+.board-edge.left { left: 6px; }
+.board-edge.right { right: 6px; }
+@media (hover: none) { .board-edge { display: none; } }
 /* Separate layer so blur / dim affect only the wallpaper, never the cards. */
 .board-bg { position: absolute; inset: 0; background: var(--board-bg); pointer-events: none; }
 .board-bg::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); }

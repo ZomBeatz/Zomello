@@ -15,6 +15,10 @@
 - If something needs fixing, the form comes back with the answers still filled in.
 - Find it all under **Share > Request form > Questions, look and new cards**.
 
+**Wide boards on a computer**
+- Drag the board's empty space sideways, or turn the mouse wheel over a bucket's name, a short bucket or the space between buckets. A long bucket still scrolls its own cards.
+- Arrows at the board's edges move a screenful at a time.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

@@ -2383,6 +2383,8 @@
     "Save a copy on this device": "Salva una copia su questo dispositivo",
     "Couldn't get that file.": "Impossibile ottenere quel file.",
     "Saved in Downloads: {name}": "Salvato in Download: {name}",
-    "This device can't save files from here. Use Open in… instead.": "Questo dispositivo non può salvare file da qui. Usa invece Apri con…"
+    "This device can't save files from here. Use Open in… instead.": "Questo dispositivo non può salvare file da qui. Usa invece Apri con…",
+    "Scroll left": "Scorri a sinistra",
+    "Scroll right": "Scorri a destra"
   }
 }
