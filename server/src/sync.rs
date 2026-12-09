@@ -2,7 +2,7 @@
 //! and their own settings. Changes arrive as small "ops" (upsert/delete of a board, bucket or card)
 //! and go out live to everyone who can see the board.
 
-use crate::{access, auth, db, social, err, now, App, ApiResult, Event};
+use crate::{access, auth, db, files, social, err, now, App, ApiResult, Event};
 use axum::{
     extract::{Query, State},
     http::{HeaderMap, StatusCode},
@@ -199,6 +199,13 @@ fn approved(db: &Connection, list: &str, user: &str) -> bool {
         .unwrap_or(true)
 }
 
+/// Does `new` add a file this person can't open themselves? Then it isn't kept: knowing a file's address
+/// (say, from a board they were taken off) mustn't let someone put it on their own board to get at it.
+fn adds_foreign_file(app: &App, db: &Connection, user: &str, old: Option<&str>, new: &str) -> bool {
+    let known = old.map(files::upload_dirs).unwrap_or_default();
+    files::upload_dirs(new).into_iter().any(|d| !known.contains(&d) && files::upload_exists(app, &d) && !files::may_read(db, user, &d))
+}
+
 /// POST /api/sync: apply a batch of changes. Changes this person isn't allowed to make are skipped
 /// and listed in `rejected` (the app then reloads to get back in step).
 pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<SyncReq>) -> ApiResult {
@@ -219,14 +226,20 @@ pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<Sy
 
         for b in req.upserts.boards {
             let Some(id) = id_of(&b) else { continue };
+            let data = strip_server_fields(b).to_string();
+            let old: Option<String> = tx.query_row("SELECT data FROM boards WHERE id = ?", [&id], |r| r.get(0)).optional().ok().flatten();
+            if adds_foreign_file(&app, &tx, &user.id, old.as_deref(), &data) {
+                reject("board", &id, "it uses a file you can't open");
+                continue;
+            }
             match db::board_owner(&tx, &id).ok().flatten() {
                 None => {
                     // A new board: yours.
-                    tx.execute("INSERT INTO boards (id, owner_id, data, updated) VALUES (?, ?, ?, ?)", params![id, user.id, strip_server_fields(b).to_string(), t]).ok();
+                    tx.execute("INSERT INTO boards (id, owner_id, data, updated) VALUES (?, ?, ?, ?)", params![id, user.id, data, t]).ok();
                     tx.execute("INSERT OR IGNORE INTO members (board_id, user_id, role, added) VALUES (?, ?, 'owner', ?)", params![id, user.id, t]).ok();
                 }
                 Some(_) if can_edit(&tx, &id) => {
-                    tx.execute("UPDATE boards SET data = ?, updated = ? WHERE id = ?", params![strip_server_fields(b).to_string(), t, id]).ok();
+                    tx.execute("UPDATE boards SET data = ?, updated = ? WHERE id = ?", params![data, t, id]).ok();
                 }
                 Some(_) => {
                     reject("board", &id, "not yours to change");
@@ -276,6 +289,10 @@ pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<Sy
                         continue;
                     }
                     v = kept;
+                }
+                if adds_foreign_file(&app, &tx, &user.id, before.as_ref().map(|b| b.to_string()).as_deref(), &v.to_string()) {
+                    reject(kind, &id, "it has a file you can't open");
+                    continue;
                 }
                 if kind == "card" {
                     // A bucket can be kept for some people to move cards into (List.approvers).
@@ -380,19 +397,25 @@ pub async fn events(State(app): State<App>, headers: HeaderMap, Query(q): Query<
     let rx = app.tx.subscribe();
     let hello = stream::once(async { Ok::<_, Infallible>(sse::Event::default().event("hello").data("{}")) });
     let me = user.id.clone();
-    let updates = stream::unfold((rx, me, q.client), |(mut rx, me, client)| async move {
+    // Which session this is, so signing out other devices leaves this one connected.
+    let session = auth::session_hash(&headers).unwrap_or_default();
+    let updates = stream::unfold((rx, me, q.client, session), |(mut rx, me, client, session)| async move {
         loop {
             match rx.recv().await {
                 Ok(ev) if ev.users.iter().any(|u| u == &me) && (ev.from.is_empty() || ev.from != client) => {
                     if ev.kind == "signout" {
+                        let keep = serde_json::from_str::<Value>(&ev.json).ok().and_then(|v| v["keep"].as_str().map(str::to_string));
+                        if keep.as_deref() == Some(session.as_str()) {
+                            continue;
+                        }
                         return None;
                     }
-                    return Some((Ok(sse::Event::default().event(ev.kind).data(ev.json)), (rx, me, client)));
+                    return Some((Ok(sse::Event::default().event(ev.kind).data(ev.json)), (rx, me, client, session)));
                 }
                 Ok(_) => continue,
                 // Too much happened at once to keep up: load everything again.
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                    return Some((Ok(sse::Event::default().event("reload").data("{}")), (rx, me, client)));
+                    return Some((Ok(sse::Event::default().event("reload").data("{}")), (rx, me, client, session)));
                 }
                 Err(_) => return None,
             }

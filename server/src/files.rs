@@ -2,14 +2,19 @@
 
 use crate::{auth, err, now, random_hex, App, ApiResult};
 use axum::{
-    body::Bytes,
+    body::{Body, Bytes},
     extract::{Path as UrlPath, State},
     http::{header, HeaderMap, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
-use rusqlite::{params, OptionalExtension};
+use futures_util::StreamExt;
+use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
-use std::path::{Component, Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Component, Path, PathBuf},
+};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 const ATTACH_DIR: &str = "attachments";
 
@@ -46,17 +51,86 @@ fn attachment_path(app: &App, rel: &str) -> Option<PathBuf> {
     Some(app.config.data_dir.join(p))
 }
 
+/// The upload a stored file belongs to, `attachments/<time+random>/`. Each upload gets its own folder, so
+/// this names it however the file's own name is written.
+pub fn upload_dir(rel: &str) -> Option<String> {
+    let (dir, _) = rel.strip_prefix("attachments/")?.split_once('/')?;
+    (!dir.is_empty() && dir.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("attachments/{dir}/"))
+}
+
+/// Every upload mentioned in a card's, bucket's or board's JSON.
+pub fn upload_dirs(json: &str) -> BTreeSet<String> {
+    json.match_indices("attachments/")
+        .filter_map(|(i, _)| {
+            let rest = &json[i + "attachments/".len()..];
+            let n = rest.bytes().take_while(u8::is_ascii_hexdigit).count();
+            (n > 0 && rest[n..].starts_with('/')).then(|| format!("attachments/{}/", &rest[..n]))
+        })
+        .collect()
+}
+
+/// Is there a stored file for this upload? (A path from another server or an old backup has nothing to protect.)
+pub fn upload_exists(app: &App, dir: &str) -> bool {
+    app.config.data_dir.join(dir.trim_end_matches('/')).is_dir()
+}
+
+/// May `user` open the file(s) of this upload (`dir` from [`upload_dir`], or a whole path)? Yes if they
+/// sent it, or it's on a card in a bucket they can see, in a board's settings, or in a chat they can read.
+pub fn may_read(db: &Connection, user: &str, dir: &str) -> bool {
+    let mine = db
+        .query_row("SELECT 1 FROM attachments WHERE uploader = ?1 AND substr(rel, 1, length(?2)) = ?2", params![user, dir], |_| Ok(()))
+        .optional()
+        .ok()
+        .flatten()
+        .is_some();
+    mine || crate::sync::boards_of(db, user).iter().any(|board| {
+        let Some(a) = crate::access::of(db, board, user) else { return false };
+        let has = |sql: &str| db.query_row(sql, params![board, dir], |_| Ok(())).is_ok();
+        let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ? AND instr(data, ?) > 0").unwrap();
+        let on_card = st
+            .query_map(params![board, dir], |r| r.get::<_, String>(0))
+            .unwrap()
+            .flatten()
+            .any(|d| serde_json::from_str::<Value>(&d).is_ok_and(|c| a.sees(c["listId"].as_str())));
+        on_card
+            || has("SELECT 1 FROM boards WHERE id = ? AND instr(data, ?) > 0")
+            || crate::chat::may_read(db, board, user) && has("SELECT 1 FROM messages WHERE board_id = ? AND instr(files, ?) > 0 LIMIT 1")
+    })
+}
+
 /// POST /api/attachment: store an uploaded file (raw body, name in `x-name`). Returns its path.
-pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Bytes) -> ApiResult {
+/// Written to disk as it arrives, so a big file doesn't have to fit in the server's memory.
+pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Body) -> ApiResult {
     let user = auth::require(&app, &headers)?;
+    let too_big = || err(StatusCode::PAYLOAD_TOO_LARGE, &format!("That file is too big for this server ({} MB at most).", app.max_upload / (1024 * 1024)));
+    if headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()?.parse::<u64>().ok()).is_some_and(|n| n > app.max_upload) {
+        return Err(too_big());
+    }
     let name = headers.get("x-name").and_then(|v| v.to_str().ok()).map(percent_decode).unwrap_or_else(|| "file".into());
     let rel = format!("{ATTACH_DIR}/{}{}/{}", now(), random_hex(4), safe_name(&name));
     let abs = app.config.data_dir.join(&rel);
-    tokio::fs::create_dir_all(abs.parent().unwrap()).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
-    if let Err(e) = tokio::fs::write(&abs, &body).await {
+    let dir = abs.parent().unwrap().to_path_buf();
+    tokio::fs::create_dir_all(&dir).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
+    let written: Result<(), Response> = async {
+        let disk = |e: std::io::Error| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
+        let mut f = tokio::fs::File::create(&abs).await.map_err(disk)?;
+        let mut stream = body.into_data_stream();
+        let mut total = 0u64;
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|_| err(StatusCode::BAD_REQUEST, "The upload stopped before the whole file arrived. Try again."))?;
+            total += chunk.len() as u64;
+            if total > app.max_upload {
+                return Err(too_big());
+            }
+            f.write_all(&chunk).await.map_err(disk)?;
+        }
+        f.flush().await.map_err(disk)
+    }
+    .await;
+    if let Err(e) = written {
         // Don't leave half a file behind (on a full disk it would only take more room).
-        let _ = tokio::fs::remove_dir_all(abs.parent().unwrap()).await;
-        return Err(err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()));
+        let _ = tokio::fs::remove_dir_all(&dir).await;
+        return Err(e);
     }
     app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, user.id, now()]).ok();
     Ok(rel.into_response())
@@ -66,32 +140,39 @@ pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Bytes) -> 
 pub async fn file(State(app): State<App>, headers: HeaderMap, UrlPath(rel): UrlPath<String>) -> ApiResult {
     let user = auth::require(&app, &headers)?;
     let path = attachment_path(&app, &rel).ok_or_else(|| err(StatusCode::FORBIDDEN, "Not allowed"))?;
-    let allowed = {
-        let db = app.db.lock().unwrap();
-        let mine = db.query_row("SELECT 1 FROM attachments WHERE rel = ? AND uploader = ?", params![rel, user.id], |_| Ok(())).optional().ok().flatten().is_some();
-        mine || crate::sync::boards_of(&db, &user.id).iter().any(|board| {
-            let Some(a) = crate::access::of(&db, board, &user.id) else { return false };
-            let has = |sql: &str| db.query_row(sql, params![board, rel], |_| Ok(())).is_ok();
-            // On a card in a bucket they can see, in the board itself, or in a chat they can read.
-            let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ? AND instr(data, ?) > 0").unwrap();
-            let on_card = st
-                .query_map(params![board, rel], |r| r.get::<_, String>(0))
-                .unwrap()
-                .flatten()
-                .any(|d| serde_json::from_str::<Value>(&d).is_ok_and(|c| a.sees(c["listId"].as_str())));
-            on_card
-                || has("SELECT 1 FROM boards WHERE id = ? AND instr(data, ?) > 0")
-                || crate::chat::may_read(&db, board, &user.id) && has("SELECT 1 FROM messages WHERE board_id = ? AND instr(files, ?) > 0 LIMIT 1")
-        })
-    };
-    if !allowed {
+    let key = upload_dir(&rel).unwrap_or_else(|| rel.clone());
+    if !may_read(&app.db.lock().unwrap(), &user.id, &key) {
         return Err(err(StatusCode::FORBIDDEN, "Not allowed"));
     }
-    let bytes = tokio::fs::read(&path).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
+    let f = tokio::fs::File::open(&path).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
+    let len = f.metadata().await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?.len();
     let mime = mime_guess::from_path(&path).first_or_octet_stream().to_string();
     // An uploaded web page or drawing can't run anything here. (Browsers' PDF viewers don't open in a sandbox.)
     let csp = if mime == "application/pdf" { "script-src 'none'" } else { "sandbox" };
-    Ok(([(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, "private, max-age=86400".into()), (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()), (header::CONTENT_SECURITY_POLICY, csp.into())], bytes).into_response())
+    // Sent in pieces, so a big video doesn't have to fit in the server's memory.
+    let chunks = futures_util::stream::unfold(Some(f), |f| async move {
+        let mut f = f?;
+        let mut buf = vec![0u8; 256 * 1024];
+        match f.read(&mut buf).await {
+            Ok(0) => None,
+            Ok(n) => {
+                buf.truncate(n);
+                Some((Ok::<_, std::io::Error>(Bytes::from(buf)), Some(f)))
+            }
+            Err(e) => Some((Err(e), None)),
+        }
+    });
+    Ok((
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::CONTENT_LENGTH, len.to_string()),
+            (header::CACHE_CONTROL, "private, max-age=86400".into()),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+            (header::CONTENT_SECURITY_POLICY, csp.into()),
+        ],
+        Body::from_stream(chunks),
+    )
+        .into_response())
 }
 
 /// GET /api/calendar/{board}/{feed}: a board's calendar feed, fetched by the server. Only addresses

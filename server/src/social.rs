@@ -37,8 +37,27 @@ pub async fn agree(State(app): State<App>, headers: HeaderMap) -> ApiResult {
 
 // ---- Word filter ----
 
-/// Stars out the worst words (if the filter is on) and any the admin listed.
+/// Stars out the worst words (if the filter is on) and any the admin listed. People, cards and boards
+/// written as `@[user:id]`, `#[card:id]` or `#[board:id]` are left alone: their ids are random letters
+/// and digits that sometimes look like a rude word, and starring one out would lose the mention.
 pub fn filter(db: &Connection, text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    loop {
+        let next = ["@[user:", "#[card:", "#[board:"].iter().filter_map(|t| rest.find(t)).min();
+        let Some((start, end)) = next.and_then(|i| rest[i..].find(']').map(|e| (i, i + e + 1))) else { break };
+        out.push_str(&filter_words(db, &rest[..start]));
+        out.push_str(&rest[start..end]);
+        rest = &rest[end..];
+    }
+    out.push_str(&filter_words(db, rest));
+    out
+}
+
+fn filter_words(db: &Connection, text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
     let mut out = text.to_string();
     if db::meta(db, "filter").as_deref() != Some("off") {
         let (clean, found) = Censor::from_str(text).with_censor_threshold(Type::SEVERE).censor_and_analyze();
@@ -559,6 +578,23 @@ pub async fn send_form(State(app): State<App>, Path(token): Path<String>, body: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mentions_survive_the_word_filter() {
+        let dir = std::env::temp_dir().join(format!("zomello-filter-{}", crate::random_hex(4)));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = db::open(&dir.join("z.db")).unwrap();
+        // Ids like these used to come out partly starred.
+        for id in ["17d4a172daa447f49ec72f86", "5461fd8adf99997434a09f2e", "72a6892647e4c55925ffb0b4"] {
+            let t = format!("hi @[user:{id}] see #[card:{id}] on #[board:{id}]");
+            assert_eq!(filter(&db, &t), t);
+        }
+        db::set_meta(&db, "filter_words", "beans");
+        assert_eq!(filter(&db, "beans @[user:beans] beans"), "***** @[user:beans] *****");
+        assert_eq!(filter(&db, "beans @[user:unclosed beans"), "***** @[user:unclosed *****");
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn finds_mentions_and_stars_out_whole_words() {

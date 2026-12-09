@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { CalendarPlus, Copy, KeyRound, LogOut, UserCog } from "lucide-react";
+import { CalendarPlus, Copy, KeyRound, LogOut, MonitorSmartphone, UserCog, X } from "lucide-react";
 import { useStore } from "../store";
-import { calendarLink, changePassword, loadData, logout, me, updateProfile } from "../server";
+import { calendarLink, changePassword, loadData, logout, me, sessions, updateProfile, type Session } from "../server";
 import { copyText } from "./Markdown";
 import { BlockedPeople } from "./Social";
 import { ask, InlineEdit } from "./ui";
-import { tr } from "../i18n";
+import { formatDistanceToNow, tr } from "../i18n";
 
 /** Zomello Server: your name, password, and signing out. */
 export function AccountPanel() {
@@ -79,9 +79,64 @@ export function AccountPanel() {
       >
         <LogOut size={14} />{" "}{tr("Sign out")}
       </button>
+      <SignedInDevices />
       <BlockedPeople />
       <CalendarLink />
     </section>
+  );
+}
+
+/** "Chrome · Windows", "Zomello app · Android": enough to tell your devices apart. */
+export function deviceName(agent: string | null): string {
+  const a = agent ?? "";
+  const os = /Android/i.test(a) ? "Android" : /iPhone/i.test(a) ? "iPhone" : /iPad/i.test(a) ? "iPad" : /CrOS/.test(a) ? "Chromebook" : /Windows/i.test(a) ? "Windows" : /Macintosh|Mac OS X/i.test(a) ? "Mac" : /Linux/i.test(a) ? "Linux" : "";
+  const app = /; wv\)|Zomello|Tauri/i.test(a) ? tr("Zomello app") : /Edg\//.test(a) ? "Edge" : /Firefox\//.test(a) ? "Firefox" : /Chrome\//.test(a) ? "Chrome" : /Safari\//.test(a) ? "Safari" : "";
+  return [app, os].filter(Boolean).join(" · ") || tr("A device");
+}
+
+/** Where you're signed in, so a lost phone or a shared computer can be signed out from here. */
+function SignedInDevices() {
+  const [list, setList] = useState<Session[] | null>(null);
+  // This device first, then the rest by when they were last used.
+  const load = () => sessions.list().then((l) => setList([...l].sort((a, b) => Number(b.current) - Number(a.current))), () => setList([]));
+  useEffect(() => void load(), []);
+  const others = list?.filter((s) => !s.current) ?? [];
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    try {
+      await fn();
+      useStore.getState().toast(done);
+    } catch (e) {
+      useStore.getState().toast(String(e instanceof Error ? e.message : e));
+    }
+    await load();
+  };
+  return (
+    <div className="signed-in-devices">
+      <h4>
+        <MonitorSmartphone size={15} />{" "}{tr("Where you're signed in")}
+      </h4>
+      <ul className="device-sessions">
+        {list?.map((s) => (
+          <li key={s.id}>
+            <span className="grow">
+              <b>{deviceName(s.agent)}</b>{" "}
+              <span className="muted small">{s.current ? tr("this device") : tr("last used {ago}", { ago: formatDistanceToNow(s.lastSeen * 1000, { addSuffix: true }) })}</span>
+            </span>
+            {!s.current && (
+              <button className="icon-btn" title={tr("Sign out this device")} aria-label={tr("Sign out this device")} onClick={() => void run(() => sessions.signOut(s.id), tr("Signed out"))}>
+                <X size={14} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {others.length > 1 && (
+        <button className="btn sm ghost" onClick={() => void run(() => sessions.signOutOthers(), tr("Signed out everywhere else"))}>
+          <LogOut size={14} />{" "}{tr("Sign out everywhere else")}
+        </button>
+      )}
+      <p className="muted small">{tr("Don't recognise one? Sign it out, then change your password.")}</p>
+    </div>
   );
 }
 

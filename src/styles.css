@@ -1404,6 +1404,8 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
 .pair-screen .pair-code { font-size: 26px; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; }
 .pair-screen .btn { width: 100%; justify-content: center; padding: 12px; font-size: 15px; }
 .pair-error { color: var(--danger); font-size: 14px; }
+.pair-screen label .small { font-weight: 400; }
+.pair-screen input[readonly] { background: transparent; color: var(--text-2); }
 .conn-banner { display: flex; align-items: center; gap: 8px; background: var(--warn); }
 .pairing-body { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .qr { background: #fff; padding: 12px; border-radius: 12px; line-height: 0; }
@@ -1907,6 +1909,10 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .template-hint { margin-top: 14px; }
 .quick-shared { margin: 0 4px 10px 30px; overflow-wrap: anywhere; }
 .calendar-link { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.signed-in-devices { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.signed-in-devices h4 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.device-sessions { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.device-sessions li { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .calendar-link h4 { margin: 0; display: flex; align-items: center; gap: 6px; }
 .calendar-url { overflow-wrap: anywhere; font-size: 12px; padding: 6px 8px; background: var(--surface-2); border-radius: 7px; }
 .calendar-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }

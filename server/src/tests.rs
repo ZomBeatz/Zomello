@@ -37,11 +37,23 @@ impl Res {
 
 impl T {
     fn new() -> T {
+        T::with_code(None)
+    }
+
+    /// A server whose first account needs this setup code (as a real one does).
+    fn with_code(code: Option<&str>) -> T {
         let dir = std::env::temp_dir().join(format!("zomello-test-{}", random_hex(8)));
         std::fs::create_dir_all(&dir).unwrap();
         let conn = db::open(&dir.join("zomello.db")).unwrap();
         let config = Config { data_dir: dir.clone(), port: 0, bind: "127.0.0.1".into(), tls: false, self_cert: false, public_url: None };
-        let app: App = Arc::new(AppInner { db: Mutex::new(conn), config, tx: broadcast::channel(64).0, fails: Mutex::new(HashMap::new()) });
+        let app: App = Arc::new(AppInner {
+            db: Mutex::new(conn),
+            config,
+            tx: broadcast::channel(64).0,
+            fails: Mutex::new(HashMap::new()),
+            setup_code: code.map(str::to_string),
+            max_upload: 1024 * 1024,
+        });
         T { router: router(app), _dir: TempDir(dir) }
     }
 
@@ -495,3 +507,193 @@ fn full_disk_errors_are_recognised() {
     assert!(crate::out_of_space("No space left on device (os error 28)"));
     assert!(!crate::out_of_space("UNIQUE constraint failed"));
 }
+
+#[tokio::test]
+async fn a_new_server_needs_its_setup_code() {
+    let t = T::with_code(Some("K7QF-2M9X"));
+    let s = t.req("GET", "/api/session", None, None, None).await.json();
+    assert_eq!((s["setupNeeded"].as_bool(), s["setupCode"].as_bool()), (Some(true), Some(true)));
+    let setup = |code: &str| json!({ "username": "pat", "displayName": "Pat", "password": "secret-pass-1", "code": code });
+    assert_eq!(t.req("POST", "/api/setup", None, Some(json!({ "username": "pat", "displayName": "Pat", "password": "secret-pass-1" })), None).await.status, 403, "no code, no admin");
+    assert_eq!(t.req("POST", "/api/setup", None, Some(setup("K7QF-2M9Y")), None).await.status, 403);
+    let r = t.req("POST", "/api/setup", None, Some(setup(" k7qf 2m9x ")), None).await;
+    assert!(r.ok(), "typed in any case, with or without the dash: {} {}", r.status, r.text);
+    assert_eq!(t.req("GET", "/api/session", None, None, None).await.json()["setupCode"], false);
+}
+
+#[tokio::test]
+async fn names_are_unique_so_nobody_can_pose_as_someone() {
+    let t = T::new();
+    let (pat, sam, alex) = t.people().await;
+    // Cards say who they're for by name: taking Alex's name would make Alex's cards Sam's.
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "displayName": "alex" })).await.status, 409);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "displayName": "  " })).await.status, 400);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "displayName": "x".repeat(61) })).await.status, 400);
+    assert!(t.post("/api/me/profile", &sam, json!({ "displayName": "Sam R." })).await.ok());
+    assert_eq!(t.post("/api/admin/users", &pat, json!({ "username": "sam2", "displayName": "SAM R.", "password": "longenough1" })).await.status, 409);
+    let alex_id = t.id_of(&alex).await;
+    let r = t.req("PATCH", &format!("/api/admin/users/{alex_id}"), Some(&pat), Some(json!({ "displayName": "Pat" })), Some("http://zomello.test")).await;
+    assert_eq!(r.status, 409);
+}
+
+#[tokio::test]
+async fn sign_in_links_let_people_pick_their_own_password() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    // Added without a password: a link to send them.
+    let r = t.post("/api/admin/users", &pat, json!({ "username": "kim", "displayName": "Kim" })).await.json();
+    let path = r["link"]["path"].as_str().expect("a sign-in link").to_string();
+    let token = path.rsplit('/').next().unwrap().to_string();
+    let users = t.get("/api/admin/users", &pat).await.json();
+    assert_eq!(users.as_array().unwrap().iter().find(|u| u["username"] == "kim").unwrap()["needsPassword"], true);
+    let no = t.login("kim", "").await;
+    assert!(!no.ok() && no.text.contains("sign-in link"), "{}", no.text);
+    let info = t.req("GET", &format!("/api/account-link/{token}"), None, None, None).await.json();
+    assert_eq!((info["displayName"].as_str(), info["username"].as_str(), info["new"].as_bool()), (Some("Kim"), Some("kim"), Some(true)));
+    assert_eq!(t.req("POST", &format!("/api/account-link/{token}"), None, Some(json!({ "password": "short" })), None).await.status, 400);
+    let kim = t.req("POST", &format!("/api/account-link/{token}"), None, Some(json!({ "password": "kims-own-pass" })), None).await;
+    assert!(kim.ok() && kim.cookie.is_some(), "using the link signs in: {} {}", kim.status, kim.text);
+    assert!(t.login("kim", "kims-own-pass").await.ok());
+    assert_eq!(t.req("POST", &format!("/api/account-link/{token}"), None, Some(json!({ "password": "someone-else" })), None).await.status, 404, "a link works once");
+
+    // A forgotten password: the old one works until the link is used, then every device is signed out.
+    let sam_id = t.id_of(&sam).await;
+    assert_eq!(t.post(&format!("/api/admin/users/{sam_id}/link"), &sam, json!({})).await.status, 403, "only admins make links");
+    let first = t.post(&format!("/api/admin/users/{sam_id}/link"), &pat, json!({})).await.json()["path"].as_str().unwrap().to_string();
+    let reset = t.post(&format!("/api/admin/users/{sam_id}/link"), &pat, json!({})).await.json()["path"].as_str().unwrap().to_string();
+    let tok = |p: &str| p.rsplit('/').next().unwrap().to_string();
+    assert_eq!(t.req("GET", &format!("/api/account-link/{}", tok(&first)), None, None, None).await.status, 404, "a new link replaces the old one");
+    assert!(t.login("sam", "sam-pass-123").await.ok());
+    assert!(t.req("POST", &format!("/api/account-link/{}", tok(&reset)), None, Some(json!({ "password": "sams-new-pass" })), None).await.ok());
+    assert_eq!(t.get("/api/data", &sam).await.status, 401, "signed out everywhere");
+    assert!(!t.login("sam", "sam-pass-123").await.ok());
+    assert!(t.login("sam", "sams-new-pass").await.ok());
+}
+
+#[tokio::test]
+async fn see_and_end_your_own_sessions() {
+    let t = T::new();
+    let (_, sam, alex) = t.people().await;
+    let phone = t.login("sam", "sam-pass-123").await.cookie.unwrap();
+    let list = t.get("/api/me/sessions", &sam).await.json();
+    let list = list.as_array().unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list.iter().filter(|s| s["current"] == true).count(), 1);
+    assert!(list.iter().all(|s| s["id"].as_str().is_some_and(|id| id.len() == 12)), "never the secret itself");
+    assert_eq!(t.get("/api/me/sessions", &alex).await.json().as_array().unwrap().len(), 1, "only your own");
+    let r = t.post("/api/me/sessions/others", &sam, json!({})).await;
+    assert_eq!(r.json()["signedOut"], 1);
+    assert_eq!(t.get("/api/data", &phone).await.status, 401);
+    assert!(t.get("/api/data", &sam).await.ok(), "this device stays signed in");
+    // Changing your password signs out the others too.
+    let phone = t.login("sam", "sam-pass-123").await.cookie.unwrap();
+    assert!(t.post("/api/me/password", &sam, json!({ "current": "sam-pass-123", "next": "sam-pass-456" })).await.ok());
+    assert_eq!(t.get("/api/data", &phone).await.status, 401);
+    assert!(t.get("/api/data", &sam).await.ok());
+    // Signing in again keeps the cookie going for another 60 days.
+    let s = t.req("GET", "/api/session", Some(&sam), None, None).await;
+    assert!(s.cookie.is_some());
+}
+
+#[tokio::test]
+async fn wrong_passwords_slow_down_and_say_so() {
+    let t = T::new();
+    t.people().await;
+    for _ in 0..5 {
+        assert_eq!(t.login("alex", "wrong").await.status, 401);
+    }
+    let r = t.login("alex", "alex-pass-123").await;
+    assert_eq!(r.status, 429, "{}", r.text);
+    assert!(r.text.contains("Wait a minute"));
+    // Other accounts aren't affected, and a wrong current password counts too.
+    assert!(t.login("sam", "sam-pass-123").await.ok());
+}
+
+#[tokio::test]
+async fn files_cant_be_borrowed_by_their_address() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b1").await;
+    let up = axum::http::Request::builder()
+        .method("POST")
+        .uri("/api/attachment")
+        .header("host", "zomello.test")
+        .header("cookie", &pat)
+        .header("x-name", "salaries.pdf")
+        .body(Body::from("private numbers"))
+        .unwrap();
+    let rel = String::from_utf8(t.router.clone().oneshot(up).await.unwrap().into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let attach = |board: &str, card: &str, list: &str| {
+        json!({ "upserts": { "boards": [{ "id": board, "title": board }], "lists": [{ "id": list, "boardId": board, "title": "L" }],
+            "cards": [{ "id": card, "boardId": board, "listId": list, "title": "x", "attachments": [{ "id": "a", "name": "s.pdf", "url": rel, "stored": true }] }] } })
+    };
+    t.post("/api/sync", &pat, attach("b1", "b1-c", "b1-l")).await;
+    t.share(&pat, "b1", "sam", &sam).await;
+    assert!(t.get(&format!("/api/file/{rel}"), &sam).await.ok());
+    // Sam can copy it to their own board while they can see it…
+    let r = t.post("/api/sync", &sam, attach("sams", "sams-c", "sams-l")).await.json();
+    assert_eq!(r["rejected"], json!([]));
+    // …but once off the board, a card that names the file doesn't get it back.
+    t.post("/api/sync", &sam, json!({ "deletes": { "cards": ["sams-c"] } })).await;
+    let sam_id = t.id_of(&sam).await;
+    assert!(t.req("DELETE", &format!("/api/boards/b1/members/{sam_id}"), Some(&pat), None, Some("http://zomello.test")).await.ok());
+    assert!(!t.get(&format!("/api/file/{rel}"), &sam).await.ok());
+    let r = t.post("/api/sync", &sam, attach("sams2", "sams2-c", "sams2-l")).await.json();
+    assert_eq!(r["rejected"].as_array().map(Vec::len), Some(1), "{r}");
+    let desc = json!({ "upserts": { "cards": [{ "id": "sams-d", "boardId": "sams", "listId": "sams-l", "title": "x", "description": format!("see {rel} here") }] } });
+    assert_eq!(t.post("/api/sync", &sam, desc).await.json()["rejected"].as_array().map(Vec::len), Some(1), "anywhere on the card");
+    assert!(!t.get(&format!("/api/file/{rel}"), &sam).await.ok());
+    // A path with nothing behind it (from an old backup or another server) is fine.
+    let r = t.post("/api/sync", &sam, json!({ "upserts": { "cards": [{ "id": "sams-e", "boardId": "sams", "listId": "sams-l", "title": "x", "coverImage": "attachments/123abc/gone.png" }] } })).await;
+    assert_eq!(r.json()["rejected"], json!([]));
+}
+
+#[tokio::test]
+async fn big_files_are_refused_and_leave_nothing_behind() {
+    let t = T::new();
+    let (pat, _, _) = t.people().await;
+    let up = |len: usize, with_length: bool| {
+        let mut b = axum::http::Request::builder().method("POST").uri("/api/attachment").header("host", "zomello.test").header("cookie", &pat).header("x-name", "big.bin");
+        if with_length {
+            b = b.header("content-length", len);
+        }
+        // Without a length the server only finds out while it reads (as with a streamed upload).
+        let body = if with_length { Body::from(vec![7u8; len]) } else { Body::from_stream(futures_util::stream::iter((0..len / 65536 + 1).map(|_| Ok::<_, std::io::Error>(bytes::Bytes::from(vec![7u8; 65536]))))) };
+        t.router.clone().oneshot(b.body(body).unwrap())
+    };
+    let ok = up(500_000, true).await.unwrap();
+    assert!(ok.status().is_success());
+    for with_length in [true, false] {
+        let r = up(2 * 1024 * 1024, with_length).await.unwrap();
+        assert_eq!(r.status(), 413);
+        let text = String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+        assert!(text.contains("1 MB at most"), "{text}");
+    }
+    let dir = t._dir.0.join("attachments");
+    assert_eq!(std::fs::read_dir(dir).unwrap().count(), 1, "only the file that fit is kept");
+    // Downloads come back whole.
+    let rel = String::from_utf8(up(300_000, true).await.unwrap().into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let r = t.router.clone().oneshot(axum::http::Request::builder().uri(format!("/api/file/{rel}")).header("cookie", &pat).body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(r.headers()["content-length"], "300000");
+    assert_eq!(r.into_body().collect().await.unwrap().to_bytes().len(), 300_000);
+}
+
+#[tokio::test]
+async fn calendar_feeds_cant_reach_the_servers_own_network() {
+    let t = T::new();
+    let (pat, _, _) = t.people().await;
+    // Something only this machine should see (like a router's page, or another service in the same cloud).
+    let inside = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = inside.local_addr().unwrap().port();
+    let board = json!({ "upserts": { "boards": [{ "id": "c", "title": "C", "calendarFeeds": [
+        { "id": "f1", "url": format!("http://127.0.0.1:{port}/admin") }, { "id": "f2", "url": "http://169.254.169.254/latest/meta-data/" }, { "id": "f3", "url": format!("http://localhost:{port}/") }
+    ] }] } });
+    t.post("/api/sync", &pat, board).await;
+    for f in ["f1", "f2", "f3"] {
+        let r = t.get(&format!("/api/calendar/c/{f}"), &pat).await;
+        assert_eq!(r.status, 502, "{f}: {}", r.text);
+        assert!(r.text.contains("private network"), "{f}: {}", r.text);
+    }
+    drop(inside);
+}
+

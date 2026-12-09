@@ -56,6 +56,12 @@ const SETTINGS_TEMPLATE: &str = "\
 # The name the Zomello app shows for this server, and whether apps on this network can find it:
 # ZOMELLO_NAME=Our family's Zomello
 # ZOMELLO_DISCOVERY=off
+
+# The largest file someone can attach, in MB:
+# ZOMELLO_MAX_UPLOAD_MB=512
+
+# Calendar feeds on this home network (off: only calendars on the internet are fetched):
+# ZOMELLO_LOCAL_CALENDARS=on
 ";
 
 /// Read `settings.env` in the data folder (creating a commented example the first time).

@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+**Safer sign-ins** (Zomello Server)
+- **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
+- **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.
+- **Setup code:** making the first (admin) account on a new server needs the code the server prints when it starts, so nobody else can claim a server that's on the internet. The browser that opens on the server's own computer has it filled in.
+- Wrong passwords: after 5, that account waits a minute, then longer (up to 15 minutes) if it keeps happening. A turned-off account now says so, once the password is right.
+- You stay signed in while you keep using Zomello (before, it was 60 days from signing in, even if you used it every day).
+
+**Phones**
+- Switching from a server's or computer's boards to another place works (it said "not allowed by ACL").
+- Attached files open in an app that can show them, and pictures show on the phone's own boards.
+- The toolbar stays on one row.
+
+**On boards**
+- Dragging one of several selected cards moves them all.
+- On a server, the Assign lists only offer the board's people.
+
+**Fixed**
+- **Security, Zomello Server:** a board's calendar feed could make the server fetch pages from its own network (a router's settings page, another service in the same cloud) and show them. It now only fetches calendars from the internet. If you run a server, please update.
+- **Security, Zomello Server:** someone could rename themselves to another person's name and so count as them on cards assigned to that name. Names are now unique.
+- **Security, Zomello Server:** someone taken off a board could still open its files if they had kept a file's address. Now they can't.
+- Mentions: about one in eight people's mentions lost their notification, because the word filter starred out part of the person's code. Fixed for chat and comments.
+- A full server disk says so plainly. Big uploads go straight to disk, and files that are too big say how big they can be.
+- **Download a backup now** no longer leaves a copy on the server each time.
+
 ## 0.7.0
 
 **The community and collaboration update.** Most of it is for boards shared on a Zomello Server. Everything extra is optional.

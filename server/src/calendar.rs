@@ -1,11 +1,20 @@
 //! Calendar feeds (same as the desktop app's calendar.rs): download an iCal (.ics) address, such as Google Calendar's "Secret address in iCal
 //! format", so a board's Calendar view can show those events. The page can't fetch other sites itself.
+//!
+//! Anyone who can edit a board can type an address here, and the server fetches it from where it runs.
+//! So it only goes to addresses on the internet, never to this machine or its private network (a router's
+//! page, another service in the same cloud), and it only passes on what really is a calendar.
+//! `ZOMELLO_LOCAL_CALENDARS=on` allows private addresses, for a calendar kept on the home network.
 
 use bytes::Bytes;
 use http_body_util::{BodyExt, Empty, Limited};
 use hyper::{header, Request, Uri};
 use hyper_util::rt::TokioIo;
-use std::{sync::Arc, time::Duration};
+use std::{
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+    time::Duration,
+};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 const MAX_BYTES: usize = 15 * 1024 * 1024;
@@ -49,8 +58,57 @@ where
     Ok((status, location, body))
 }
 
+/// An address anyone on the internet could reach (not this machine, a private network, or a special range).
+pub fn is_public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => {
+            let [x, y, ..] = a.octets();
+            !(a.is_private()
+                || a.is_loopback()
+                || a.is_link_local()
+                || a.is_unspecified()
+                || a.is_broadcast()
+                || a.is_documentation()
+                || a.is_multicast()
+                || x == 0
+                || x >= 240
+                // Shared address space (carrier-grade NAT, and many clouds' internal networks).
+                || x == 100 && (64..128).contains(&y)
+                || x == 198 && (y == 18 || y == 19))
+        }
+        IpAddr::V6(a) => {
+            if let Some(v4) = a.to_ipv4_mapped() {
+                return is_public(IpAddr::V4(v4));
+            }
+            let s = a.segments();
+            // NAT64 (64:ff9b::/96) leads to the IPv4 address in its last 32 bits.
+            if s[0] == 0x64 && s[1] == 0xff9b && s[2..6] == [0, 0, 0, 0] {
+                return is_public(IpAddr::V4(std::net::Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8)));
+            }
+            !(a.is_loopback() || a.is_unspecified() || a.is_multicast() || (s[0] & 0xfe00) == 0xfc00 || (s[0] & 0xffc0) == 0xfe80 || s[0] == 0x2001 && s[1] == 0xdb8)
+        }
+    }
+}
+
+/// Where to connect for `host`: refused when it leads to a private address (unless they're allowed).
+async fn address_for(host: &str, port: u16, local_ok: bool) -> Result<SocketAddr, String> {
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    let found: Vec<SocketAddr> = tokio::net::lookup_host((bare, port)).await.map_err(|e| format!("Couldn't find {host}: {e}"))?.collect();
+    if !local_ok && found.iter().any(|a| !is_public(a.ip())) {
+        return Err(format!("{host} is on a private network, so this server won't fetch it. Use the calendar's internet address."));
+    }
+    found.into_iter().next().ok_or_else(|| format!("Couldn't find {host}"))
+}
+
+/// Does this look like an iCal file? (Anything else isn't passed on.)
+pub fn is_calendar(body: &[u8]) -> bool {
+    let start = String::from_utf8_lossy(&body[..body.len().min(512)]);
+    start.trim_start_matches('\u{feff}').trim_start().get(..15).is_some_and(|s| s.eq_ignore_ascii_case("BEGIN:VCALENDAR"))
+}
+
 /// Download a calendar address (https, http or webcal), following a few redirects.
 pub async fn fetch_text(address: &str) -> Result<String, String> {
+    let local_ok = crate::env("ZOMELLO_LOCAL_CALENDARS").is_some_and(|v| matches!(v.to_lowercase().as_str(), "on" | "1" | "true" | "yes"));
     let mut url = address.trim().to_string();
     if let Some(rest) = url.strip_prefix("webcal://") {
         url = format!("https://{rest}");
@@ -68,9 +126,11 @@ pub async fn fetch_text(address: &str) -> Result<String, String> {
         let host_header = if uri.port_u16().is_some() { format!("{host}:{port}") } else { host.clone() };
 
         let attempt = async {
-            let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.map_err(|e| format!("Couldn't reach {host}: {e}"))?;
+            // Connect to the address that was checked (a second lookup could give a different one).
+            let to = address_for(&host, port, local_ok).await?;
+            let tcp = tokio::net::TcpStream::connect(to).await.map_err(|e| format!("Couldn't reach {host}: {e}"))?;
             if https {
-                let name = rustls::pki_types::ServerName::try_from(host.clone()).map_err(|e| e.to_string())?;
+                let name = rustls::pki_types::ServerName::try_from(host.trim_start_matches('[').trim_end_matches(']').to_string()).map_err(|e| e.to_string())?;
                 let stream = tokio_rustls::TlsConnector::from(tls()).connect(name, tcp).await.map_err(|e| format!("Secure connection to {host} failed: {e}"))?;
                 get(stream, &host_header, &path).await
             } else {
@@ -79,7 +139,8 @@ pub async fn fetch_text(address: &str) -> Result<String, String> {
         };
         let (status, location, body) = tokio::time::timeout(TIMEOUT, attempt).await.map_err(|_| "The calendar took too long to answer".to_string())??;
         match status {
-            200..=299 => return Ok(String::from_utf8_lossy(&body).into_owned()),
+            200..=299 if is_calendar(&body) => return Ok(String::from_utf8_lossy(&body).into_owned()),
+            200..=299 => return Err("That address isn't a calendar (.ics). Check you copied the iCal address.".into()),
             301 | 302 | 303 | 307 | 308 => {
                 let loc = location.ok_or("The calendar address redirected nowhere")?;
                 url = if loc.starts_with("http") { loc } else { format!("{}://{}{}", if https { "https" } else { "http" }, host_header, loc) };
@@ -90,4 +151,30 @@ pub async fn fetch_text(address: &str) -> Result<String, String> {
         }
     }
     Err("Too many redirects".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_internet_addresses_are_fetched() {
+        for ok in ["8.8.8.8", "142.250.80.46", "2607:f8b0:4004:800::200e"] {
+            assert!(is_public(ok.parse().unwrap()), "{ok}");
+        }
+        for no in [
+            "127.0.0.1", "10.0.0.5", "192.168.1.1", "172.16.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "255.255.255.255", "::1", "fe80::1",
+            "fd00::1", "::ffff:127.0.0.1", "::ffff:192.168.0.1", "64:ff9b::a00:1",
+        ] {
+            assert!(!is_public(no.parse().unwrap()), "{no}");
+        }
+    }
+
+    #[test]
+    fn only_calendars_are_passed_on() {
+        assert!(is_calendar(b"BEGIN:VCALENDAR\r\nVERSION:2.0"));
+        assert!(is_calendar("\u{feff}\r\n begin:vcalendar".as_bytes()));
+        assert!(!is_calendar(b"<html>router admin</html>"));
+        assert!(!is_calendar(b""));
+    }
 }

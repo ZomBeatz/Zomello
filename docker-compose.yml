@@ -30,6 +30,7 @@ services:
       # Needs host networking: uncomment network_mode below too (and remove the ports: lines).
       # ZOMELLO_DISCOVERY: "on"
       # ZOMELLO_NAME: "Our Zomello"
+      # ZOMELLO_MAX_UPLOAD_MB: "512"   # the largest file someone can attach
     # network_mode: host
 
 volumes:

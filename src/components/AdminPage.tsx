@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Copy, Download, KeyRound, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
-import { admin, me, type AdminBoard, type AdminUser } from "../server";
+import { Copy, Download, KeyRound, Link2, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
+import { admin, me, type AdminBoard, type AdminUser, type SignInLink } from "../server";
 import { CertHint } from "./ServerGate";
 import { JoinLink, SafetyPanel } from "./Social";
 import { useStore } from "../store";
@@ -27,11 +27,48 @@ function signInDetails(name: string, username: string, password: string) {
   ].join("\n");
 }
 
-/** A readable temporary password, e.g. "maple-river-4821". */
+/** What to send someone with their sign-in link (they pick their own password with it). */
+function linkMessage(name: string, username: string, link: SignInLink) {
+  const url = (publicUrl || location.origin).replace(/\/$/, "") + link.path;
+  return [
+    tr("Hi {name}, here's your Zomello sign-in link:", { name }),
+    url,
+    tr("Open it, pick a password, and you're in. It works once, until {date}. Your username is {username}.", { date: new Date(link.until).toLocaleDateString(), username }),
+  ].join("\n");
+}
+
+/** A readable temporary password, e.g. "maple-river-comet-4821" (about 40 bits: fine with the sign-in limit). */
 function tempPassword() {
-  const words = ["maple", "river", "comet", "tiger", "lemon", "harbor", "pixel", "cedar", "ember", "nova", "otter", "violet", "basil", "echo"];
-  const pick = () => words[crypto.getRandomValues(new Uint32Array(1))[0] % words.length];
-  return `${pick()}-${pick()}-${1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)}`;
+  const words = [
+    "maple", "river", "comet", "tiger", "lemon", "harbor", "pixel", "cedar", "ember", "nova", "otter", "violet", "basil", "echo", "falcon", "garnet",
+    "hazel", "indigo", "jasper", "kettle", "lantern", "meadow", "nectar", "orbit", "pepper", "quartz", "raven", "saddle", "timber", "umber", "velvet", "willow",
+  ];
+  const n = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  const pick = () => words[n() % words.length];
+  return `${pick()}-${pick()}-${pick()}-${1000 + (n() % 9000)}`;
+}
+
+/** A sign-in link, ready to send. */
+function LinkToSend({ text, onDone, title }: { text: string; onDone: () => void; title?: string }) {
+  return (
+    <div className="admin-created">
+      {title && (
+        <p>
+          <b>{title}</b>
+        </p>
+      )}
+      <p className="small">{tr("Send this to them (text, email or chat). Anyone with the link can use it, so send it only to them.")}</p>
+      <pre>{text}</pre>
+      <div className="row gap-sm">
+        <button className="btn sm primary" onClick={() => void copyText(text)}>
+          <Copy size={14} />{" "}{tr("Copy")}
+        </button>
+        <button className="btn sm ghost" onClick={onDone}>
+          {tr("Done")}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** Zomello Server: manage people and boards (admins only). */
@@ -208,7 +245,15 @@ export function AdminPage() {
 }
 
 function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: (fn: () => Promise<unknown>, done?: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+  const close = () => (setOpen(false), setResetting(null), setLink(null));
+  const makeLink = () =>
+    act(async () => {
+      const l = await admin.signInLink(u.id);
+      setLink(linkMessage(u.displayName, u.username, l));
+    });
   return (
     <li className={`admin-user ${u.disabled ? "off" : ""}`}>
       <Avatar name={u.displayName} size={30} />
@@ -218,6 +263,7 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
           <span className="muted small">@{u.username}</span>
           {u.isAdmin && <span className="chip small accent">{tr("Admin")}</span>}
           {u.disabled && <span className="chip small">{tr("Turned off")}</span>}
+          {u.needsPassword && <span className="chip small">{tr("Hasn't used their sign-in link yet")}</span>}
           {isMe && <span className="muted small">{tr("(you)")}</span>}
         </div>
         <span className="muted small">
@@ -225,6 +271,21 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
           {u.boards === 1 ? tr("On 1 board") : tr("On {boards} boards", { boards: u.boards })}{" "}{trx("({ownedBoards} their own) ·", { ownedBoards: u.ownedBoards })}{" "}
           {u.lastLogin ? tr("last signed in {ago}", { ago: ago(u.lastLogin) }) : tr("hasn't signed in yet")}
         </span>
+        {open && link === null && resetting === null && (
+          <div className="row gap-sm wrap admin-reset">
+            <button className="btn sm primary" onClick={() => void makeLink()}>
+              <Link2 size={14} />{" "}{u.needsPassword ? tr("Make a new sign-in link") : tr("Make a link to pick a new password")}
+            </button>
+            <button className="btn sm ghost" onClick={() => setResetting(tempPassword())}>
+              {tr("Set a password yourself")}
+            </button>
+            <button className="btn sm ghost" onClick={close}>
+              {tr("Cancel")}
+            </button>
+            {!u.needsPassword && <span className="muted small">{tr("Their current password keeps working until they use the link.")}</span>}
+          </div>
+        )}
+        {link !== null && <LinkToSend text={link} onDone={close} />}
         {resetting !== null && (
           <form
             className="row gap-sm wrap admin-reset"
@@ -233,7 +294,7 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
               const pw = resetting;
               void act(() => admin.updateUser(u.id, { password: pw }), tr("New password set for {displayName}", { displayName: u.displayName })).then(() => {
                 void copyText(signInDetails(u.displayName, u.username, pw));
-                setResetting(null);
+                close();
               });
             }}
           >
@@ -244,14 +305,14 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
             <button className="btn sm primary" disabled={resetting.length < 8}>
               {tr("Set password & copy sign-in")}
             </button>
-            <button type="button" className="btn sm ghost" onClick={() => setResetting(null)}>
+            <button type="button" className="btn sm ghost" onClick={close}>
               {tr("Cancel")}
             </button>
           </form>
         )}
       </div>
       <div className="row gap-xs admin-actions">
-        <button className="icon-btn" title={tr("Set a new password")} aria-label={tr("Set a new password")} onClick={() => setResetting(tempPassword())}>
+        <button className="icon-btn" title={tr("Sign-in link or new password")} aria-label={tr("Sign-in link or new password")} onClick={() => (open ? close() : setOpen(true))}>
           <KeyRound size={15} />
         </button>
         {!isMe && (
@@ -299,28 +360,13 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState(tempPassword);
+  /** null: they get a sign-in link and pick their own password. */
+  const [password, setPassword] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<string | null>(null);
 
-  if (created)
-    return (
-      <div className="admin-created">
-        <p>
-          <b>{tr("Account created.")}</b>{" "}{tr("Give them these sign-in details (they can change the password in Settings):")}
-        </p>
-        <pre>{created}</pre>
-        <div className="row gap-sm">
-          <button className="btn sm primary" onClick={() => void copyText(created)}>
-            <Copy size={14} />{" "}{tr("Copy")}
-          </button>
-          <button className="btn sm ghost" onClick={() => setCreated(null)}>
-            {tr("Done")}
-          </button>
-        </div>
-      </div>
-    );
+  if (created) return <LinkToSend title={tr("Account created.")} text={created} onDone={() => setCreated(null)} />;
 
   if (!open)
     return (
@@ -336,12 +382,14 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
         e.preventDefault();
         setError("");
         try {
-          await admin.createUser({ username, displayName: name || username, password, isAdmin });
-          setCreated(signInDetails(name || username, username.trim().toLowerCase(), password));
+          const shown = name.trim() || username.trim();
+          const login = username.trim().toLowerCase();
+          const r = await admin.createUser({ username, displayName: shown, password: password ?? undefined, isAdmin });
+          setCreated(r.link ? linkMessage(shown, login, r.link) : signInDetails(shown, login, password ?? ""));
           setOpen(false);
           setName("");
           setUsername("");
-          setPassword(tempPassword());
+          setPassword(null);
           setIsAdmin(false);
           await onAdded();
         } catch (er) {
@@ -357,21 +405,33 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
         {tr("Username")}
         <input autoCapitalize="none" spellCheck={false} placeholder={tr("alex")} value={username} onChange={(e) => setUsername(e.target.value)} />
       </label>
-      <label>
-        {tr("Password")}
-        <span className="row gap-sm">
-          <input value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="icon-btn" title={tr("Suggest another")} aria-label={tr("Suggest another password")} onClick={() => setPassword(tempPassword())}>
-            <RefreshCw size={14} />
+      {password === null ? (
+        <p className="muted small">
+          {tr("You'll get a sign-in link to send them. They pick their own password with it.")}{" "}
+          <button type="button" className="link-btn" onClick={() => setPassword(tempPassword())}>
+            {tr("Set a password for them instead")}
           </button>
-        </span>
-      </label>
+        </p>
+      ) : (
+        <label>
+          {tr("Password")}
+          <span className="row gap-sm">
+            <input value={password} onChange={(e) => setPassword(e.target.value)} />
+            <button type="button" className="icon-btn" title={tr("Suggest another")} aria-label={tr("Suggest another password")} onClick={() => setPassword(tempPassword())}>
+              <RefreshCw size={14} />
+            </button>
+            <button type="button" className="btn sm ghost" onClick={() => setPassword(null)}>
+              {tr("Send a link instead")}
+            </button>
+          </span>
+        </label>
+      )}
       <label className="check-row">
         <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} />{" "}{tr("Admin (can manage people and boards)")}
       </label>
       {error && <p className="small danger-text">{error}</p>}
       <div className="row gap-sm">
-        <button className="btn sm primary" disabled={!username.trim() || password.length < 8}>
+        <button className="btn sm primary" disabled={!username.trim() || (password !== null && password.length < 8)}>
           <Plus size={14} />{" "}{tr("Create account")}
         </button>
         <button type="button" className="btn sm ghost" onClick={() => setOpen(false)}>

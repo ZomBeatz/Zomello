@@ -38,7 +38,7 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
     headers: { ...(init?.json !== undefined ? { "Content-Type": "application/json" } : {}), ...init?.headers },
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
   });
-  if (res.status === 401 && !path.startsWith("/api/login") && path !== "/api/join" && !path.startsWith("/api/me/password")) {
+  if (res.status === 401 && !path.startsWith("/api/login") && path !== "/api/join" && !path.startsWith("/api/me/password") && !path.startsWith("/api/account-link")) {
     window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   }
   const text = await res.text();
@@ -54,15 +54,36 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
 
 // ---- Accounts ----
 
-export const getSession = () => api<{ user: SessionUser | null; setupNeeded: boolean; selfCert?: boolean; version: string }>("/api/session");
-export const setup = (username: string, displayName: string, password: string) =>
-  api("/api/setup", { method: "POST", json: { username, displayName, password } });
+export const getSession = () => api<{ user: SessionUser | null; setupNeeded: boolean; setupCode?: boolean; selfCert?: boolean; version: string }>("/api/session");
+/** The first (admin) account. A new server asks for the setup code it printed when it started. */
+export const setup = (username: string, displayName: string, password: string, code = "") =>
+  api("/api/setup", { method: "POST", json: { username, displayName, password, code } });
 export const join = (token: string, username: string, displayName: string, password: string) =>
   api("/api/join", { method: "POST", json: { token, username, displayName, password } });
 export const login = (username: string, password: string) => api("/api/login", { method: "POST", json: { username, password } });
 export const logout = () => api("/api/logout", { method: "POST" });
 export const changePassword = (current: string, next: string) => api("/api/me/password", { method: "POST", json: { current, next } });
 export const updateProfile = (displayName: string) => api("/api/me/profile", { method: "POST", json: { displayName } });
+
+/** A sign-in link an admin sent: who it's for, and picking your password with it (which signs you in). */
+export const accountLink = {
+  info: (token: string) => api<{ displayName: string; username: string; new: boolean }>(`/api/account-link/${encodeURIComponent(token)}`),
+  use: (token: string, password: string) => api(`/api/account-link/${encodeURIComponent(token)}`, { method: "POST", json: { password } }),
+};
+
+/** The devices you're signed in on. */
+export interface Session {
+  id: string;
+  created: number;
+  lastSeen: number;
+  agent: string | null;
+  current: boolean;
+}
+export const sessions = {
+  list: () => api<Session[]>("/api/me/sessions"),
+  signOutOthers: () => api<{ signedOut: number }>("/api/me/sessions/others", { method: "POST", json: {} }),
+  signOut: (id: string) => api(`/api/me/sessions/${id}`, { method: "DELETE" }),
+};
 
 export interface DirectoryUser {
   id: ID;
@@ -128,6 +149,13 @@ export interface AdminUser extends DirectoryUser {
   lastLogin: number | null;
   boards: number;
   ownedBoards: number;
+  /** Added with a sign-in link they haven't used yet. */
+  needsPassword?: boolean;
+}
+/** A sign-in link to send someone: its path on this server, and when it stops working (ms). */
+export interface SignInLink {
+  path: string;
+  until: number;
 }
 export interface AdminBoard {
   id: ID;
@@ -141,7 +169,11 @@ export interface AdminBoard {
 }
 export const admin = {
   users: () => api<AdminUser[]>("/api/admin/users"),
-  createUser: (u: { username: string; displayName: string; password: string; isAdmin: boolean }) => api("/api/admin/users", { method: "POST", json: u }),
+  /** Without a password, the answer has a sign-in link for them. */
+  createUser: (u: { username: string; displayName: string; password?: string; isAdmin: boolean }) =>
+    api<{ id: ID; link: SignInLink | null }>("/api/admin/users", { method: "POST", json: u }),
+  /** A link they use to pick a (new) password. */
+  signInLink: (id: ID) => api<SignInLink>(`/api/admin/users/${id}/link`, { method: "POST", json: {} }),
   updateUser: (id: ID, patch: Partial<{ displayName: string; isAdmin: boolean; disabled: boolean; password: string }>) =>
     api(`/api/admin/users/${id}`, { method: "PATCH", json: patch }),
   deleteUser: (id: ID) => api<{ boardsMovedToYou: number }>(`/api/admin/users/${id}`, { method: "DELETE" }),
@@ -351,7 +383,17 @@ export async function upload(file: File): Promise<string> {
     headers: { "x-name": encodeURIComponent(file.name) },
     body: file,
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    const text = await res.text();
+    let msg = text;
+    try {
+      msg = (JSON.parse(text) as { error?: string }).error ?? text;
+    } catch {
+      /* plain text */
+    }
+    if (res.status === 413 && !msg.includes("MB")) msg = tr("That file is too big for this server.");
+    throw new Error(msg || tr("Couldn't send that file ({status})", { status: res.status }));
+  }
   return res.text();
 }
 export const fileUrl = (rel: string) => `/api/file/${rel.split("/").map(encodeURIComponent).join("/")}`;

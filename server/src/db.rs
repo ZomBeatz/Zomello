@@ -160,6 +160,13 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
            board_id TEXT PRIMARY KEY REFERENCES boards(id) ON DELETE CASCADE,
            token TEXT NOT NULL UNIQUE,
            data TEXT NOT NULL
+         );
+         -- 0.7.1: sign-in links (an admin adds someone or resets a password; they pick their own).
+         CREATE TABLE IF NOT EXISTS account_links (
+           token_hash TEXT PRIMARY KEY,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           expires INTEGER NOT NULL,
+           created INTEGER NOT NULL
          );",
     )?;
     // 0.7.0: which version of the house rules someone agreed to.

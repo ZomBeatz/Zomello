@@ -15,6 +15,8 @@
 //!   ZOMELLO_PUBLIC_URL  the address people use, shown in the admin page
 //!   ZOMELLO_NAME        the name the app shows for this server (default "Zomello on <computer name>")
 //!   ZOMELLO_DISCOVERY   on/off: announce this server on the local network (default on; off in Docker)
+//!   ZOMELLO_MAX_UPLOAD_MB  the largest file someone can attach, in MB (default 512)
+//!   ZOMELLO_LOCAL_CALENDARS  on: calendar feeds may be on the home network (default off: internet addresses only)
 //!
 //! Commands (e.g. `docker exec zomello zomello-server reset-password alice`):
 //!   zomello-server                          run the server
@@ -84,8 +86,12 @@ pub struct AppInner {
     pub db: Mutex<rusqlite::Connection>,
     pub config: Config,
     pub tx: broadcast::Sender<Event>,
-    /// Wrong-password counts per username, for the sign-in limit.
+    /// Wrong passwords in a row per account (and when the last was), for the sign-in limit.
     pub fails: Mutex<HashMap<String, (u32, Instant)>>,
+    /// While there's no account yet: the code that making the first (admin) account needs.
+    pub setup_code: Option<String>,
+    /// The largest attached file, in bytes.
+    pub max_upload: u64,
 }
 pub type App = Arc<AppInner>;
 
@@ -192,6 +198,10 @@ fn router(app: App) -> Router {
         .route("/api/logout", post(auth::logout))
         .route("/api/me/password", post(auth::change_password))
         .route("/api/me/profile", post(auth::update_profile))
+        .route("/api/me/sessions", get(auth::my_sessions))
+        .route("/api/me/sessions/others", post(auth::sign_out_others))
+        .route("/api/me/sessions/{id}", delete(auth::sign_out_one))
+        .route("/api/account-link/{token}", get(auth::account_link_info).post(auth::use_account_link))
         .route("/api/me/calendar-link", get(feed::status).post(feed::create).delete(feed::remove))
         .route("/calendar/{file}", get(feed::calendar))
         .route("/api/data", get(sync::data))
@@ -224,18 +234,21 @@ fn router(app: App) -> Router {
         .route("/api/admin/users", get(admin::users).post(admin::create_user))
         .route("/api/admin/users/{id}", patch(admin::update_user).delete(admin::delete_user))
         .route("/api/admin/users/{id}/sessions", get(admin::sessions))
+        .route("/api/admin/users/{id}/link", post(admin::sign_in_link))
         .route("/api/admin/boards", get(admin::boards))
         .route("/api/admin/boards/{id}", patch(admin::set_board_owner).delete(admin::delete_board))
         .route("/api/admin/boards/{id}/members", post(admin::add_member))
         .route("/api/admin/info", get(admin::info))
         .route("/api/admin/backup", get(admin::backup))
-        .route("/api/attachment", post(files::upload))
+        // Files are written to disk as they arrive, so a big one doesn't need that much memory.
+        .route("/api/attachment", post(files::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/file/{*rel}", get(files::file))
         .route("/api/calendar/{board}/{feed}", get(files::calendar))
         .route("/zomello-ca.crt", get(tls::ca_cert))
         .fallback(get(files::web))
         .layer(middleware::from_fn(same_origin))
-        .layer(DefaultBodyLimit::max(512 * 1024 * 1024))
+        // Everything else is small (a big board's changes are a few MB at most).
+        .layer(DefaultBodyLimit::max(32 * 1024 * 1024))
         .with_state(app)
 }
 
@@ -375,7 +388,16 @@ async fn main() {
         public_url: env("ZOMELLO_PUBLIC_URL"),
         data_dir: data_dir.clone(),
     };
-    let app: App = Arc::new(AppInner { db: Mutex::new(conn), config, tx: broadcast::channel(256).0, fails: Mutex::new(HashMap::new()) });
+    let first_run = db::user_count(&conn).unwrap_or(0) == 0;
+    let max_upload = env("ZOMELLO_MAX_UPLOAD_MB").and_then(|v| v.parse::<u64>().ok()).filter(|n| *n > 0).unwrap_or(512) * 1024 * 1024;
+    let app: App = Arc::new(AppInner {
+        db: Mutex::new(conn),
+        config,
+        tx: broadcast::channel(256).0,
+        fails: Mutex::new(HashMap::new()),
+        setup_code: first_run.then(auth::new_setup_code),
+        max_upload,
+    });
 
     let tls_config = match tls_mode.as_str() {
         "off" => None,
@@ -406,9 +428,14 @@ async fn main() {
         data_dir.display()
     );
     println!("Settings: {}", data_dir.join(platform::SETTINGS_FILE).display());
-    if users == 0 {
-        println!("First run: open it in a browser to create the admin account.");
-        platform::maybe_open_browser(&format!("{}://localhost:{}", if tls_config.is_some() { "https" } else { "http" }, app.config.port));
+    if let Some(code) = app.setup_code.as_deref().filter(|_| users == 0) {
+        // Whoever makes the first account is the admin, so it takes this code (only shown here, where the
+        // server runs). The browser that opens on this computer gets it in the address.
+        let local = format!("{}://localhost:{}", if tls_config.is_some() { "https" } else { "http" }, app.config.port);
+        let base = app.config.public_url.clone().unwrap_or_else(|| local.clone());
+        println!("First run: create the admin account at {}/#/setup/{code}", base.trim_end_matches('/'));
+        println!("           (or open the address and type the setup code {code})");
+        platform::maybe_open_browser(&format!("{local}/#/setup/{code}"));
     }
     // Let the Zomello app find this server on the home network (kept alive while the server runs).
     let _announce = discovery::announce(env("ZOMELLO_NAME"), app.config.port, tls_config.is_some(), env("ZOMELLO_DISCOVERY"));
