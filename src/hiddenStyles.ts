@@ -85,7 +85,8 @@ export function watchChats(): () => void {
       const ms = (t: number) => (t < 1e12 ? t * 1000 : t);
       const had = before?.messages ?? chat.messages.filter((m) => Date.now() - ms(m.createdAt) > 10 * 60_000);
       const found = chatEggs(boardId, chat.messages, had);
-      if (found) return unlockStyle(found);
+      // When opening a chat, only a style not found yet: someone who picked another style isn't switched back.
+      if (found && (before || !useStore.getState().data.settings.unlockedStyles.includes(found))) return unlockStyle(found);
     }
   });
 }

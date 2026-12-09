@@ -223,7 +223,7 @@ export function SettingsPage() {
           <div className="swatches">
             <button
               className={`swatch none ${settings.accent === null ? "sel" : ""}`}
-              title={{ classic: tr("Zomello blue"), bassdrop: tr("Bass Drop pink"), partycat: tr("Party Cat teal"), undead: tr("Undead slime green"), campfire: tr("Campfire ember"), walkie: tr("Walkie-Talkie amber"), dialup: tr("Dial-Up blue"), nicelist: tr("Nice List red") }[settings.style] + tr(" (default)")}
+              title={{ classic: tr("Zomello blue"), bassdrop: tr("Bass Drop pink"), partycat: tr("Party Cat teal"), undead: tr("Undead slime green"), campfire: tr("Campfire ember"), walkie: tr("Walkie-Talkie screen green"), dialup: tr("Dial-Up blue"), nicelist: tr("Nice List red") }[settings.style] + tr(" (default)")}
               style={{
                 background: {
                   classic: "linear-gradient(135deg, #2580c3, #4fb0ec)",
@@ -231,9 +231,9 @@ export function SettingsPage() {
                   partycat: "linear-gradient(135deg, #3dd6d0, #ff5e7e)",
                   undead: "linear-gradient(135deg, #8fd14f, #b3261e)",
                   campfire: "linear-gradient(135deg, #ff9a4a, #0f1830)",
-                  walkie: "linear-gradient(135deg, #ffb02e, #3b4229)",
+                  walkie: "linear-gradient(135deg, #b9d08f, #3d4a35)",
                   dialup: "linear-gradient(135deg, #1c3f94, #2f8286)",
-                  nicelist: "linear-gradient(135deg, #e5484d, #2d8a5b)",
+                  nicelist: "linear-gradient(135deg, #c8102e, #0f7a3a)",
                 }[settings.style],
               }}
               onClick={() => updateSettings({ accent: null })}

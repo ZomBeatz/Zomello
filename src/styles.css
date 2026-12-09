@@ -2100,62 +2100,63 @@ html[data-reducemotion] .wordmark .bat { display: none; }
   --shadow-lg: 0 10px 40px #000000b3;
   color-scheme: dark;
 }
-/* ---------- Walkie-Talkie: an Easter-egg style (over, answered with over and out). Army green and amber screen text; light is canvas. ---------- */
+/* ---------- Walkie-Talkie: an Easter-egg style (over, answered with over and out). A Harris-style field radio: black housing, CARC green panels,
+   a night-vision green screen. Light is the radio's gray-green screen itself. ---------- */
 :root[data-style="walkie"] {
-  --bg: #e9e3cc;
-  --surface: #f6f2e2;
-  --surface-2: #ddd5b8;
-  --surface-3: #d2c9a7;
-  --column: #ddd5b8;
-  --border: #bdb48f;
-  --text: #2a2d1b;
-  --text-2: #474b30;
-  --muted: #5f6244;
-  --accent: #4f5f24;
-  --brand-orange: #b35d0e;
-  --danger: #b3261e;
-  --warn: #8a5a00;
-  --ok: #3d6b1f;
+  --bg: #c5ceb2;
+  --surface: #d8dfc8;
+  --surface-2: #bcc6a6;
+  --surface-3: #b0bb98;
+  --column: #b3bd9c;
+  --border: #8e9a78;
+  --text: #161a12;
+  --text-2: #2c3324;
+  --muted: #434c38;
+  --accent: #3a4633;
+  --brand-orange: #8a4b0f;
+  --danger: #9e1c1c;
+  --warn: #6b4a00;
+  --ok: #2f5a1c;
   --on-accent: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-style="walkie"]:not([data-theme="light"]) {
-    --bg: #2a2f1c;
-    --surface: #343a24;
-    --surface-2: #3c4329;
-    --surface-3: #4a5232;
-    --column: #23281a;
-    --border: #59623d;
-    --text: #ffc65c;
-    --text-2: #e6b257;
-    --muted: #b39a62;
-    --accent: #ffb02e;
-    --brand-orange: #e2572b;
+    --bg: #141614;
+    --surface: #2f382a;
+    --surface-2: #384233;
+    --surface-3: #44503c;
+    --column: #1b1e1a;
+    --border: #4c5843;
+    --text: #e8ecdf;
+    --text-2: #c3c9b6;
+    --muted: #9ba48d;
+    --accent: #b9d08f;
+    --brand-orange: #e0a43a;
     --danger: #ff6a4d;
-    --warn: #ffd166;
-    --ok: #a6d96a;
-    --on-accent: #241a03;
+    --warn: #e8c547;
+    --ok: #9fd67a;
+    --on-accent: #1b2413;
     --shadow: 0 1px 2px #00000080;
     --shadow-lg: 0 10px 40px #000000b3;
     color-scheme: dark;
   }
 }
 :root[data-style="walkie"][data-theme="dark"] {
-  --bg: #2a2f1c;
-  --surface: #343a24;
-  --surface-2: #3c4329;
-  --surface-3: #4a5232;
-  --column: #23281a;
-  --border: #59623d;
-  --text: #ffc65c;
-  --text-2: #e6b257;
-  --muted: #b39a62;
-  --accent: #ffb02e;
-  --brand-orange: #e2572b;
+  --bg: #141614;
+  --surface: #2f382a;
+  --surface-2: #384233;
+  --surface-3: #44503c;
+  --column: #1b1e1a;
+  --border: #4c5843;
+  --text: #e8ecdf;
+  --text-2: #c3c9b6;
+  --muted: #9ba48d;
+  --accent: #b9d08f;
+  --brand-orange: #e0a43a;
   --danger: #ff6a4d;
-  --warn: #ffd166;
-  --ok: #a6d96a;
-  --on-accent: #241a03;
+  --warn: #e8c547;
+  --ok: #9fd67a;
+  --on-accent: #1b2413;
   --shadow: 0 1px 2px #00000080;
   --shadow-lg: 0 10px 40px #000000b3;
   color-scheme: dark;
@@ -2220,39 +2221,39 @@ html[data-reducemotion] .wordmark .bat { display: none; }
   --shadow-lg: 0 10px 40px #000000b3;
   color-scheme: dark;
 }
-/* ---------- Nice List: an Easter-egg style (a Santa card's checklist, checked twice). Pine green, gold and cranberry; light is fresh snow. ---------- */
+/* ---------- Nice List: an Easter-egg style (a Santa card's checklist, checked twice). Christmas red, green and gold; light is fresh snow. ---------- */
 :root[data-style="nicelist"] {
-  --bg: #f6f8f7;
+  --bg: #fffaf3;
   --surface: #ffffff;
-  --surface-2: #eaf1ee;
-  --surface-3: #d5e2dc;
-  --column: #eaf1ee;
-  --border: #d5e2dc;
-  --text: #14291f;
-  --text-2: #2f4a3c;
-  --muted: #536d60;
-  --accent: #b3262f;
-  --brand-orange: #1f7a4d;
-  --danger: #b3262f;
+  --surface-2: #fdeeee;
+  --surface-3: #f6dcdc;
+  --column: #e6f2e8;
+  --border: #d9b8b8;
+  --text: #1a2a1e;
+  --text-2: #3a2a2a;
+  --muted: #6b4f4f;
+  --accent: #c8102e;
+  --brand-orange: #0f7a3a;
+  --danger: #c8102e;
   --warn: #8a5a00;
-  --ok: #1f7a4d;
+  --ok: #0f7a3a;
   --on-accent: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-style="nicelist"]:not([data-theme="light"]) {
-    --bg: #143a2b;
-    --surface: #1d4c39;
-    --surface-2: #245742;
-    --surface-3: #2c654d;
-    --column: #183f2f;
-    --border: #417a62;
-    --text: #fbf4e4;
-    --text-2: #dfe9e2;
-    --muted: #b4ccbf;
-    --accent: #f2c14e;
-    --brand-orange: #ff6b70;
-    --danger: #ff7b7f;
-    --warn: #f2c14e;
+    --bg: #0c3420;
+    --surface: #1a5a36;
+    --surface-2: #206a40;
+    --surface-3: #2a7a4c;
+    --column: #11422a;
+    --border: #2f8352;
+    --text: #fffaf0;
+    --text-2: #f1e6d6;
+    --muted: #cfd9c8;
+    --accent: #ffd23f;
+    --brand-orange: #ff4d4d;
+    --danger: #ff6b6b;
+    --warn: #ffd23f;
     --ok: #8fe0a8;
     --on-accent: #3a2802;
     --shadow: 0 1px 2px #00000080;
@@ -2261,19 +2262,19 @@ html[data-reducemotion] .wordmark .bat { display: none; }
   }
 }
 :root[data-style="nicelist"][data-theme="dark"] {
-  --bg: #143a2b;
-  --surface: #1d4c39;
-  --surface-2: #245742;
-  --surface-3: #2c654d;
-  --column: #183f2f;
-  --border: #417a62;
-  --text: #fbf4e4;
-  --text-2: #dfe9e2;
-  --muted: #b4ccbf;
-  --accent: #f2c14e;
-  --brand-orange: #ff6b70;
-  --danger: #ff7b7f;
-  --warn: #f2c14e;
+  --bg: #0c3420;
+  --surface: #1a5a36;
+  --surface-2: #206a40;
+  --surface-3: #2a7a4c;
+  --column: #11422a;
+  --border: #2f8352;
+  --text: #fffaf0;
+  --text-2: #f1e6d6;
+  --muted: #cfd9c8;
+  --accent: #ffd23f;
+  --brand-orange: #ff4d4d;
+  --danger: #ff6b6b;
+  --warn: #ffd23f;
   --ok: #8fe0a8;
   --on-accent: #3a2802;
   --shadow: 0 1px 2px #00000080;
@@ -2315,6 +2316,9 @@ html[data-reducemotion] .wordmark .bat { display: none; }
 }
 :root[data-style="walkie"] .btn.primary { box-shadow: inset 0 -3px 0 color-mix(in srgb, #000 30%, transparent); text-transform: uppercase; letter-spacing: .04em; }
 :root[data-style="walkie"] .wordmark, :root[data-style="walkie"] .wordmark span { color: var(--accent); letter-spacing: .02em; }
+:root[data-style="walkie"] .sidebar { --text: #e8ecdf; --text-2: #c3c9b6; --muted: #9ba48d; --surface-2: #2a2e27; --surface-3: #353a31; --border: #2a2e27; --accent: #b9d08f; --on-accent: #1b2413; background: #141614; }
+:root[data-style="walkie"] .column { border-top: 3px solid #3a4633; }
+:root[data-style="walkie"] .card-tile { border-left: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); }
 .walkie-mark .wt-light { animation: wt-blink 2.4s steps(1) infinite; }
 .brand:hover .walkie-mark .wt-bars rect, .brand.egg-found .walkie-mark .wt-bars rect { transform-box: fill-box; transform-origin: 50% 100%; animation: wt-signal .5s ease-in-out infinite alternate; }
 .walkie-mark .wt-bars rect:nth-child(2) { animation-delay: -.2s; }
@@ -2343,19 +2347,26 @@ html[data-reducemotion] .wordmark .bat { display: none; }
 /* Nice List: lights strung along the top, snow on top of each column, a few slow snowflakes. */
 :root[data-style="nicelist"] .board-header { position: relative; }
 :root[data-style="nicelist"] .board-header::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -13px; height: 16px; pointer-events: none; z-index: 2;
+  content: ""; position: absolute; left: 0; right: 0; bottom: -19px; height: 22px; pointer-events: none; z-index: 2;
   background:
-    linear-gradient(#0b241a, #0b241a) 0 2px / 100% 2px no-repeat,
-    radial-gradient(circle at 12px 9px, #e5484d 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
-    radial-gradient(circle at 36px 11px, #f2c14e 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
-    radial-gradient(circle at 60px 9px, #5fb3ee 4px, transparent 5px) 0 0 / 96px 16px repeat-x,
-    radial-gradient(circle at 84px 11px, #4fb07a 4px, transparent 5px) 0 0 / 96px 16px repeat-x;
+    radial-gradient(ellipse 5px 7px at 12px 13px, #ff2a2a 99%, transparent) 0 0 / 120px 22px repeat-x,
+    radial-gradient(ellipse 5px 7px at 36px 15px, #ffd23f 99%, transparent) 0 0 / 120px 22px repeat-x,
+    radial-gradient(ellipse 5px 7px at 60px 13px, #2fd16a 99%, transparent) 0 0 / 120px 22px repeat-x,
+    radial-gradient(ellipse 5px 7px at 84px 15px, #3fa7ff 99%, transparent) 0 0 / 120px 22px repeat-x,
+    radial-gradient(ellipse 5px 7px at 108px 13px, #ff5fd2 99%, transparent) 0 0 / 120px 22px repeat-x,
+    linear-gradient(#0b241a, #0b241a) 0 4px / 100% 2px no-repeat;
   animation: nl-lights 3s steps(1) infinite;
 }
 @keyframes nl-lights { 50% { filter: brightness(1.35) saturate(1.2); } }
-:root[data-style="nicelist"] .column { border-top: 7px solid #f3f7f6; box-shadow: 0 -1px 0 #ffffff inset; }
-:root[data-style="nicelist"][data-theme="light"] .column { border-top-color: #ffffff; outline: 1px solid var(--border); }
-@media (prefers-color-scheme: light) { :root[data-style="nicelist"]:not([data-theme="dark"]) .column { border-top-color: #ffffff; outline: 1px solid var(--border); } }
+:root[data-style="nicelist"] .column { border-top: 0; position: relative; padding-top: 10px; }
+:root[data-style="nicelist"] .column::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: var(--radius) var(--radius) 0 0; pointer-events: none;
+  background: repeating-linear-gradient(-45deg, #d42426 0 10px, #ffffff 10px 20px);
+}
+:root[data-style="nicelist"] .sidebar { --text: #ffffff; --text-2: #ffe9e9; --muted: #ffd0d0; --surface-2: #c51d24; --surface-3: #d93038; --border: #8e0f15; --accent: #ffd23f; --on-accent: #3a2802; background: #b3141c; }
+:root[data-style="nicelist"] .sidebar .wordmark, :root[data-style="nicelist"] .sidebar .wordmark span { background: none; color: #ffffff; -webkit-text-fill-color: #ffffff; }
+:root[data-style="nicelist"] .btn.primary { background: #d42426; color: #fff; border-color: #d42426; }
+:root[data-style="nicelist"] .board-header { border-bottom: 3px solid #0f7a3a; }
 :root[data-style="nicelist"] body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .5;
   background-image: radial-gradient(2px 2px at 10% 20%, #fff 99%, transparent), radial-gradient(3px 3px at 30% 60%, #fff 99%, transparent),
@@ -2363,8 +2374,8 @@ html[data-reducemotion] .wordmark .bat { display: none; }
     radial-gradient(2px 2px at 90% 10%, #fff 99%, transparent);
   background-size: 420px 420px; animation: nl-snow 30s linear infinite;
 }
-:root[data-style="nicelist"][data-theme="light"] body::after { display: none; }
-@media (prefers-color-scheme: light) { :root[data-style="nicelist"]:not([data-theme="dark"]) body::after { display: none; } }
+:root[data-style="nicelist"][data-theme="light"] body::after { filter: invert(.25) sepia(1) hue-rotate(170deg) saturate(3); opacity: .6; }
+@media (prefers-color-scheme: light) { :root[data-style="nicelist"]:not([data-theme="dark"]) body::after { filter: invert(.25) sepia(1) hue-rotate(170deg) saturate(3); opacity: .6; } }
 .nicelist-mark .nl-star { transform-box: fill-box; transform-origin: 50% 50%; animation: nl-twinkle 2s ease-in-out infinite; }
 @keyframes nl-snow { from { background-position: 0 0; } to { background-position: 40px 420px; } }
 @keyframes nl-twinkle { 50% { transform: scale(1.15) rotate(12deg); } }
