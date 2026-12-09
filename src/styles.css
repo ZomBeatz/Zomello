@@ -2590,6 +2590,29 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .role-rules .access-extras { padding-left: 0; }
 .request-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .request-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.request-form > .btn { align-self: flex-start; }
+/* The request form's settings window. */
+.rf-body section { display: flex; flex-direction: column; gap: 8px; }
+.rf-body section > h4 { margin: 0; }
+.rf-body label:not(.check-row) { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-2); }
+.rf-body label:not(.check-row) > :is(input, select, textarea) { color: var(--text); }
+.rf-body .row > label { flex: 1 1 160px; }
+.rf-label, .rf-field > span { font-size: 12px; color: var(--text-2); }
+.rf-field { display: flex; flex-direction: column; gap: 5px; }
+.rf-questions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rf-question { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.rf-question select { max-width: 45%; }
+.rf-body label.rf-inline { flex-direction: row; align-items: center; gap: 6px; }
+.rf-inline select { max-width: 180px; }
+.rf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--text-2); }
+.rf-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.rf-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.rf-logo { max-height: 48px; max-width: 160px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+.rf-words { display: flex; flex-direction: column; gap: 8px; }
+.rf-words[open] { padding-bottom: 4px; }
+.rf-words summary { cursor: pointer; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.rf-words label + label { margin-top: 8px; }
 
 .sprint-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 5px 16px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: 13px; }
 .sprint-bar progress { width: 90px; accent-color: var(--accent); }

@@ -6,6 +6,9 @@ import { colorFor, initials, PALETTE, PRIORITIES, priorityList, priorityMeta, sa
 import { useStore } from "../store";
 import { tr } from "../i18n";
 
+/** Open windows, newest last: Escape closes only the top one (a question over the Share window, say). */
+const openModals: object[] = [];
+
 export function Modal({
   onClose,
   children,
@@ -17,11 +20,18 @@ export function Modal({
   width?: number;
   className?: string;
 }) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const me = {};
+    openModals.push(me);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && openModals[openModals.length - 1] === me && close.current();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      openModals.splice(openModals.indexOf(me), 1);
+    };
+  }, []);
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${className}`} style={{ maxWidth: width }} role="dialog" aria-modal="true">

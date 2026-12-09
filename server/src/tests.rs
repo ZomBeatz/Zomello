@@ -501,6 +501,139 @@ async fn approvers_forms_and_join_links() {
     assert_eq!(t.req("POST", "/api/join", None, Some(join(&token, "lee", "Lee")), None).await.status, 403);
 }
 
+/// A multipart body, as a browser sends a form with files: (name, file name, content).
+fn multipart(parts: &[(&str, Option<&str>, &[u8])]) -> (String, Vec<u8>) {
+    let boundary = "----zomellotest7MA4YWxk";
+    let mut body = vec![];
+    for (name, file, data) in parts {
+        body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
+        match file {
+            Some(f) => body.extend_from_slice(format!("Content-Disposition: form-data; name=\"{name}\"; filename=\"{f}\"\r\nContent-Type: application/octet-stream\r\n\r\n").as_bytes()),
+            None => body.extend_from_slice(format!("Content-Disposition: form-data; name=\"{name}\"\r\n\r\n").as_bytes()),
+        }
+        body.extend_from_slice(data);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+    (format!("multipart/form-data; boundary={boundary}"), body)
+}
+
+#[tokio::test]
+async fn request_forms_ask_their_own_questions() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "f").await;
+    t.share(&pat, "f", "sam", &sam).await;
+    let fields = json!([
+        { "id": "fs", "name": "Size", "type": "select", "options": [{ "id": "o1", "label": "Small", "color": "#888" }, { "id": "o2", "label": "Big", "color": "#888" }], "showOnCard": true },
+        { "id": "fn", "name": "Count", "type": "number", "options": [], "showOnCard": false },
+        { "id": "fd", "name": "When", "type": "date", "options": [], "showOnCard": false },
+        { "id": "fc", "name": "Wrapped", "type": "checkbox", "options": [], "showOnCard": false }
+    ]);
+    let r = t
+        .post("/api/sync", &pat, json!({ "upserts": { "boards": [{ "id": "f", "title": "Shop", "color": "#f00", "icon": "🛒", "fields": fields, "labels": [{ "id": "lb1", "name": "Order", "color": "#f00" }] }] } }))
+        .await;
+    assert!(r.ok(), "{}", r.text);
+    // A logo: a picture the owner uploaded.
+    let up = |name: &'static str, body: &'static [u8], who: &str| {
+        axum::http::Request::builder().method("POST").uri("/api/attachment").header("host", "zomello.test").header("origin", "http://zomello.test").header("cookie", who).header("x-name", name).body(Body::from(body)).unwrap()
+    };
+    let logo = String::from_utf8(t.router.clone().oneshot(up("logo.png", b"\x89PNG fake", &pat)).await.unwrap().into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let not_mine = String::from_utf8(t.router.clone().oneshot(up("sams.png", b"\x89PNG sam", &sam)).await.unwrap().into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    let form = |logo: &str| json!({
+        "listId": "f-l", "title": "Orders", "intro": "Tell us what you'd like.", "name": "optional", "files": true,
+        "labels": { "what": "What would you like?", "missing": "Answer \u{201c}{q}\u{201d}, please." },
+        "questions": [
+            { "id": "size", "label": "Size", "type": "choice", "options": ["Small", "Big", "Big"], "required": true, "field": "fs" },
+            { "id": "qty", "label": "How many", "type": "number", "field": "fn" },
+            { "id": "when", "label": "When", "type": "date", "field": "fd" },
+            { "id": "mail", "label": "Email", "type": "email", "required": true },
+            { "id": "extra", "label": "Extras", "type": "checks", "options": ["Gift wrap", "Card"], "required": true, "field": "fc" },
+            { "id": "x1", "label": "", "type": "short" },
+            { "id": "x2", "label": "Nothing to pick", "type": "choice", "options": [] },
+            { "id": "x3", "label": "Wrong kind", "type": "number", "field": "fs" }
+        ],
+        "defaults": { "labelIds": ["lb1", "nope"], "priority": "high", "assignees": ["Sam", "Nobody"], "dueDays": 3 },
+        "look": { "color": "#ff8800", "logo": logo }
+    });
+    // Someone else's picture can't become the logo.
+    let f = t.post("/api/boards/f/form", &pat, form(&not_mine)).await.json();
+    assert!(f["look"]["logo"].is_null());
+    let f = t.post("/api/boards/f/form", &pat, form(&logo)).await.json();
+    let qs = f["questions"].as_array().unwrap();
+    assert_eq!(qs.iter().map(|q| q["id"].as_str().unwrap()).collect::<Vec<_>>(), ["size", "qty", "when", "mail", "extra", "x3"], "empty questions are left out");
+    assert_eq!(qs[0]["options"], json!(["Small", "Big"]));
+    assert!(qs[5]["field"].is_null(), "a number can't fill in a choice field");
+    assert_eq!((f["defaults"]["labelIds"].clone(), f["defaults"]["assignees"].clone()), (json!(["lb1"]), json!(["Sam"])));
+    assert_eq!(f["fileMb"], 1, "files can't be bigger than this server takes");
+
+    let path = f["path"].as_str().unwrap().to_string();
+    let page = t.req("GET", &path, None, None, None).await.text;
+    for bit in ["enctype=multipart/form-data", "--a:#ff8800", &format!("{path}/logo"), "name=q_size", "type=radio", "type=checkbox", "Tell us what"] {
+        assert!(page.contains(bit), "{bit} in {page}");
+    }
+    let l = t.router.clone().oneshot(axum::http::Request::builder().uri(format!("{path}/logo")).body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(l.headers()["content-type"], "image/png");
+
+    let send = |parts: &[(&str, Option<&str>, &[u8])]| {
+        let (ct, body) = multipart(parts);
+        let r = axum::http::Request::builder().method("POST").uri(&path).header("content-type", ct).body(Body::from(body)).unwrap();
+        let router = t.router.clone();
+        async move {
+            let res = router.oneshot(r).await.unwrap();
+            let status = res.status().as_u16();
+            (status, String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).to_string())
+        }
+    };
+    let cards = || async { t.get("/api/data", &pat).await.json()["cards"].as_object().unwrap().values().filter(|c| c["id"].as_str().unwrap().starts_with("form-")).cloned().collect::<Vec<_>>() };
+
+    // No box ticked: the page comes back with the answers still there.
+    let (status, page) = send(&[("name", None, b"Kim"), ("what", None, b"A big cake"), ("q_size", None, b"1"), ("q_mail", None, b"kim@example.com"), ("files", Some(""), b"")]).await;
+    assert_eq!(status, 400);
+    assert!(page.contains("Answer \u{201c}Extras\u{201d}, please.") && page.contains("value=\"A big cake\"") && page.contains("value=1 required checked"), "{page}");
+    // Too big for this server.
+    let big = vec![b'x'; 1024 * 1024 + 10];
+    let (status, page) = send(&[("what", None, b"Cake"), ("files", Some("huge.bin"), &big)]).await;
+    assert!(status == 400 && page.contains("huge.bin is too big"), "{status} {page}");
+    assert!(cards().await.is_empty());
+
+    let (status, page) = send(&[
+        ("name", None, b"Kim"),
+        ("what", None, b"A big cake"),
+        ("details", None, b"[click](http://bad.example)"),
+        ("q_size", None, b"1"),
+        ("q_qty", None, b"2,5"),
+        ("q_when", None, b"2026-12-20"),
+        ("q_mail", None, b"kim@example.com"),
+        ("q_extra", None, b"0"),
+        ("q_extra", None, b"1"),
+        ("files", Some("note.txt"), b"two layers"),
+        ("website", None, b""),
+    ])
+    .await;
+    assert_eq!(status, 200, "{page}");
+    let c = cards().await;
+    assert_eq!(c.len(), 1);
+    let c = &c[0];
+    assert_eq!(c["title"], "A big cake");
+    assert_eq!((c["fields"]["fs"].clone(), c["fields"]["fn"].clone(), c["fields"]["fd"].clone(), c["fields"]["fc"].clone()), (json!("o2"), json!(2.5), json!("2026-12-20"), json!(true)));
+    assert_eq!((c["labelIds"].clone(), c["priority"].clone(), c["assignees"].clone()), (json!(["lb1"]), json!("high"), json!(["Sam"])));
+    assert!(c["dueDate"].as_str().is_some_and(|d| d.len() == 10));
+    let desc = c["description"].as_str().unwrap();
+    assert!(desc.contains("    Size: Big") && desc.contains("    Extras: Gift wrap, Card") && desc.contains("    Email: kim@example.com"), "{desc}");
+    assert!(desc.lines().all(|l| l.is_empty() || l.starts_with("    ")), "a stranger's words stay plain text: {desc}");
+    let file = c["attachments"][0]["url"].as_str().unwrap();
+    assert_eq!(c["attachments"][0]["name"], "note.txt");
+    assert_eq!(t.get(&format!("/api/file/{file}"), &sam).await.text, "two layers", "people on the board can open it");
+    // Sam was given it, so Sam hears about it.
+    let inbox = t.get("/api/social", &sam).await.json();
+    assert!(inbox["inbox"].as_array().unwrap().iter().any(|i| i["kind"] == "request"), "{inbox}");
+    // A robot filling in the hidden box gets thanks, and no card.
+    let (status, _) = send(&[("what", None, b"Buy now"), ("q_size", None, b"0"), ("q_mail", None, b"a@b.c"), ("q_extra", None, b"0"), ("website", None, b"spam")]).await;
+    assert_eq!(status, 200);
+    assert_eq!(cards().await.len(), 1);
+}
+
 #[test]
 fn full_disk_errors_are_recognised() {
     assert!(crate::out_of_space("database or disk is full"));

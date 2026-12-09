@@ -119,11 +119,37 @@ export function myLevel(board: Board): ShareLevel | undefined {
 }
 /** The owner turns chat on or off, and picks the permission style and roles. */
 export const setBoardOptions = (boardId: ID, json: { chat?: boolean; style?: "simple" | "roles"; roles?: BoardRole[] }) => api(`/api/boards/${boardId}/options`, { method: "POST", json });
+export type FormQuestionType = "short" | "long" | "choice" | "checks" | "date" | "email" | "number";
+export interface FormQuestion {
+  id: string;
+  label: string;
+  type: FormQuestionType;
+  required: boolean;
+  /** Choices, for "choice" and "checks". */
+  options: string[];
+  /** The board's custom field this answer fills in. */
+  field: ID | null;
+}
+/** A board's request form (see server/src/forms.rs). */
 export interface BoardForm {
   listId: ID;
   title: string;
   intro: string;
   path: string;
+  /** The page's own words (labels, button, thank-you text…), in the owner's language. */
+  labels: Record<string, string>;
+  /** Ask for the person's name. */
+  name: "required" | "optional" | "off";
+  /** A box for details. */
+  details: boolean;
+  questions: FormQuestion[];
+  /** What every new card gets. */
+  defaults: { labelIds: ID[]; priority: string | null; assignees: string[]; dueDays: number | null };
+  look: { color: string | null; logo: string | null };
+  /** People can attach files. */
+  files: boolean;
+  maxFiles: number;
+  fileMb: number;
 }
 export const boardForm = {
   get: (boardId: ID) => api<BoardForm | null>(`/api/boards/${boardId}/form`),

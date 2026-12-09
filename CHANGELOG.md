@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+**Read files without downloading them**
+- Attached files open right inside Zomello: PDFs, Word, Excel and PowerPoint files, OpenDocument files, text, CSV, Markdown and JSON, zip files (to see what's in them), pictures, music and video. The arrow keys go through a card's files. **Open in app** and **Download** are at the top.
+- Videos and music can skip ahead: servers and the desktop app send just the part that's needed.
+
+**Request forms, your way** (Zomello Server)
+- Ask your own questions: short answers, paragraphs, choice lists, checkboxes, dates, emails and numbers, each one required or not, in any order. An answer can fill in one of the board's fields (a question with the same name as a field does it by itself).
+- Choose what every request gets: labels, a priority, people (they hear about each new request too) and a due date.
+- Your color, your logo (or the board's icon), and your own words for the boxes, the button and the thank-you message. The name can be optional, or not asked at all.
+- People can attach files (up to 3, 10 MB each). They're kept on the card.
+- If something needs fixing, the form comes back with the answers still filled in.
+- Find it all under **Share > Request form > Questions, look and new cards**.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

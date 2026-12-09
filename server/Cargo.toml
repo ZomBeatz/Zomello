@@ -6,7 +6,7 @@ description = "Zomello Server: multi-user Zomello for a home server, NAS or VPS"
 license = "MIT"
 
 [dependencies]
-axum = { version = "0.8", features = ["json", "query", "http1", "tokio"], default-features = false }
+axum = { version = "0.8", features = ["json", "query", "http1", "tokio", "multipart"], default-features = false }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

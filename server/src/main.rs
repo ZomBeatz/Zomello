@@ -37,6 +37,7 @@ mod discovery;
 mod feed;
 mod platform;
 mod files;
+mod forms;
 mod sharing;
 mod social;
 mod sync;
@@ -216,7 +217,7 @@ fn router(app: App) -> Router {
         .route("/api/boards/{id}/options", post(chat::options))
         .route("/api/boards/{id}/chat", get(chat::list).post(chat::post))
         .route("/api/boards/{id}/chat/read", post(chat::read))
-        .route("/api/boards/{id}/form", get(social::get_form).post(social::set_form).delete(social::remove_form))
+        .route("/api/boards/{id}/form", get(forms::get_form).post(forms::set_form).delete(forms::remove_form))
         .route("/api/chat/{id}", patch(chat::edit).delete(chat::remove))
         .route("/api/chat/{id}/react", post(chat::react))
         .route("/api/social", get(social::social))
@@ -227,7 +228,8 @@ fn router(app: App) -> Router {
         .route("/api/report", post(social::report))
         .route("/api/admin/safety", get(social::safety).post(social::set_safety))
         .route("/api/admin/reports/{id}/{action}", post(social::resolve))
-        .route("/form/{token}", get(social::show_form).post(social::send_form))
+        .route("/form/{token}", get(forms::show_form).post(forms::send_form).layer(DefaultBodyLimit::max(forms::BODY_LIMIT)))
+        .route("/form/{token}/logo", get(forms::logo))
         .route("/api/invites", get(sharing::my_invites))
         .route("/api/invites/{id}", delete(sharing::cancel_invite))
         .route("/api/invites/{id}/{answer}", post(sharing::answer_invite))

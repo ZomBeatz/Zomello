@@ -43,7 +43,7 @@ pub fn percent_decode(s: &str) -> String {
 }
 
 /// `attachments/<id>/<name>` inside the data folder, refusing anything that tries to escape it.
-fn attachment_path(app: &App, rel: &str) -> Option<PathBuf> {
+pub fn attachment_path(app: &App, rel: &str) -> Option<PathBuf> {
     let p = Path::new(rel);
     if !p.starts_with(ATTACH_DIR) || p.components().any(|c| !matches!(c, Component::Normal(_))) {
         return None;
@@ -94,6 +94,7 @@ pub fn may_read(db: &Connection, user: &str, dir: &str) -> bool {
             .any(|d| serde_json::from_str::<Value>(&d).is_ok_and(|c| a.sees(c["listId"].as_str())));
         on_card
             || has("SELECT 1 FROM boards WHERE id = ? AND instr(data, ?) > 0")
+            || has("SELECT 1 FROM forms WHERE board_id = ? AND instr(data, ?) > 0")
             || crate::chat::may_read(db, board, user) && has("SELECT 1 FROM messages WHERE board_id = ? AND instr(files, ?) > 0 LIMIT 1")
     })
 }
@@ -134,6 +135,32 @@ pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Body) -> A
     }
     app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, user.id, now()]).ok();
     Ok(rel.into_response())
+}
+
+/// Keep bytes as a new upload (a form's attached files). `uploader` is a person's id, or "form:<board>".
+pub async fn store_bytes(app: &App, name: &str, bytes: &[u8], uploader: &str) -> Result<String, String> {
+    let rel = format!("{ATTACH_DIR}/{}{}/{}", now(), random_hex(4), safe_name(name));
+    let abs = app.config.data_dir.join(&rel);
+    let dir = abs.parent().unwrap().to_path_buf();
+    let written = async {
+        tokio::fs::create_dir_all(&dir).await?;
+        tokio::fs::write(&abs, bytes).await
+    }
+    .await;
+    if let Err(e) = written {
+        let _ = tokio::fs::remove_dir_all(&dir).await;
+        return Err(e.to_string());
+    }
+    app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, uploader, now()]).ok();
+    Ok(rel)
+}
+
+/// Take back an upload that never got used.
+pub async fn remove_upload(app: &App, rel: &str) {
+    if let Some(dir) = upload_dir(rel) {
+        let _ = tokio::fs::remove_dir_all(app.config.data_dir.join(dir.trim_end_matches('/'))).await;
+        app.db.lock().unwrap().execute("DELETE FROM attachments WHERE rel = ?", [rel]).ok();
+    }
 }
 
 /// GET /api/file/{*rel}: a stored file, for people who uploaded it or can see a board that uses it.

@@ -1,12 +1,11 @@
 //! The people side of a server: the inbox (mentions, assignments, cards you follow), blocking,
-//! reports to the admins, house rules everyone agrees to once, the word filter, and request forms.
+//! reports to the admins, house rules everyone agrees to once, and the word filter. (Request forms: forms.rs.)
 
-use crate::{access, auth, chat, db, err, now, random_hex, App, ApiResult, Event};
+use crate::{access, auth, chat, db, err, now, App, ApiResult, Event};
 use axum::{
-    body::Bytes,
     extract::{Path, State},
-    http::{header, HeaderMap, StatusCode},
-    response::{Html, IntoResponse, Response},
+    http::{HeaderMap, StatusCode},
+    response::IntoResponse,
     Json,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -420,159 +419,6 @@ pub async fn resolve(State(app): State<App>, headers: HeaderMap, Path((id, actio
     }
     db.execute("DELETE FROM reports WHERE kind = ? AND target_id = ?", params![kind, target]).ok();
     Ok("ok".into_response())
-}
-
-// ---- Request forms ----
-
-/// A board's form: people without an account fill it in, and it becomes a card.
-pub fn form_of(db: &Connection, board: &str) -> Option<Value> {
-    let (token, data): (String, String) = db.query_row("SELECT token, data FROM forms WHERE board_id = ?", [board], |r| Ok((r.get(0)?, r.get(1)?))).optional().ok().flatten()?;
-    let mut v: Value = serde_json::from_str(&data).ok()?;
-    v["path"] = json!(format!("/form/{token}"));
-    Some(v)
-}
-
-fn require_owner(db: &Connection, board: &str, user: &db::User) -> Result<(), Response> {
-    let owner = db::board_owner(db, board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
-    if owner != user.id && !user.is_admin {
-        return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can change that."));
-    }
-    Ok(())
-}
-
-/// GET /api/boards/{id}/form
-pub async fn get_form(State(app): State<App>, headers: HeaderMap, Path(board): Path<String>) -> ApiResult {
-    let user = auth::require(&app, &headers)?;
-    let db = app.db.lock().unwrap();
-    require_owner(&db, &board, &user)?;
-    Ok(Json(form_of(&db, &board)).into_response())
-}
-
-/// POST /api/boards/{id}/form: turn it on, or change it. `newLink` makes the old link stop working.
-pub async fn set_form(State(app): State<App>, headers: HeaderMap, Path(board): Path<String>, Json(req): Json<Value>) -> ApiResult {
-    let user = auth::require(&app, &headers)?;
-    let db = app.db.lock().unwrap();
-    require_owner(&db, &board, &user)?;
-    let list = req["listId"].as_str().unwrap_or("");
-    if db.query_row("SELECT 1 FROM lists WHERE id = ? AND board_id = ?", params![list, board], |_| Ok(())).is_err() {
-        return Err(err(StatusCode::BAD_REQUEST, "Pick the bucket for new requests."));
-    }
-    let short = |k: &str, n: usize| req[k].as_str().unwrap_or("").trim().chars().take(n).collect::<String>();
-    let mut data = json!({ "listId": list, "title": short("title", 120), "intro": short("intro", 1000), "lang": short("lang", 10), "labels": {} });
-    // The form's own words, in the owner's language.
-    for k in ["name", "what", "details", "send", "thanks", "another"] {
-        data["labels"][k] = json!(req["labels"][k].as_str().unwrap_or("").chars().take(120).collect::<String>());
-    }
-    db.execute("INSERT INTO forms (board_id, token, data) VALUES (?1, ?2, ?3) ON CONFLICT(board_id) DO UPDATE SET data = ?3", params![board, random_hex(12), data.to_string()]).ok();
-    if req["newLink"] == true {
-        db.execute("UPDATE forms SET token = ? WHERE board_id = ?", params![random_hex(12), board]).ok();
-    }
-    Ok(Json(form_of(&db, &board)).into_response())
-}
-
-/// DELETE /api/boards/{id}/form
-pub async fn remove_form(State(app): State<App>, headers: HeaderMap, Path(board): Path<String>) -> ApiResult {
-    let user = auth::require(&app, &headers)?;
-    let db = app.db.lock().unwrap();
-    require_owner(&db, &board, &user)?;
-    db.execute("DELETE FROM forms WHERE board_id = ?", [&board]).ok();
-    Ok("ok".into_response())
-}
-
-fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
-}
-
-fn form_page(form: &Value, body: &str, status: StatusCode) -> Response {
-    const CSP: &str = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
-    let html = format!(
-        "<!doctype html><html lang=\"{}\"><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><meta name=robots content=noindex><title>{title}</title><style>\
-         :root{{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}}body{{max-width:34rem;margin:2rem auto;padding:0 1rem}}label{{display:block;margin:1rem 0 .3rem;font-weight:600}}\
-         input,textarea{{width:100%;box-sizing:border-box;font:inherit;padding:.6rem;border:1px solid #8888;border-radius:8px}}textarea{{min-height:8rem}}\
-         button{{margin-top:1.2rem;font:inherit;font-weight:600;padding:.6rem 1.4rem;border:0;border-radius:8px;background:#1f6fa9;color:#fff}}.hp{{position:absolute;left:-9999px}}p{{white-space:pre-wrap}}\
-         </style><h1>{title}</h1>{body}</html>",
-        esc(form["lang"].as_str().unwrap_or("en")),
-        title = esc(form["title"].as_str().unwrap_or("")),
-    );
-    (status, [(header::CONTENT_SECURITY_POLICY, CSP), (header::X_CONTENT_TYPE_OPTIONS, "nosniff"), (header::REFERRER_POLICY, "same-origin"), (header::CACHE_CONTROL, "no-store")], Html(html)).into_response()
-}
-
-fn find_form(db: &Connection, token: &str) -> Option<(String, Value)> {
-    let (board, data): (String, String) = db.query_row("SELECT board_id, data FROM forms WHERE token = ?", [token], |r| Ok((r.get(0)?, r.get(1)?))).optional().ok().flatten()?;
-    Some((board, serde_json::from_str(&data).ok()?))
-}
-
-/// GET /form/{token}: the form, for anyone with the link.
-pub async fn show_form(State(app): State<App>, Path(token): Path<String>) -> Response {
-    let Some((_, f)) = find_form(&app.db.lock().unwrap(), &token) else { return StatusCode::NOT_FOUND.into_response() };
-    let l = |k: &str| esc(f["labels"][k].as_str().unwrap_or(""));
-    let body = format!(
-        "<p>{}</p><form method=post><label for=n>{}</label><input id=n name=name maxlength=80 required autocomplete=name><label for=w>{}</label><input id=w name=what maxlength=200 required>\
-         <label for=d>{}</label><textarea id=d name=details maxlength=4000></textarea><input class=hp name=website tabindex=-1 autocomplete=off aria-hidden=true><button>{}</button></form>",
-        esc(f["intro"].as_str().unwrap_or("")),
-        l("name"),
-        l("what"),
-        l("details"),
-        l("send")
-    );
-    form_page(&f, &body, StatusCode::OK)
-}
-
-/// Fields of a plain HTML form (`a=b&c=d`).
-fn fields(body: &[u8]) -> std::collections::HashMap<String, String> {
-    String::from_utf8_lossy(body)
-        .split('&')
-        .filter_map(|kv| kv.split_once('='))
-        .map(|(k, v)| (k.to_string(), crate::files::percent_decode(&v.replace('+', " "))))
-        .collect()
-}
-
-/// POST /form/{token}: a new card in the form's bucket.
-pub async fn send_form(State(app): State<App>, Path(token): Path<String>, body: Bytes) -> Response {
-    let f = if body.len() > 40_000 { return StatusCode::PAYLOAD_TOO_LARGE.into_response() } else { fields(&body) };
-    let get = |k: &str, n: usize| f.get(k).map(|s| s.trim().chars().take(n).collect::<String>()).unwrap_or_default();
-    let db = app.db.lock().unwrap();
-    let Some((board, form)) = find_form(&db, &token) else { return StatusCode::NOT_FOUND.into_response() };
-    let thanks = || form_page(&form, &format!("<p>{}</p><p><a href=\"\">{}</a></p>", esc(form["labels"]["thanks"].as_str().unwrap_or("")), esc(form["labels"]["another"].as_str().unwrap_or(""))), StatusCode::OK);
-    let (name, what, details) = (get("name", 80), get("what", 200), get("details", 4000));
-    // Filled in by a robot: say thanks and drop it.
-    if !get("website", 10).is_empty() || what.is_empty() || name.is_empty() {
-        return thanks();
-    }
-    // At most 30 an hour per form.
-    let recent: i64 = db
-        .query_row("SELECT COUNT(*) FROM cards WHERE board_id = ? AND id LIKE 'form-%' AND updated > ?", params![board, now() - 3600], |r| r.get(0))
-        .unwrap_or(0);
-    if recent >= 30 {
-        return form_page(&form, "<p>Too many requests right now. Please try again in an hour.</p>", StatusCode::TOO_MANY_REQUESTS);
-    }
-    let list = form["listId"].as_str().unwrap_or("");
-    if db.query_row("SELECT 1 FROM lists WHERE id = ? AND board_id = ?", params![list, board], |_| Ok(())).is_err() {
-        return StatusCode::NOT_FOUND.into_response();
-    }
-    let ms = now() * 1000;
-    let top: f64 = {
-        let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ?").unwrap();
-        let min = st.query_map([&board], |r| r.get::<_, String>(0)).unwrap().flatten().filter_map(|d| serde_json::from_str::<Value>(&d).ok()).filter(|c| c["listId"] == list).filter_map(|c| c["order"].as_f64()).fold(0.0, f64::min);
-        min - 1.0
-    };
-    // Typed by a stranger: shown as plain text, never as formatting (it could hide a link).
-    let plain: String = details.lines().map(|l| format!("    {l}\n")).collect();
-    let who = form["labels"]["name"].as_str().unwrap_or("Name");
-    let card = json!({
-        "id": format!("form-{}", random_hex(8)), "boardId": board, "listId": list, "title": filter(&db, &what),
-        "description": filter(&db, &format!("    {who}: {name}\n\n{plain}")).trim_end(),
-        "labelIds": [], "priority": "medium", "progress": "notStarted", "startDate": null, "dueDate": null, "checklist": [], "attachments": [], "comments": [],
-        "assignees": [], "links": [], "recurrence": null, "cover": null, "coverImage": null, "coverSize": "strip", "activity": [{ "at": ms, "kind": "created", "by": name }],
-        "time": [], "estimate": null, "reminder": null, "fields": {}, "order": top, "archived": false, "createdAt": ms, "updatedAt": ms, "completedAt": null
-    });
-    db.execute("INSERT INTO cards (id, board_id, data, updated) VALUES (?, ?, ?, ?)", params![card["id"].as_str(), board, card.to_string(), now()]).ok();
-    crate::sync::send_ops(&app, &db, "", &[], &[], &[card.clone()], &json!({ "lists": [], "cards": [], "boards": [] }), &db::member_ids(&db, &board).unwrap_or_default());
-    if let Some(owner) = db::board_owner(&db, &board).ok().flatten() {
-        let from = db::User { id: String::new(), username: String::new(), display_name: name, is_admin: false, disabled: false, created: 0, last_login: None };
-        notify(&app, &db, &owner, "request", &board, card["id"].as_str(), &from, "");
-    }
-    thanks()
 }
 
 #[cfg(test)]

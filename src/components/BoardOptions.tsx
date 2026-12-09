@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ClipboardList, Copy, MessagesSquare, Plus, Shield, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ClipboardList, Copy, MessagesSquare, Plus, Shield, SlidersHorizontal, Trash2 } from "lucide-react";
 import { boardForm, setBoardOptions, type BoardForm } from "../server";
 import { tryIt } from "../social";
 import { useStore } from "../store";
@@ -8,7 +8,8 @@ import { byOrder, PALETTE, uid } from "../utils";
 import { copyText } from "./Markdown";
 import { CustomRules, Tick } from "./PeopleAccess";
 import { ask, ColorPicker, Popover } from "./ui";
-import { tr } from "../i18n";
+import { plural, tr } from "../i18n";
+import { formToSave, normalForm, RequestFormEditor } from "./RequestFormEditor";
 
 /** Share window, for the board's owner: chat, permission style, roles and the request form. */
 export function BoardOptions({ board, onChanged }: { board: Board; onChanged: () => void }) {
@@ -133,20 +134,12 @@ function RequestForm({ board }: { board: Board }) {
   const all = useStore((s) => s.data.lists);
   const lists = Object.values(all).filter((l) => l.boardId === board.id && !l.archived).sort(byOrder);
   const [form, setForm] = useState<BoardForm | null>(null);
-  useEffect(() => void boardForm.get(board.id).then(setForm).catch(() => {}), [board.id]);
-  const save = (f: Partial<BoardForm> & { newLink?: boolean }) =>
-    tryIt(
-      boardForm
-        .set(board.id, {
-          listId: form?.listId ?? lists[0]?.id,
-          title: form?.title ?? board.title,
-          intro: form?.intro ?? tr("Tell us what you need. It goes straight to our board."),
-          ...f,
-          lang: document.documentElement.lang || "en",
-          labels: { name: tr("Your name"), what: tr("What do you need?"), details: tr("Details (optional)"), send: tr("Send"), thanks: tr("Thanks, we got it!"), another: tr("Send another") },
-        })
-        .then(setForm),
-    );
+  const [editing, setEditing] = useState(false);
+  useEffect(() => void boardForm.get(board.id).then((f) => setForm(f && normalForm(f)), () => {}), [board.id]);
+  const save = (extra: { newLink?: boolean } = {}) => {
+    const f = form ?? { listId: lists[0]?.id, title: board.title, intro: tr("Tell us what you need. It goes straight to our board.") };
+    return tryIt(boardForm.set(board.id, formToSave(board, f, extra)).then((r) => setForm(normalForm(r))));
+  };
   const url = form?.path && location.origin + form.path;
   return (
     <>
@@ -156,7 +149,7 @@ function RequestForm({ board }: { board: Board }) {
       <Tick
         on={!!form}
         onChange={async (on) => {
-          if (on) void save({});
+          if (on) void save();
           else if (await ask(tr("Turn the form off? Its link stops working. Cards it made stay."), { okText: tr("Turn off"), danger: true })) void tryIt(boardForm.remove(board.id).then(() => setForm(null)));
         }}
       >
@@ -178,25 +171,14 @@ function RequestForm({ board }: { board: Board }) {
               {tr("New link")}
             </button>
           </div>
-          <label>
-            {tr("Title")}
-            <input defaultValue={form.title} maxLength={120} onBlur={(e) => e.target.value !== form.title && void save({ title: e.target.value })} />
-          </label>
-          <label>
-            {tr("Text at the top")}
-            <textarea rows={2} defaultValue={form.intro} maxLength={1000} onBlur={(e) => e.target.value !== form.intro && void save({ intro: e.target.value })} />
-          </label>
-          <label>
-            {tr("New cards go to")}
-            <select value={form.listId} onChange={(e) => void save({ listId: e.target.value })}>
-              {lists.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted small">{tr("Anyone with the link can send a request. They can't see the board.")}</p>
+          <button className="btn sm" onClick={() => setEditing(true)}>
+            <SlidersHorizontal size={14} /> {tr("Questions, look and new cards…")}
+          </button>
+          <p className="muted small">
+            {form.questions.length ? plural(form.questions.length, tr("question"), tr("questions")) + " · " : ""}
+            {tr("Anyone with the link can send a request. They can't see the board.")}
+          </p>
+          {editing && <RequestFormEditor board={board} form={form} onSaved={setForm} onClose={() => setEditing(false)} />}
         </div>
       )}
     </>
