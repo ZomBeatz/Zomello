@@ -730,6 +730,39 @@ async fn teams_open_boards_and_invitations() {
     assert!(t.boards_of(&alex).await.contains(&"o".to_string()), "people who joined stay");
 }
 
+#[tokio::test]
+async fn profiles_have_a_picture_a_color_and_a_line() {
+    let t = T::new();
+    let (pat, sam, alex) = t.people().await;
+    let up = |name: &'static str, body: &'static [u8], who: &str| {
+        axum::http::Request::builder().method("POST").uri("/api/attachment").header("host", "zomello.test").header("origin", "http://zomello.test").header("cookie", who).header("x-name", name).body(Body::from(body)).unwrap()
+    };
+    let text = |r: axum::response::Response| async move { String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap() };
+    let face = text(t.router.clone().oneshot(up("me.webp", b"RIFF fake", &sam)).await.unwrap()).await;
+    let r = t.post("/api/me/profile", &sam, json!({ "avatar": face, "color": "#FF8800", "about": "  Drums,\n and coffee " })).await;
+    assert!(r.ok(), "{}", r.text);
+    assert_eq!(r.json(), json!({ "avatar": face, "color": "#ff8800", "about": "Drums, and coffee" }));
+    // Everyone sees it, even someone who shares no board with Sam.
+    let users = t.get("/api/users", &pat).await.json();
+    let s = users.as_array().unwrap().iter().find(|u| u["username"] == "sam").unwrap().clone();
+    assert_eq!((s["avatar"].as_str(), s["color"].as_str(), s["about"].as_str()), (Some(face.as_str()), Some("#ff8800"), Some("Drums, and coffee")));
+    assert!(t.get(&format!("/api/file/{face}"), &alex).await.ok());
+    // Only your own pictures, real colors, a short line; a bad name changes nothing.
+    assert_eq!(t.post("/api/me/profile", &alex, json!({ "avatar": face })).await.status, 400);
+    let doc = text(t.router.clone().oneshot(up("notes.txt", b"hello", &alex)).await.unwrap()).await;
+    assert_eq!(t.post("/api/me/profile", &alex, json!({ "avatar": doc })).await.status, 400);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "color": "red" })).await.status, 400);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "about": "x".repeat(161) })).await.status, 400);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "displayName": "Pat", "about": "changed" })).await.status, 409);
+    assert_eq!(t.post("/api/me/profile", &sam, json!({})).await.json()["about"], "Drums, and coffee");
+    // A new picture: the old one is gone. None at all, and back to the usual color.
+    let face2 = text(t.router.clone().oneshot(up("me2.png", b"\x89PNG new", &sam)).await.unwrap()).await;
+    assert!(t.post("/api/me/profile", &sam, json!({ "avatar": face2 })).await.ok());
+    assert!(!t.get(&format!("/api/file/{face}"), &sam).await.ok());
+    assert_eq!(t.post("/api/me/profile", &sam, json!({ "avatar": "", "color": "", "about": "" })).await.json(), json!({ "avatar": null, "color": null, "about": "" }));
+    assert!(!t.get(&format!("/api/file/{face2}"), &pat).await.ok());
+}
+
 #[test]
 fn full_disk_errors_are_recognised() {
     assert!(crate::out_of_space("database or disk is full"));

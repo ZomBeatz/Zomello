@@ -376,17 +376,72 @@ pub async fn change_password(State(app): State<App>, headers: HeaderMap, Json(re
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileReq {
-    display_name: String,
+    display_name: Option<String>,
+    /// A color for your round initials ("#rrggbb"), or "" for the usual one.
+    color: Option<String>,
+    /// A line about yourself.
+    about: Option<String>,
+    /// Your picture: one of your own uploads, or "" for none.
+    avatar: Option<String>,
 }
 
-/// Change your display name (what others see, and what tasks are assigned to).
+/// Your profile: the name others see (and tasks are assigned to), a picture, a color and a line about you.
+/// Only what's sent changes.
 pub async fn update_profile(State(app): State<App>, headers: HeaderMap, Json(req): Json<ProfileReq>) -> ApiResult {
     let user = require(&app, &headers)?;
-    let name = check_display_name(&app.db.lock().unwrap(), &req.display_name, "", Some(&user.id))?;
-    if name != user.display_name {
+    // A name that won't do stops everything else.
+    let name = match &req.display_name {
+        Some(n) => Some(check_display_name(&app.db.lock().unwrap(), n, "", Some(&user.id))?),
+        None => None,
+    };
+    let mut old_avatar: Option<String> = None;
+    {
+        let db = app.db.lock().unwrap();
+        if let Some(c) = &req.color {
+            let ok = c.is_empty() || (c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit()));
+            if !ok {
+                return Err(err(StatusCode::BAD_REQUEST, "That isn't a color."));
+            }
+            db.execute("UPDATE users SET color = ? WHERE id = ?", params![Some(c.to_lowercase()).filter(|c| !c.is_empty()), user.id]).ok();
+        }
+        if let Some(a) = &req.about {
+            let line: String = a.split_whitespace().collect::<Vec<_>>().join(" ");
+            if line.chars().count() > 160 {
+                return Err(err(StatusCode::BAD_REQUEST, "Keep it to 160 letters."));
+            }
+            let line = crate::social::filter(&db, &line);
+            db.execute("UPDATE users SET about = ? WHERE id = ?", params![Some(line).filter(|l| !l.is_empty()), user.id]).ok();
+        }
+        if let Some(a) = &req.avatar {
+            if !a.is_empty() {
+                let picture = [".png", ".jpg", ".jpeg", ".webp", ".gif"].iter().any(|x| a.to_lowercase().ends_with(x));
+                let theirs = db.query_row("SELECT 1 FROM attachments WHERE rel = ? AND uploader = ?", params![a, user.id], |_| Ok(())).is_ok();
+                if !picture || !theirs {
+                    return Err(err(StatusCode::BAD_REQUEST, "Pick a picture (PNG, JPEG, WebP or GIF) you uploaded."));
+                }
+            }
+            old_avatar = db.query_row("SELECT avatar FROM users WHERE id = ?", [&user.id], |r| r.get::<_, Option<String>>(0)).ok().flatten().filter(|o| o != a);
+            db.execute("UPDATE users SET avatar = ? WHERE id = ?", params![Some(a).filter(|a| !a.is_empty()), user.id]).ok();
+        }
+    }
+    // The old picture isn't needed any more.
+    if let Some(old) = old_avatar {
+        crate::files::remove_upload(&app, &old).await;
+    }
+    if let Some(name) = name.filter(|n| *n != user.display_name) {
         crate::sync::rename_person(&app, &user.id, &user.display_name, &name)?;
     }
-    Ok("ok".into_response())
+    people_changed(&app);
+    Ok(Json(db::profile(&app.db.lock().unwrap(), &user.id)).into_response())
+}
+
+/// Someone joined, left, or changed their name, picture, color or line: everyone's list of people updates.
+pub fn people_changed(app: &App) {
+    let everyone: Vec<String> = {
+        let db = app.db.lock().unwrap();
+        db.prepare("SELECT id FROM users WHERE disabled = 0").and_then(|mut st| st.query_map([], |r| r.get(0))?.collect()).unwrap_or_default()
+    };
+    app.send(Event { users: everyone, kind: "people", from: String::new(), json: "{}".into() });
 }
 
 // ---- Where you're signed in ----
@@ -570,5 +625,6 @@ pub async fn join(State(app): State<App>, headers: HeaderMap, Json(req): Json<Jo
             .map_err(|_| err(StatusCode::CONFLICT, "That name or username is taken. Try another."))?;
         save_join(&db, &token, left - 1, until);
     }
+    people_changed(&app);
     Ok(signed_in(&app, &id, &headers))
 }

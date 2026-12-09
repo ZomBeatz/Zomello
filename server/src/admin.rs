@@ -68,6 +68,8 @@ pub async fn create_user(State(app): State<App>, headers: HeaderMap, Json(req): 
     )
     .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
     let link = hash.is_empty().then(|| auth::make_account_link(&db, &id));
+    drop(db);
+    auth::people_changed(&app);
     Ok(Json(json!({ "id": id, "link": link })).into_response())
 }
 
@@ -133,6 +135,7 @@ pub async fn update_user(State(app): State<App>, headers: HeaderMap, Path(id): P
     if signout {
         app.send(Event { users: vec![id], kind: "signout", from: String::new(), json: "{}".into() });
     }
+    auth::people_changed(&app);
     Ok("ok".into_response())
 }
 
@@ -152,11 +155,18 @@ pub async fn delete_user(State(app): State<App>, headers: HeaderMap, Path(id): P
     for b in &owned {
         sharing::set_owner(&app, b, &me.id, None)?;
     }
-    {
+    let avatar = {
         let db = app.db.lock().unwrap();
+        let avatar: Option<String> = db.query_row("SELECT avatar FROM users WHERE id = ?", [&id], |r| r.get(0)).ok().flatten();
         db.execute("DELETE FROM users WHERE id = ?", [&id]).map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
+        avatar
+    };
+    // Their picture goes with them.
+    if let Some(a) = avatar {
+        crate::files::remove_upload(&app, &a).await;
     }
     app.send(Event { users: vec![id], kind: "signout", from: String::new(), json: "{}".into() });
+    auth::people_changed(&app);
     Ok(Json(json!({ "boardsMovedToYou": owned.len() })).into_response())
 }
 

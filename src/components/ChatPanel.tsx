@@ -13,7 +13,8 @@ import { Markdown } from "./Markdown";
 import { CardPicker } from "./pickers";
 import { openReport } from "./Social";
 import { useRefPicker } from "./RefPicker";
-import { ask, AutoTextarea, Avatar, MenuItem, Popover, ProgressIcon } from "./ui";
+import { ask, AutoTextarea, MenuItem, Popover, ProgressIcon } from "./ui";
+import { Face, openProfile } from "./Profile";
 import { format, tr, trx } from "../i18n";
 
 const EMOJI = ["👍", "❤️", "😂", "🎉", "🔥", "👀", "✅", "🙏"];
@@ -131,13 +132,13 @@ function MessageRow({ m, board, joined, hidden, canWrite, onReply, replied }: { 
   const names = (ids: ID[]) => ids.map((id) => board.members?.find((x) => x.userId === id)?.displayName ?? tr("Someone")).join(", ");
   return (
     <div className={`chat-msg ${mine ? "mine" : ""} ${joined ? "joined" : ""} ${!mine && namesMe(m.text) ? "mentions-me" : ""}`}>
-      <span className="chat-avatar">{!joined && <Avatar name={m.author} size={30} />}</span>
+      <span className="chat-avatar">{!joined && <Face name={m.author} size={30} />}</span>
       <div className="chat-main">
         {!joined && (
           <div className="chat-by">
-            <b style={role?.color ? { borderBottom: `2px solid ${role.color}` } : undefined} title={role?.name}>
+            <button className="chat-author" style={role?.color ? { borderBottom: `2px solid ${role.color}` } : undefined} title={role?.name} onClick={(e) => openProfile(m.author, e.currentTarget)}>
               {m.author}
-            </b>
+            </button>
             <time className="muted small">{format(new Date(m.createdAt), "p")}</time>
           </div>
         )}

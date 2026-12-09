@@ -83,7 +83,9 @@ pub fn may_read(db: &Connection, user: &str, dir: &str) -> bool {
         .ok()
         .flatten()
         .is_some();
-    mine || crate::sync::boards_of(db, user).iter().any(|board| {
+    // Someone's profile picture: everyone on the server sees it.
+    let face = || db.query_row("SELECT 1 FROM users WHERE substr(avatar, 1, length(?1)) = ?1 AND disabled = 0", [dir], |_| Ok(())).is_ok();
+    mine || face() || crate::sync::boards_of(db, user).iter().any(|board| {
         let Some(a) = crate::access::of(db, board, user) else { return false };
         let has = |sql: &str| db.query_row(sql, params![board, dir], |_| Ok(())).is_ok();
         let mut st = db.prepare("SELECT data FROM cards WHERE board_id = ? AND instr(data, ?) > 0").unwrap();

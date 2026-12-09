@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { LogOut, Plus, Trash2, UserMinus, UserPlus, UsersRound } from "lucide-react";
 import { directory, me, teams, TEAMS_EVENT, type DirectoryUser, type Team } from "../server";
-import { ask, Avatar, InlineEdit } from "./ui";
+import { ask, InlineEdit } from "./ui";
+import { Face } from "./Profile";
 import { plural, tr } from "../i18n";
 
 type Run = (fn: () => Promise<unknown>, ok?: string) => Promise<void>;
@@ -109,7 +110,7 @@ function TeamCard({ team, people, run }: { team: Team; people: DirectoryUser[]; 
       <ul className="share-list">
         {team.people.map((p) => (
           <li key={p.userId}>
-            <Avatar name={p.displayName} size={24} />
+            <Face name={p.displayName} size={24} />
             <span className="grow">
               {p.displayName} <span className="muted small">@{p.username}</span>
               {p.userId === me?.id && <span className="muted small">{" "}{tr("(you)")}</span>}

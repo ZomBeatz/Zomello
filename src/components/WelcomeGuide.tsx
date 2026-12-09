@@ -36,7 +36,7 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
     const me = st.data.settings.me;
     if (isServer && name.trim() && name.trim() !== me) {
       // On a server your name belongs to your account.
-      void updateProfile(name.trim()).then(async () => st.reloadFromServer(await loadData())).catch(() => {});
+      void updateProfile({ displayName: name.trim() }).then(async () => st.reloadFromServer(await loadData())).catch(() => {});
     } else if (name.trim() && name.trim() !== me) {
       if (me) st.renamePerson(me, name.trim());
       else st.updateSettings({ me: name.trim(), people: [...new Set([...st.data.settings.people, name.trim()])] });

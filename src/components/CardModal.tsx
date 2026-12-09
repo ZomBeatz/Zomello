@@ -49,6 +49,7 @@ import {
 import { fileUrlToPath, inTauri, isPhoneOrTablet, openExternal, openStored, saveStoredFile, storedSrc } from "../storage";
 import { createPortal } from "react-dom";
 import { Avatar, ColorPicker, CommitInput, InlineEdit, Modal, Popover, ProgressIcon, useSaveOnUnmount } from "./ui";
+import { Face } from "./Profile";
 import { CardPicker, LabelPicker } from "./pickers";
 import { Markdown, MarkdownEditor, MarkdownField } from "./Markdown";
 import { viewFile } from "./FileViewer";
@@ -424,7 +425,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                 <li key={c.id}>
                   <div className="row between">
                     <span className="comment-by">
-                      {c.author && <Avatar name={c.author} size={18} />}
+                      {c.author && <Face name={c.author} size={18} />}
                       {c.author && <b className="small">{c.author}</b>}
                       <span className="muted small">{timeAgo(c.createdAt)}</span>
                     </span>

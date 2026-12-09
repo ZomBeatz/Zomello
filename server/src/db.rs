@@ -5,6 +5,7 @@
 //! who owns a board, who's a member, accounts and sessions.
 
 use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::Value;
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
@@ -215,6 +216,12 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
     if !has("board_opts", "open")? {
         db.execute("ALTER TABLE board_opts ADD COLUMN open TEXT", [])?;
     }
+    // Profiles: a picture (an upload), a color for the round initials, and a line about yourself.
+    for col in ["avatar", "color", "about"] {
+        if !has("users", col)? {
+            db.execute(&format!("ALTER TABLE users ADD COLUMN {col} TEXT"), [])?;
+        }
+    }
     Ok(())
 }
 
@@ -231,6 +238,14 @@ pub struct User {
 }
 
 const USER_COLS: &str = "id, username, display_name, is_admin, disabled, created, last_login";
+
+/// What everyone on the server sees about someone, besides their name.
+pub fn profile(db: &Connection, user: &str) -> Value {
+    db.query_row("SELECT avatar, color, about FROM users WHERE id = ?", [user], |r| {
+        Ok(serde_json::json!({ "avatar": r.get::<_, Option<String>>(0)?, "color": r.get::<_, Option<String>>(1)?, "about": r.get::<_, Option<String>>(2)?.unwrap_or_default() }))
+    })
+    .unwrap_or_else(|_| serde_json::json!({ "avatar": null, "color": null, "about": "" }))
+}
 
 fn row_user(r: &rusqlite::Row) -> rusqlite::Result<User> {
     Ok(User {

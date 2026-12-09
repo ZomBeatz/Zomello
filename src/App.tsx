@@ -39,6 +39,8 @@ import type { Ops } from "./server";
 import { isRemote } from "./remote";
 import { isServer, loadData as serverLoadData, RELOAD_EVENT, subscribe as serverSubscribe } from "./server";
 import { useInvites } from "./invites";
+import { PEOPLE_EVENT, usePeople } from "./people";
+import { ProfileHost } from "./components/Profile";
 import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
 import { SocialHost } from "./components/Social";
@@ -127,6 +129,15 @@ export default function App() {
   useEffect(() => {
     if (!loaded || isExtraWindow) return;
     return installShareIn();
+  }, [loaded]);
+
+  // Zomello Server: everyone's pictures, colors and lines.
+  useEffect(() => {
+    if (!loaded || !isServer) return;
+    const people = () => void usePeople.getState().load();
+    people();
+    window.addEventListener(PEOPLE_EVENT, people);
+    return () => window.removeEventListener(PEOPLE_EVENT, people);
   }, [loaded]);
 
   // Zomello Server: other people's changes, your other tabs, sharing changes and invitations.
@@ -357,6 +368,7 @@ export default function App() {
       <PeopleAccessHost />
       <AutoAssign />
       {isServer && <SocialHost />}
+      {isServer && <ProfileHost />}
       <ConfirmHost />
     </div>
   );

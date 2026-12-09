@@ -30,6 +30,11 @@
 - People, cards and boards you name with `@` and `#` show as one bubble each, in chat and comments, and already while you type. Backspace or Delete next to one removes the whole name, and the cursor steps over it. Ctrl+Z brings it back.
 - A chat message that names you stands out, and so does your name in it.
 
+**Profiles** (Zomello Server)
+- **Your picture:** add one in **Settings > Account**. Drag and zoom to choose what shows in the circle; it's saved small, so it takes almost no room on the server. It shows wherever your initials did. Or keep the initials and pick their color.
+- **About you:** a short line others see, like what you do here.
+- **Profile card:** click someone's picture or name in the chat, in a comment, in **Share** or in **Teams** to see their picture, username and line. Changes show for everyone right away.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

@@ -2442,6 +2442,21 @@
     "{name} is off the team": "{name} non è più nel team",
     "{owner}'s board": "Bacheca di {owner}",
     "{team} is off this board": "{team} non è più su questa bacheca",
-    "“{name}” is ready. Add people to it below.": "“{name}” è pronto. Aggiungi le persone qui sotto."
+    "“{name}” is ready. Add people to it below.": "“{name}” è pronto. Aggiungi le persone qui sotto.",
+    "A line others see, like what you do here": "Una riga che vedono gli altri, ad esempio di cosa ti occupi qui",
+    "About you": "Su di te",
+    "Add a picture": "Aggiungi una foto",
+    "Change picture": "Cambia foto",
+    "Drag the photo to choose what shows, or use the arrow keys": "Trascina la foto per scegliere cosa si vede, oppure usa i tasti freccia",
+    "Edit your profile": "Modifica il tuo profilo",
+    "Picture": "Foto",
+    "Picture removed": "Foto tolta",
+    "Picture saved": "Foto salvata",
+    "That picture can't be opened here. Try a PNG or JPEG.": "Questa immagine non si può aprire qui. Prova con un PNG o un JPEG.",
+    "Use this picture": "Usa questa foto",
+    "Your picture": "La tua foto",
+    "Zoom in": "Ingrandisci",
+    "Zoom out": "Rimpicciolisci",
+    "{name}'s profile": "Profilo di {name}"
   }
 }

@@ -429,11 +429,18 @@ pub async fn events(State(app): State<App>, headers: HeaderMap, Query(q): Query<
 /// GET /api/users: who's on this server (for inviting people and assigning tasks).
 pub async fn directory(State(app): State<App>, headers: HeaderMap) -> ApiResult {
     auth::require(&app, &headers)?;
-    let users: Vec<Value> = db::all_users(&app.db.lock().unwrap())
+    let db = app.db.lock().unwrap();
+    let users: Vec<Value> = db::all_users(&db)
         .unwrap_or_default()
         .into_iter()
         .filter(|u| !u.disabled)
-        .map(|u| json!({ "id": u.id, "username": u.username, "displayName": u.display_name }))
+        .map(|u| {
+            let mut v = db::profile(&db, &u.id);
+            v["id"] = json!(u.id);
+            v["username"] = json!(u.username);
+            v["displayName"] = json!(u.display_name);
+            v
+        })
         .collect();
     Ok(Json(users).into_response())
 }

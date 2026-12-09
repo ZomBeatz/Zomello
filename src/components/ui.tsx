@@ -4,6 +4,8 @@ import { Check, CheckCircle2, CircleDashed, CircleDot, CirclePause, Hourglass, X
 import type { Board, Priority, Progress } from "../types";
 import { colorFor, initials, PALETTE, PRIORITIES, priorityList, priorityMeta, safeArea } from "../utils";
 import { useStore } from "../store";
+import { usePeople } from "../people";
+import { fileUrl } from "../server";
 import { tr } from "../i18n";
 
 /** Open windows, newest last: Escape closes only the top one (a question over the Share window, say). */
@@ -132,14 +134,14 @@ export function MenuItem({
   );
 }
 
+/** Someone's round face: their picture, or their initials in their color (on a server, the ones they picked). */
 export function Avatar({ name, size = 24 }: { name: string; size?: number }) {
+  const p = usePeople((s) => s.byName[name.toLowerCase()]);
+  const [broken, setBroken] = useState<string | null>(null);
+  const pic = p?.avatar && p.avatar !== broken ? p.avatar : null;
   return (
-    <span
-      className="avatar"
-      title={name}
-      style={{ width: size, height: size, fontSize: size * 0.42, background: colorFor(name) }}
-    >
-      {initials(name)}
+    <span className="avatar" title={name} style={{ width: size, height: size, fontSize: size * 0.42, background: p?.color ?? colorFor(name) }}>
+      {pic ? <img src={fileUrl(pic)} alt="" draggable={false} loading="lazy" onError={() => setBroken(pic)} /> : initials(name)}
     </span>
   );
 }

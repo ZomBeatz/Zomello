@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { calendarLink, changePassword, loadData, logout, me, sessions, updateProfile, type Session } from "../server";
 import { copyText } from "./Markdown";
 import { BlockedPeople } from "./Social";
+import { ProfileEditor } from "./Profile";
 import { ask, InlineEdit } from "./ui";
 import { formatDistanceToNow, tr } from "../i18n";
 
@@ -26,7 +27,7 @@ export function AccountPanel() {
           value={name}
           onSave={async (displayName) => {
             try {
-              await updateProfile(displayName);
+              await updateProfile({ displayName });
               // Cards assigned to your old name follow the new one.
               useStore.getState().reloadFromServer(await loadData());
               useStore.getState().toast(tr("Name changed everywhere"));
@@ -36,6 +37,7 @@ export function AccountPanel() {
           }}
         />
       </div>
+      <ProfileEditor />
       <div className="field-row">
         <label>{tr("Username")}</label>
         <span>

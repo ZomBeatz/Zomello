@@ -63,7 +63,11 @@ export const join = (token: string, username: string, displayName: string, passw
 export const login = (username: string, password: string) => api("/api/login", { method: "POST", json: { username, password } });
 export const logout = () => api("/api/logout", { method: "POST" });
 export const changePassword = (current: string, next: string) => api("/api/me/password", { method: "POST", json: { current, next } });
-export const updateProfile = (displayName: string) => api("/api/me/profile", { method: "POST", json: { displayName } });
+/** Change your profile: only what's given changes ("" takes a picture or color away). */
+export const updateProfile = (patch: { displayName?: string; color?: string; about?: string; avatar?: string }) =>
+  api<{ avatar: string | null; color: string | null; about: string }>("/api/me/profile", { method: "POST", json: patch });
+/** Someone's name, picture, color or line changed. */
+export const PEOPLE_EVENT = "zomello:people";
 
 /** A sign-in link an admin sent: who it's for, and picking your password with it (which signs you in). */
 export const accountLink = {
@@ -437,6 +441,7 @@ export function subscribe(handlers: {
     es.addEventListener("reload", () => handlers.reload());
     es.addEventListener("invites", () => handlers.invites());
     es.addEventListener("teams", () => window.dispatchEvent(new Event(TEAMS_EVENT)));
+    es.addEventListener("people", () => window.dispatchEvent(new Event(PEOPLE_EVENT)));
     es.addEventListener("openBoards", () => window.dispatchEvent(new Event(OPEN_BOARDS_EVENT)));
     es.onerror = () => {
       es?.close();

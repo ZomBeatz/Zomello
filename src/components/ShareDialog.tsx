@@ -8,6 +8,7 @@ import {
 import { openTeams, toggleBlock, useSocial } from "../social";
 import { BoardOptions } from "./BoardOptions";
 import { openReport } from "./Social";
+import { Face } from "./Profile";
 import { ask, Avatar, MenuItem, Modal, Popover } from "./ui";
 import { plural, tr, trx } from "../i18n";
 
@@ -128,7 +129,7 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
         <ul className="share-list">
           {info?.members.map((m: Member) => (
             <li key={m.userId}>
-              <Avatar name={m.displayName} size={26} />
+              <Face name={m.displayName} size={26} />
               <span className="grow">
                 {m.displayName} <span className="muted small">@{m.username}</span>
                 {m.userId === me?.id && <span className="muted small">{" "}{tr("(you)")}</span>}
