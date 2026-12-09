@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Ban, Flag, MessageSquarePlus, MessagesSquare, MoreHorizontal, Paperclip, Pencil, Reply, SendHorizontal, SmilePlus, SquarePlus, Trash2, X } from "lucide-react";
 import { chatApi, isMine, newComment, toggleBlock, tryIt, useSocial, type Message } from "../social";
 import { upload } from "../server";
-import { addPick, decodeRefs, encodeRefs, refCards, refText, type Picks } from "../refs";
+import { addPick, decodeRefs, encodeRefs, namesMe, refCards, refText, type Picks } from "../refs";
 import { useStore } from "../store";
 import type { Board, ID } from "../types";
 import { byOrder, isImage, prettyDate, uid } from "../utils";
@@ -130,7 +130,7 @@ function MessageRow({ m, board, joined, hidden, canWrite, onReply, replied }: { 
   if (hidden) return <p className="muted small chat-hidden">{tr("Message from someone you blocked")}</p>;
   const names = (ids: ID[]) => ids.map((id) => board.members?.find((x) => x.userId === id)?.displayName ?? tr("Someone")).join(", ");
   return (
-    <div className={`chat-msg ${mine ? "mine" : ""} ${joined ? "joined" : ""}`}>
+    <div className={`chat-msg ${mine ? "mine" : ""} ${joined ? "joined" : ""} ${!mine && namesMe(m.text) ? "mentions-me" : ""}`}>
       <span className="chat-avatar">{!joined && <Avatar name={m.author} size={30} />}</span>
       <div className="chat-main">
         {!joined && (

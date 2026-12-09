@@ -42,6 +42,10 @@ describe("names in comments and chat", () => {
     const b = R.addPick(picks, "#Paint", "#[card:b]");
     expect([a, b]).toEqual(["#Paint", "#Paint (2)"]);
     expect(R.encodeRefs(`${b} then ${a}`, picks)).toBe("#[card:b] then #[card:a]");
+    // Whole names only: a longer name that starts the same stays as typed.
+    const people: import("./refs").Picks = new Map([["@Sam", "@[user:s]"]]);
+    expect(R.encodeRefs("@Sam, @Samuel and pat@Sam (@Sam)", people)).toBe("@[user:s], @Samuel and pat@Sam (@[user:s])");
+    expect(R.pickedRanges("hi @Sam!", people)).toEqual([{ start: 3, end: 7, label: "@Sam" }]);
     const back: import("./refs").Picks = new Map();
     const text = `do #[card:${card}] now`;
     expect(R.encodeRefs(R.decodeRefs(text, back), back)).toBe(text);

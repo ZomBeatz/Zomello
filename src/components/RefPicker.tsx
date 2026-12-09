@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Kanban, SquareCheck } from "lucide-react";
 import { useStore } from "../store";
 import { isServer, me } from "../server";
-import { addPick, type Picks } from "../refs";
+import { addPick, pickedRanges, type Picks } from "../refs";
 import type { ID } from "../types";
 import { Avatar } from "./ui";
 import { tr } from "../i18n";
@@ -43,6 +43,7 @@ function choices(sign: string, query: string, boardId: ID): Choice[] {
  * the box's onKeyDown (true = the picker used the key).
  */
 export function useRefPicker(box: React.RefObject<HTMLTextAreaElement | null>, value: string, setValue: (v: string) => void, picks: Picks, boardId: ID | undefined) {
+  const pills = usePills(box, value, picks, !!boardId);
   const [at, setAt] = useState<{ start: number; sign: string; query: string } | null>(null);
   const [index, setIndex] = useState(0);
   const dismissed = useRef(-1);
@@ -62,16 +63,25 @@ export function useRefPicker(box: React.RefObject<HTMLTextAreaElement | null>, v
 
   useEffect(() => void (value || (dismissed.current = -1)), [value]);
 
+  // Where the cursor goes once the picked name is in the text.
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (caret.current === null || !el) return;
+    el.focus();
+    el.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
+
   const list = at && boardId ? choices(at.sign, at.query, boardId) : [];
   const pick = (c: Choice) => {
-    const el = box.current;
-    if (!el || !at) return;
+    if (!box.current || !at) return;
     const text = addPick(picks, c.label, c.token);
-    const end = el.selectionStart;
-    setValue(`${value.slice(0, at.start)}${text} ${value.slice(end)}`);
+    // What was typed ("@sa") becomes the name.
+    const end = at.start + 1 + at.query.length;
+    setValue(`${value.slice(0, at.start)}${text} ${value.slice(end).replace(/^ /, "")}`);
     setAt(null);
-    const pos = at.start + text.length + 1;
-    requestAnimationFrame(() => (el.focus(), el.setSelectionRange(pos, pos)));
+    caret.current = at.start + text.length + 1;
   };
   const onKey = (e: React.KeyboardEvent): boolean => {
     if (!list.length || e.nativeEvent.isComposing) return false;
@@ -86,16 +96,21 @@ export function useRefPicker(box: React.RefObject<HTMLTextAreaElement | null>, v
     e.nativeEvent.stopImmediatePropagation();
     return true;
   };
-  const menu = list.length > 0 && (
-    <ul className="ref-menu" role="listbox" aria-label={at!.sign === "@" ? tr("People") : tr("Cards and boards")}>
-      {list.map((c, i) => (
-        <li key={c.token} role="option" aria-selected={i === index} className={i === index ? "active" : ""} onMouseDown={(e) => (e.preventDefault(), pick(c))} onMouseEnter={() => setIndex(i)}>
-          {c.icon}
-          <span className="grow ellipsis">{c.label.slice(1)}</span>
-          {c.hint && <span className="muted small ellipsis">{c.hint}</span>}
-        </li>
-      ))}
-    </ul>
+  const menu = (
+    <>
+      {pills}
+      {list.length > 0 && (
+        <ul className="ref-menu" role="listbox" aria-label={at!.sign === "@" ? tr("People") : tr("Cards and boards")}>
+          {list.map((c, i) => (
+            <li key={c.token} role="option" aria-selected={i === index} className={i === index ? "active" : ""} onMouseDown={(e) => (e.preventDefault(), pick(c))} onMouseEnter={() => setIndex(i)}>
+              {c.icon}
+              <span className="grow ellipsis">{c.label.slice(1)}</span>
+              {c.hint && <span className="muted small ellipsis">{c.hint}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
   /** Pasting a card's address (the one in the browser's address bar) links the card. */
   const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>): boolean => {
@@ -109,4 +124,118 @@ export function useRefPicker(box: React.RefObject<HTMLTextAreaElement | null>, v
     return true;
   };
   return { menu, onKey, onPaste, close: () => setAt(null) };
+}
+
+/** What the layer copies from the text box, so its words land in the same places. */
+const SAME = [
+  "font-family", "font-size", "font-weight", "font-style", "font-variant", "font-stretch", "font-feature-settings", "line-height", "letter-spacing", "word-spacing",
+  "text-transform", "text-indent", "tab-size", "text-align", "direction", "white-space", "overflow-wrap", "word-break", "box-sizing",
+  "padding-top", "padding-left", "padding-bottom", "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+];
+
+/**
+ * Picked people, cards and boards read as one bubble each while typing, like in the sent message. A text box
+ * can't color part of its text, so a see-through layer on top draws the bubbles. Each one is kept whole:
+ * Backspace or Delete next to it removes all of it, and the cursor doesn't stop inside it.
+ */
+function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: string, picks: Picks, on: boolean) {
+  const layer = useRef<HTMLDivElement>(null);
+  const latest = useRef(picks);
+  latest.current = picks;
+  const ranges = on ? pickedRanges(value, picks) : [];
+
+  // Over the text box, the same size, scrolled the same.
+  const place = () => {
+    const el = box.current;
+    const lay = layer.current;
+    const parent = lay?.offsetParent as HTMLElement | null;
+    if (!el || !lay || !parent) return;
+    let x = 0;
+    let y = 0;
+    for (let n: HTMLElement | null = el; n && n !== parent; n = n.offsetParent as HTMLElement | null) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+      const up = n.offsetParent as HTMLElement | null;
+      if (up && up !== parent) (x += up.clientLeft), (y += up.clientTop);
+    }
+    const cs = getComputedStyle(el);
+    for (const k of SAME) lay.style.setProperty(k, cs.getPropertyValue(k));
+    // Room for the text box's scrollbar, when it has one.
+    const bar = el.offsetWidth - el.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+    Object.assign(lay.style, { left: `${x}px`, top: `${y}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, paddingRight: `${parseFloat(cs.paddingRight) + bar}px` });
+    lay.scrollTop = el.scrollTop;
+  };
+  const placeNow = useRef(place);
+  placeNow.current = place;
+  useLayoutEffect(place);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !on) return;
+    const sync = () => placeNow.current();
+    const seen = new ResizeObserver(sync);
+    seen.observe(el);
+    if (el.parentElement) seen.observe(el.parentElement);
+    let dir = 0;
+    const key = (e: KeyboardEvent) => void (dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0);
+    const point = () => void (dir = 0);
+    // The cursor landed inside a bubble: to the end it was heading for (a click: the nearer end).
+    const snap = () => {
+      if (document.activeElement !== el || el.selectionStart !== el.selectionEnd) return;
+      const p = el.selectionStart;
+      const r = pickedRanges(el.value, latest.current).find((x) => x.start < p && p < x.end);
+      if (!r) return;
+      const to = dir > 0 ? r.end : dir < 0 ? r.start : p - r.start < r.end - p ? r.start : r.end;
+      el.setSelectionRange(to, to);
+    };
+    // Deleting next to a bubble deletes the whole bubble (one step to undo).
+    const before = (e: InputEvent) => {
+      const back = e.inputType === "deleteContentBackward" || e.inputType === "deleteWordBackward";
+      const forward = e.inputType === "deleteContentForward" || e.inputType === "deleteWordForward";
+      if ((!back && !forward) || el.selectionStart !== el.selectionEnd) return;
+      const p = el.selectionStart;
+      const r = pickedRanges(el.value, latest.current).find((x) => (back ? x.end === p : x.start === p));
+      if (!r) return;
+      e.preventDefault();
+      el.setSelectionRange(r.start, r.end);
+      if (!document.execCommand("delete")) {
+        el.setRangeText("", r.start, r.end, "end");
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    };
+    el.addEventListener("scroll", sync);
+    el.addEventListener("keydown", key);
+    el.addEventListener("pointerdown", point);
+    el.addEventListener("keyup", snap);
+    el.addEventListener("pointerup", snap);
+    el.addEventListener("selectionchange", snap);
+    document.addEventListener("selectionchange", snap);
+    el.addEventListener("beforeinput", before);
+    return () => {
+      seen.disconnect();
+      el.removeEventListener("scroll", sync);
+      el.removeEventListener("keydown", key);
+      el.removeEventListener("pointerdown", point);
+      el.removeEventListener("keyup", snap);
+      el.removeEventListener("pointerup", snap);
+      el.removeEventListener("selectionchange", snap);
+      document.removeEventListener("selectionchange", snap);
+      el.removeEventListener("beforeinput", before);
+    };
+  }, [on]);
+
+  if (!on) return null;
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  for (const r of ranges) {
+    parts.push(value.slice(at, r.start), <mark key={r.start} className="ref-pill">{r.label}</mark>);
+    at = r.end;
+  }
+  // A last empty line still counts.
+  parts.push(`${value.slice(at)}\u200b`);
+  return (
+    <div ref={layer} className="ref-layer" aria-hidden>
+      {parts}
+    </div>
+  );
 }

@@ -1,4 +1,5 @@
 import { useStore } from "./store";
+import { me } from "./server";
 import type { ID } from "./types";
 import { tr } from "./i18n";
 
@@ -36,6 +37,18 @@ export const refCards = (text: string): ID[] => [...new Set([...text.matchAll(RE
 export const refMarkdown = (text: string) =>
   text.includes("[") ? text.replace(REF, (_, _s, kind: RefKind, id: string) => `[${refLabel(kind, id).text.replace(/[\\`*_{}[\]()<>#+\-.!|~&]/g, "\\$&")}](#zref-${kind}-${encodeURIComponent(id).replace(/[()]/g, "")})`) : text;
 
+/** The links that name whoever is using Zomello: their account on a server, else their name in Settings > People. */
+export function mentionsOfMe(): string[] {
+  const name = useStore.getState().data.settings.me;
+  return [me && `#zref-user-${encodeURIComponent(me.id)}`, name && `#zref-name-${encodeURIComponent(name).replace(/[()]/g, "")}`].filter((x): x is string => !!x);
+}
+
+/** Does a text name whoever is using Zomello? */
+export function namesMe(text: string): boolean {
+  const name = useStore.getState().data.settings.me;
+  return (!!me && text.includes(`@[user:${me.id}]`)) || (!me && !!name && text.includes(`@[name:${name.replace(/[\]\n]/g, "")}]`));
+}
+
 /** Open what a #zref- link points at. */
 export function openRef(href: string): boolean {
   const m = /^#zref-(card|board|user|name)-(.+)$/.exec(href);
@@ -50,12 +63,30 @@ export function openRef(href: string): boolean {
 /** While typing, "@Sam" stands for its reference; this remembers which. */
 export type Picks = Map<string, string>;
 
+const WORD = /[\p{L}\p{N}_]/u;
+
+/** Where the picked names are in a text, as whole names ("@Sam" isn't in "@Samuel" or "pat@Sam"). */
+export function pickedRanges(text: string, picks: Picks): { start: number; end: number; label: string }[] {
+  const shown = [...picks.keys()].filter((k) => text.includes(k)).sort((a, b) => b.length - a.length);
+  if (!shown.length) return [];
+  const any = new RegExp(shown.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+  const out: { start: number; end: number; label: string }[] = [];
+  for (const m of text.matchAll(any)) {
+    const start = m.index, end = start + m[0].length;
+    if (!WORD.test(text[start - 1] ?? "") && !WORD.test(text[end] ?? "")) out.push({ start, end, label: m[0] });
+  }
+  return out;
+}
+
 /** What was typed, with each picked name turned into its reference. */
 export function encodeRefs(text: string, picks: Picks): string {
-  const shown = [...picks.keys()].filter((k) => text.includes(k)).sort((a, b) => b.length - a.length);
-  if (!shown.length) return text;
-  const any = new RegExp(shown.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
-  return text.replace(any, (k) => picks.get(k)!);
+  let out = "";
+  let at = 0;
+  for (const r of pickedRanges(text, picks)) {
+    out += text.slice(at, r.start) + picks.get(r.label)!;
+    at = r.end;
+  }
+  return out + text.slice(at);
 }
 
 /** The other way around, for editing. */

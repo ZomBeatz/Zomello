@@ -26,6 +26,10 @@
 - Someone who blocked you can't get your invitations or be added to your teams.
 - An owner can only hand a board to someone already on it (admins can still give a board to anyone).
 
+**Mentions as bubbles**
+- People, cards and boards you name with `@` and `#` show as one bubble each, in chat and comments, and already while you type. Backspace or Delete next to one removes the whole name, and the cursor steps over it. Ctrl+Z brings it back.
+- A chat message that names you stands out, and so does your name in it.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.
@@ -47,6 +51,7 @@
 - **Security, Zomello Server:** someone could rename themselves to another person's name and so count as them on cards assigned to that name. Names are now unique.
 - **Security, Zomello Server:** someone taken off a board could still open its files if they had kept a file's address. Now they can't.
 - Mentions: about one in eight people's mentions lost their notification, because the word filter starred out part of the person's code. Fixed for chat and comments.
+- Mentions: after picking @Sam, typing @Samuel by hand turned its start into a mention of Sam. Names now only count whole.
 - A full server disk says so plainly. Big uploads go straight to disk, and files that are too big say how big they can be.
 - **Download a backup now** no longer leaves a copy on the server each time.
 

@@ -2519,7 +2519,12 @@ html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after {
 .sidebar.collapsed .nav-item { position: relative; }
 .sidebar.collapsed .nav-item .unread, .phone-inbox .unread { position: absolute; top: 0; right: 0; min-width: 15px; padding: 0 4px; font-size: 10px; line-height: 15px; }
 .phone-inbox { position: relative; }
-.markdown a[href^="#zref-"] { color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 3px; font-weight: 600; text-decoration: none; }
+/* People, cards and boards named in a text: one bubble each, never split over two lines. */
+.markdown a[href^="#zref-"] { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 0 5px; font-weight: 600; text-decoration: none; }
+.markdown a[href^="#zref-"]:hover { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+/* You, named: brighter, like the message around it. */
+.markdown a[data-me] { color: var(--text); background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.chat-msg.mentions-me { background: color-mix(in srgb, var(--warn) 9%, transparent); box-shadow: inset 2px 0 0 var(--warn); }
 
 .md-editor, .chat-composer, .chat-edit { position: relative; }
 .ref-menu { position: absolute; z-index: 30; left: 8px; right: 8px; bottom: calc(100% + 4px); max-width: 380px; max-height: 260px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
@@ -2527,6 +2532,9 @@ html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after {
 .ref-menu li.active { background: var(--accent-soft); }
 .ref-menu li svg { flex: none; }
 .ref-menu .muted { max-width: 40%; }
+/* Picked names while typing: a see-through layer over the text box draws their bubbles. */
+.ref-layer { position: absolute; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; user-select: none; color: transparent; background: none; border-style: solid; border-color: transparent; }
+.ref-pill { color: transparent; background: color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 4px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 .board-split { flex: 1; min-height: 0; display: flex; }
 .board-split > .board-stage { min-width: 0; }

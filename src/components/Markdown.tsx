@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { inTauri, openExternal } from "../storage";
 import { useStore } from "../store";
-import { openRef, refMarkdown, type Picks } from "../refs";
+import { mentionsOfMe, openRef, refMarkdown, type Picks } from "../refs";
 import type { ID } from "../types";
 import { useRefPicker } from "./RefPicker";
 import { AutoTextarea, useSaveOnUnmount } from "./ui";
@@ -105,6 +105,9 @@ export function Markdown({
       cb.dataset.task = String(i);
     });
     el.querySelectorAll(":not(pre) > code").forEach((c) => c.setAttribute("title", tr("Click to copy")));
+    // You, named in it.
+    const you = mentionsOfMe();
+    el.querySelectorAll('a[href^="#zref-user-"], a[href^="#zref-name-"]').forEach((a) => you.includes(a.getAttribute("href")!) && a.setAttribute("data-me", ""));
   }, [html, onToggleTask]);
 
   return (
