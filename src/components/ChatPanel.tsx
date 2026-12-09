@@ -6,7 +6,8 @@ import { addPick, decodeRefs, encodeRefs, refCards, refText, type Picks } from "
 import { useStore } from "../store";
 import type { Board, ID } from "../types";
 import { byOrder, isImage, prettyDate, uid } from "../utils";
-import { isPhoneOrTablet, openStored, storedSrc } from "../storage";
+import { isPhoneOrTablet, storedSrc } from "../storage";
+import { viewFile } from "./FileViewer";
 import { toggleDone } from "../blocked";
 import { Markdown } from "./Markdown";
 import { CardPicker } from "./pickers";
@@ -156,11 +157,11 @@ function MessageRow({ m, board, joined, hidden, canWrite, onReply, replied }: { 
         {refCards(m.text).slice(0, 4).map((id) => <LiveCard key={id} id={id} />)}
         {m.files.map((f) =>
           isImage(f.name) ? (
-            <button key={f.url} className="chat-image" onClick={() => void openStored(f.url)} title={f.name}>
+            <button key={f.url} className="chat-image" onClick={() => viewFile(f, m.files)} title={f.name}>
               <img src={storedSrc(f.url)} alt={f.name} loading="lazy" />
             </button>
           ) : (
-            <button key={f.url} className="btn sm" onClick={() => void openStored(f.url)}>
+            <button key={f.url} className="btn sm" onClick={() => viewFile(f, m.files)}>
               <Paperclip size={13} /> {f.name}
             </button>
           ),

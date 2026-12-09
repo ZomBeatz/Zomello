@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DemoBanner } from "./components/DemoBanner";
+import { FileViewerHost } from "./components/FileViewer";
 import { PasteCardsDialog } from "./components/PasteCardsDialog";
 import { isDemo } from "./demo";
 import { installOpenedFiles } from "./boardFile";
@@ -349,6 +350,7 @@ export default function App() {
       <DropOverlay />
       {isMobileApp && !isRemote && !isServer && <PrivateRestore />}
       <Toasts />
+      <FileViewerHost />
       <ContextMenuHost />
       <LinkedSheetHost />
       <CardDisplayHost />

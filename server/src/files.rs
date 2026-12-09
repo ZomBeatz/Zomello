@@ -14,7 +14,7 @@ use std::{
     collections::BTreeSet,
     path::{Component, Path, PathBuf},
 };
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 
 const ATTACH_DIR: &str = "attachments";
 
@@ -144,8 +144,16 @@ pub async fn file(State(app): State<App>, headers: HeaderMap, UrlPath(rel): UrlP
     if !may_read(&app.db.lock().unwrap(), &user.id, &key) {
         return Err(err(StatusCode::FORBIDDEN, "Not allowed"));
     }
-    let f = tokio::fs::File::open(&path).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
+    let mut f = tokio::fs::File::open(&path).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
     let len = f.metadata().await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?.len();
+    // Part of it, for a player skipping ahead in a video (Safari won't play one without this).
+    let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).and_then(|r| byte_range(r, len));
+    let (start, end) = range.unwrap_or((0, len.saturating_sub(1)));
+    let count = if len == 0 { 0 } else { end - start + 1 };
+    if start > 0 {
+        f.seek(std::io::SeekFrom::Start(start)).await.map_err(|_| err(StatusCode::NOT_FOUND, "Not found"))?;
+    }
+    let f = f.take(count);
     let mime = mime_guess::from_path(&path).first_or_octet_stream().to_string();
     // An uploaded web page or drawing can't run anything here. (Browsers' PDF viewers don't open in a sandbox.)
     let csp = if mime == "application/pdf" { "script-src 'none'" } else { "sandbox" };
@@ -162,17 +170,42 @@ pub async fn file(State(app): State<App>, headers: HeaderMap, UrlPath(rel): UrlP
             Err(e) => Some((Err(e), None)),
         }
     });
-    Ok((
+    let mut res = (
         [
             (header::CONTENT_TYPE, mime),
-            (header::CONTENT_LENGTH, len.to_string()),
+            (header::CONTENT_LENGTH, count.to_string()),
+            (header::ACCEPT_RANGES, "bytes".into()),
             (header::CACHE_CONTROL, "private, max-age=86400".into()),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
             (header::CONTENT_SECURITY_POLICY, csp.into()),
         ],
         Body::from_stream(chunks),
     )
-        .into_response())
+        .into_response();
+    if range.is_some() {
+        *res.status_mut() = StatusCode::PARTIAL_CONTENT;
+        res.headers_mut().insert(header::CONTENT_RANGE, format!("bytes {start}-{end}/{len}").parse().unwrap());
+    }
+    Ok(res)
+}
+
+/// The one range in a `Range: bytes=…` header, as its first and last byte. None: send the whole file.
+pub fn byte_range(header: &str, len: u64) -> Option<(u64, u64)> {
+    let spec = header.trim().strip_prefix("bytes=")?.trim();
+    if spec.contains(',') || len == 0 {
+        return None;
+    }
+    let (a, b) = spec.split_once('-')?;
+    let (start, end) = if a.is_empty() {
+        // The last n bytes.
+        let n: u64 = b.trim().parse().ok()?;
+        (len.saturating_sub(n), len - 1)
+    } else {
+        let start: u64 = a.trim().parse().ok()?;
+        let end = if b.trim().is_empty() { len - 1 } else { b.trim().parse::<u64>().ok()?.min(len - 1) };
+        (start, end)
+    };
+    (start <= end && start < len).then_some((start, end))
 }
 
 /// GET /api/calendar/{board}/{feed}: a board's calendar feed, fetched by the server. Only addresses

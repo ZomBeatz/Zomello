@@ -51,6 +51,7 @@ import { createPortal } from "react-dom";
 import { Avatar, ColorPicker, CommitInput, InlineEdit, Modal, Popover, ProgressIcon, useSaveOnUnmount } from "./ui";
 import { CardPicker, LabelPicker } from "./pickers";
 import { Markdown, MarkdownEditor, MarkdownField } from "./Markdown";
+import { viewFile } from "./FileViewer";
 import { ChecklistSection } from "./Checklist";
 import { useNow } from "./useNow";
 import { isServer } from "../server";
@@ -769,7 +770,9 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
       attachments: card.attachments.filter((x) => x.id !== a.id),
       ...(card.coverImage === a.id ? { coverImage: null } : {}),
     });
-  const open = (a: Attachment) => (a.stored ? openStored(a.url) : openExternal(a.url));
+  // Stored files open inside Zomello (with the card's other stored files, to page through).
+  const shown = others.filter((a) => a.stored).map((a) => ({ name: a.name, url: a.url, size: a.size, mime: a.mime }));
+  const open = (a: Attachment) => (a.stored ? viewFile({ name: a.name, url: a.url, size: a.size, mime: a.mime }, shown) : openExternal(a.url));
   const display = (a: Attachment) => (isLocalPath(a.url) && !a.stored ? fileUrlToPath(a.url) : a.url);
 
   return (

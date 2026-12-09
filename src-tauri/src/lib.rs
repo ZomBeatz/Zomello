@@ -380,8 +380,15 @@ fn mime_for(path: &Path) -> &'static str {
         Some("pdf") => "application/pdf",
         Some("mp4") => "video/mp4",
         Some("webm") => "video/webm",
+        Some("mov") => "video/quicktime",
+        Some("m4v") => "video/mp4",
+        Some("ogv") => "video/ogg",
         Some("mp3") => "audio/mpeg",
         Some("wav") => "audio/wav",
+        Some("ogg" | "oga" | "opus") => "audio/ogg",
+        Some("m4a") => "audio/mp4",
+        Some("aac") => "audio/aac",
+        Some("flac") => "audio/flac",
         Some("txt" | "md") => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
@@ -389,23 +396,55 @@ fn mime_for(path: &Path) -> &'static str {
 
 /// Serves stored attachments to the webview at `zfile://localhost/attachments/<id>/<name>`
 /// (`http://zfile.localhost/...` on Windows). Only the attachments folder is reachable.
+/// The addresses Zomello's own pages have (Linux and Mac; Windows and Android).
+const APP_ORIGINS: [&str; 3] = ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"];
+
 fn serve_attachment(app: &AppHandle, request: &tauri::http::Request<Vec<u8>>) -> tauri::http::Response<Vec<u8>> {
-    let respond = |status: u16, mime: &str, body: Vec<u8>| {
-        tauri::http::Response::builder()
-            .status(status)
-            .header("Content-Type", mime)
-            .header("Access-Control-Allow-Origin", "*")
-            .body(body)
-            .unwrap()
+    // Only Zomello's own pages may read a stored file's contents: a server's page open in a Zomello window can't.
+    let origin = request.headers().get("origin").and_then(|v| v.to_str().ok()).filter(|o| APP_ORIGINS.contains(o));
+    let respond = |status: u16, mime: &str, body: Vec<u8>, range: Option<String>| {
+        let mut b = tauri::http::Response::builder().status(status).header("Content-Type", mime).header("Accept-Ranges", "bytes");
+        if let Some(o) = origin {
+            b = b.header("Access-Control-Allow-Origin", o).header("Vary", "Origin");
+        }
+        if let Some(r) = range {
+            b = b.header("Content-Range", r);
+        }
+        b.body(body).unwrap()
     };
     let rel = percent_decode(request.uri().path().trim_start_matches('/'));
     match attachment_path(app, &rel) {
         Ok(path) => match fs::read(&path) {
-            Ok(bytes) => respond(200, mime_for(&path), bytes),
-            Err(_) => respond(404, "text/plain", b"not found".to_vec()),
+            Ok(bytes) => {
+                // Part of it, for a video player skipping ahead.
+                let len = bytes.len() as u64;
+                match request.headers().get("range").and_then(|v| v.to_str().ok()).and_then(|r| byte_range(r, len)) {
+                    Some((start, end)) => respond(206, mime_for(&path), bytes[start as usize..=end as usize].to_vec(), Some(format!("bytes {start}-{end}/{len}"))),
+                    None => respond(200, mime_for(&path), bytes, None),
+                }
+            }
+            Err(_) => respond(404, "text/plain", b"not found".to_vec(), None),
         },
-        Err(_) => respond(403, "text/plain", b"forbidden".to_vec()),
+        Err(_) => respond(403, "text/plain", b"forbidden".to_vec(), None),
     }
+}
+
+/// The one range in a `Range: bytes=…` header, as its first and last byte. None: send the whole file.
+fn byte_range(header: &str, len: u64) -> Option<(u64, u64)> {
+    let spec = header.trim().strip_prefix("bytes=")?.trim();
+    if spec.contains(',') || len == 0 {
+        return None;
+    }
+    let (a, b) = spec.split_once('-')?;
+    let (start, end) = if a.is_empty() {
+        let n: u64 = b.trim().parse().ok()?;
+        (len.saturating_sub(n), len - 1)
+    } else {
+        let start: u64 = a.trim().parse().ok()?;
+        let end = if b.trim().is_empty() { len - 1 } else { b.trim().parse::<u64>().ok()?.min(len - 1) };
+        (start, end)
+    };
+    (start <= end && start < len).then_some((start, end))
 }
 
 fn percent_decode(s: &str) -> String {
