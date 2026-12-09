@@ -2243,6 +2243,22 @@
     "{from} replied to you in the chat of “{board}”": "{from} ti ha risposto nella chat di “{board}”",
     "{from} sent a report": "{from} ha inviato una segnalazione",
     "{name} finished: {done} of {total} done": "{name} terminato: {done} di {total} fatte",
-    "{n} days left": "mancano {n} giorni"
+    "{n} days left": "mancano {n} giorni",
+    "Check now": "Controlla ora",
+    "Couldn't reach GitHub. It tries again later.": "Impossibile raggiungere GitHub. Riproverà più tardi.",
+    "Download": "Scarica",
+    "Hear about new versions": "Avvisi per le nuove versioni",
+    "How to update": "Come aggiornare",
+    "See what's new": "Scopri le novità",
+    "Skip this version": "Salta questa versione",
+    "Tell me when there's a new version": "Avvisami quando esce una nuova versione",
+    "Tell me when there's a new version of Zomello Server": "Avvisami quando esce una nuova versione di Zomello Server",
+    "You have the newest version.": "Hai la versione più recente.",
+    "You have {version}. Settings > About has the link.": "Hai la {version}. Trovi il link in Impostazioni > Informazioni.",
+    "Zomello asks GitHub once a day. Nothing about you or your boards is sent; GitHub sees your internet address, like any website.": "Zomello chiede a GitHub una volta al giorno. Non viene inviato nulla su di te o sulle tue bacheche; GitHub vede il tuo indirizzo internet, come qualsiasi sito web.",
+    "Zomello can check GitHub once a day and tell you when there's a new version. Nothing about you or your boards is sent. Change it any time in Settings > About.": "Zomello può controllare GitHub una volta al giorno e avvisarti quando esce una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche. Puoi cambiarlo quando vuoi in Impostazioni > Informazioni.",
+    "Zomello {version} is out": "È uscito Zomello {version}",
+    "Zomello {version} is out.": "È uscito Zomello {version}.",
+    "Zomello {version} is out. Update this server to get it.": "È uscito Zomello {version}. Aggiorna questo server per averlo."
   }
 }

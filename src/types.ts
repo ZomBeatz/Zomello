@@ -424,6 +424,10 @@ export interface Settings {
   unlockedStyles: AppStyle[];
   /** The version whose "New in Zomello" note has been seen (e.g. "0.6"). */
   seenWhatsNew?: string;
+  /** Check GitHub once a day for a newer version (only offered on copies from GitHub; see updates.ts). Off until turned on. */
+  checkUpdates?: boolean;
+  /** A new version you said to skip: it isn't mentioned again, but the next one is. */
+  skippedVersion?: string;
   /** When the welcome guide was finished (ms), so Home can offer more features after a while. */
   onboardedAt?: number;
   /** Side menu items turned off in Settings > Appearance, to make room. Archive is still in Settings > Data. */

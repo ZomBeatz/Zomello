@@ -41,7 +41,11 @@ export default defineConfig({
   // The online demo lives under /Zomello/ on GitHub Pages (see .github/workflows/demo.yml).
   base: process.env.ZOMELLO_BASE ?? "/",
   // Shown in Settings → About.
-  define: { __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync("package.json", "utf8")).version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync("package.json", "utf8")).version),
+    // Store builds (Microsoft Store, Mac App Store) leave out the GitHub update check: see src/updates.ts.
+    __STORE_BUILD__: JSON.stringify(process.env.ZOMELLO_STORE === "1"),
+  },
   clearScreen: false,
   server: {
     port: 1420,

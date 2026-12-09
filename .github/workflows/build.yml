@@ -142,6 +142,8 @@ jobs:
 
       - name: Build the app
         run: npx tauri build --no-bundle
+        env:
+          ZOMELLO_STORE: "1" # the Store does updates: no GitHub update check (src/updates.ts)
 
       - name: Package it for the Microsoft Store
         shell: pwsh

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
 import { Accessibility, Archive, Bell, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
@@ -651,6 +652,53 @@ function LogRow() {
   );
 }
 
+/** About: hear about new versions (only on copies from GitHub; see updates.ts). */
+function UpdateRow() {
+  const on = useStore((s) => s.data.settings.checkUpdates === true);
+  const skipped = useStore((s) => s.data.settings.skippedVersion);
+  const { latest, checking, failed } = useUpdates();
+  if (!canCheckUpdates()) return null;
+  const { updateSettings } = useStore.getState();
+  const newer = updateAvailable(latest) ? latest : null;
+  return (
+    <div className="update-row">
+      <label className="check-row small">
+        <input type="checkbox" checked={on} onChange={(e) => updateSettings({ checkUpdates: e.target.checked })} />
+        {isServer ? tr("Tell me when there's a new version of Zomello Server") : tr("Tell me when there's a new version")}
+      </label>
+      <small className="muted">
+        {tr("Zomello asks GitHub once a day. Nothing about you or your boards is sent; GitHub sees your internet address, like any website.")}
+      </small>
+      {on && (
+        <div className="row gap-sm wrap small">
+          {newer ? (
+            <>
+              <b className="update-new">{tr("Zomello {version} is out.", { version: newer.version })}</b>
+              <button className="btn sm primary" onClick={() => openRelease(newer.url)}>
+                {isServer ? tr("How to update") : tr("Download")}
+              </button>
+              {skipped !== newer.version && (
+                <button className="btn ghost sm" onClick={() => updateSettings({ skippedVersion: newer.version })}>
+                  {tr("Skip this version")}
+                </button>
+              )}
+            </>
+          ) : (
+            <span className="muted">
+              {checking ? tr("Checking…") : failed ? tr("Couldn't reach GitHub. It tries again later.") : latest ? tr("You have the newest version.") : null}
+            </span>
+          )}
+          {!newer && (
+            <button className="btn ghost sm" disabled={checking} onClick={() => void checkForUpdate()}>
+              {tr("Check now")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AboutPanel() {
   const [hit, setHit] = useState<Vowel | null>(null);
   const [bop, setBop] = useState(0);
@@ -675,6 +723,7 @@ function AboutPanel() {
               {tr("What's new")}
             </button>
           </p>
+          <UpdateRow />
           <p className="muted small">{tr("Boards, tasks & planning, kept on your own computer. Made by ZomBeatz Media.")}</p>
           <p className="muted small">
             {tr("Free and open source under the MIT license.")}{" "}

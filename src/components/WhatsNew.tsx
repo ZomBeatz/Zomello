@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { AtSign, MessagesSquare, Shield, Sparkles, Timer } from "lucide-react";
+import { AtSign, BellRing, MessagesSquare, Shield, Sparkles, Timer } from "lucide-react";
+import { canCheckUpdates } from "../updates";
 import { useStore } from "../store";
 import { logLine } from "../logs";
 import { openExternal } from "../storage";
@@ -12,7 +13,10 @@ import { tr, trx } from "../i18n";
  * "New in Zomello": a short note shown once after updating to a new version ("0.6" covers every 0.6.x, "0.6.1" only that one), with the few
  * things worth trying. Update WHATS_NEW for each release; the full list is the guide's What's new page.
  */
-export const WHATS_NEW: { version: string; items: { icon: ReactNode; title: string; text: string; action?: { label: string; run: () => void } }[] } = {
+export const WHATS_NEW: {
+  version: string;
+  items: { icon: ReactNode; title: string; text: string; action?: { label: string; run: () => void }; show?: () => boolean }[];
+} = {
   version: "0.7",
   items: [
     {
@@ -35,6 +39,14 @@ export const WHATS_NEW: { version: string; items: { icon: ReactNode; title: stri
       title: tr("Sprints, if you want them"),
       text: tr("Plan a week or two of work and see how far along it is. Off until you turn it on in Settings > Features."),
       action: { label: tr("Go to Settings"), run: () => useStore.getState().navigate({ page: "settings" }) },
+    },
+    {
+      icon: <BellRing size={18} />,
+      title: tr("Hear about new versions"),
+      text: tr("Zomello can check GitHub once a day and tell you when there's a new version. Nothing about you or your boards is sent. Change it any time in Settings > About."),
+      action: { label: tr("Turn on"), run: () => useStore.getState().updateSettings({ checkUpdates: true }) },
+      // Only on copies from GitHub, and only if it hasn't been turned on or off yet.
+      show: () => canCheckUpdates() && useStore.getState().data.settings.checkUpdates === undefined,
     },
   ],
 };
@@ -69,7 +81,7 @@ export function WhatsNew() {
         <h2>{trx("New in Zomello {version}", { version: WHATS_NEW.version })}</h2>
       </header>
       <ul className="whats-new-list">
-        {WHATS_NEW.items.map((it) => (
+        {WHATS_NEW.items.filter((it) => !it.show || it.show()).map((it) => (
           <li key={it.title}>
             <span className="whats-new-icon">{it.icon}</span>
             <div>

@@ -37,7 +37,7 @@ rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null
 npm ci
 
 # One app for Apple silicon and Intel Macs, sandboxed, with the profile inside it.
-APPLE_SIGNING_IDENTITY="$APP_IDENTITY" npx tauri build --target universal-apple-darwin --bundles app \
+ZOMELLO_STORE=1 APPLE_SIGNING_IDENTITY="$APP_IDENTITY" npx tauri build --target universal-apple-darwin --bundles app \
   --config src-tauri/tauri.appstore.conf.json
 
 APP=$(find src-tauri/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -1)

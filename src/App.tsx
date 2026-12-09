@@ -57,6 +57,7 @@ import { ConnectionBanner, SecureBanner } from "./components/RemoteGate";
 import { WelcomeGuide } from "./components/WelcomeGuide";
 import { watchForBraaains } from "./undead";
 import { watchCards, watchChats } from "./hiddenStyles";
+import { watchUpdates } from "./updates";
 import { useWhatsNew, WhatsNew, whatsNewDue } from "./components/WhatsNew";
 import { CardDisplayHost } from "./components/CardDisplay";
 import { PeopleAccessHost } from "./components/PeopleAccess";
@@ -117,8 +118,8 @@ export default function App() {
   useEffect(() => (loaded && !isExtraWindow ? watchForBraaains() : undefined), [loaded]);
   useEffect(() => {
     if (!loaded || isExtraWindow) return;
-    const a = watchCards(), b = watchChats();
-    return () => (a(), b());
+    const a = watchCards(), b = watchChats(), c = watchUpdates();
+    return () => (a(), b(), c());
   }, [loaded]);
 
   // Android: text shared to Zomello from another app opens Quick add (wherever its boards are).

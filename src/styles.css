@@ -2401,6 +2401,9 @@ html[data-reducemotion] .wordmark .bat { display: none; }
 html[data-reducemotion] :is(.campfire-mark, .walkie-mark, .dialup-mark, .nicelist-mark) *, html[data-reducemotion] .brand.egg-found { animation: none !important; }
 html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after { animation: none; }
 
+.update-row { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
+.update-row .update-new { color: var(--accent); }
+
 /* "New in Zomello" after an update */
 .whats-new { padding: 22px 24px 18px; }
 .whats-new-head { display: flex; align-items: center; gap: 10px; color: var(--accent); margin-bottom: 6px; }
