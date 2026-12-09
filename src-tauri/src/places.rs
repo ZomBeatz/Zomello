@@ -27,13 +27,18 @@ fn write(app: &AppHandle, v: &Value) -> Result<(), String> {
 }
 
 /// The page's own place: "phone" for the app's own page, else its https origin.
-fn place_of(webview: &Webview) -> Result<String, String> {
+pub(crate) fn place_of(webview: &Webview) -> Result<String, String> {
     let url = webview.url().map_err(|e| e.to_string())?;
     match url.scheme() {
         "https" => Ok(crate::servers::origin_of(&url)),
         "tauri" | "http" if url.host_str().is_some_and(|h| h.ends_with("localhost")) => Ok("phone".into()),
         _ => Err("Not a place".into()),
     }
+}
+
+/// Is this https origin one of the places in the phone's list (your computer or a server you added)?
+pub(crate) fn is_listed(app: &AppHandle, origin: &str) -> bool {
+    read(app)["list"].as_array().into_iter().flatten().any(|p| p["origin"] == origin)
 }
 
 /// Everything: `{ list: [{ origin, name, kind }], boards: { "<place>": { at, boards: [...] } }, me: "<place>" }`.

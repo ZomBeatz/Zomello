@@ -1,4 +1,5 @@
-import { EFFORTS } from "../assign";
+import { useShallow } from "zustand/react/shallow";
+import { EFFORTS, boardPeople } from "../assign";
 import { ShowOnCard } from "./CardDisplay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { archiveCard, deleteCard as deleteCardAction } from "../actions";
@@ -83,7 +84,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
   const usesAutoAssign = useStore((s) => Object.values(s.data.lists).some((l) => l.boardId === card.boardId && l.autoAssign));
   const allLists = useStore((s) => s.data.lists);
   const allBoards = useStore((s) => s.data.boards);
-  const people = useStore((s) => s.data.settings.people);
+  const people = useStore(useShallow((s) => boardPeople(s.data, card.boardId)));
   const features = useStore((s) => s.data.settings.features);
   const allCards = useStore((s) => s.data.cards);
   const {

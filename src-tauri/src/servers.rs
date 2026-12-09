@@ -33,13 +33,20 @@ static PLACES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Let the main window show this https address (called just before switching to it). Plain http is
 /// refused: on a phone, boards from another device always travel encrypted.
+///
+/// The app's own page may switch to any https address (that's how a new place is added). A computer's or
+/// server's page shown in the app may only switch to places already in the phone's list, so a page can't
+/// send the app somewhere you didn't choose.
 #[tauri::command]
-pub fn allow_place(address: String) -> Result<String, String> {
+pub fn allow_place(app: tauri::AppHandle, webview: tauri::Webview, address: String) -> Result<String, String> {
     let url = parse(&address)?;
     if url.scheme() != "https" {
         return Err("Use the https address (it starts with https://), so your boards travel encrypted.".into());
     }
     let origin = origin_of(&url);
+    if crate::places::place_of(&webview)? != "phone" && !crate::places::is_listed(&app, &origin) {
+        return Err("That place isn't in this phone's list. Add it on the phone's own boards first.".into());
+    }
     let mut places = PLACES.lock().unwrap();
     if !places.contains(&origin) {
         places.push(origin.clone());

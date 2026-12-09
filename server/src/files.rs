@@ -53,7 +53,11 @@ pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Bytes) -> 
     let rel = format!("{ATTACH_DIR}/{}{}/{}", now(), random_hex(4), safe_name(&name));
     let abs = app.config.data_dir.join(&rel);
     tokio::fs::create_dir_all(abs.parent().unwrap()).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
-    tokio::fs::write(&abs, &body).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
+    if let Err(e) = tokio::fs::write(&abs, &body).await {
+        // Don't leave half a file behind (on a full disk it would only take more room).
+        let _ = tokio::fs::remove_dir_all(abs.parent().unwrap()).await;
+        return Err(err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()));
+    }
     app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, user.id, now()]).ok();
     Ok(rel.into_response())
 }

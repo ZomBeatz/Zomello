@@ -159,3 +159,13 @@ describe("selecting and changing many cards", () => {
     expect(card(c).title).toBe("Original");
   });
 });
+
+describe("dragging several selected cards", () => {
+  it("moves them all into the bucket, after the dragged card", () => {
+    const b = board("Drag");
+    const a = st().createCard(b.todo, "A"), c = st().createCard(b.todo, "C"), x = st().createCard(b.doing, "X");
+    st().applyCardOrder([x, a, c], [a, c], { listId: b.doing });
+    expect([card(a).listId, card(c).listId]).toEqual([b.doing, b.doing]);
+    expect([card(x).order, card(a).order, card(c).order]).toEqual([0, 1, 2]);
+  });
+});

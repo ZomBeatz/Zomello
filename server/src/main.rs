@@ -98,7 +98,20 @@ impl AppInner {
 pub type ApiResult = Result<Response, Response>;
 
 pub fn err(status: StatusCode, msg: &str) -> Response {
+    // A full disk: nothing already saved is harmed (each change is saved whole or not at all), but say it plainly.
+    if status == StatusCode::INTERNAL_SERVER_ERROR && out_of_space(msg) {
+        eprintln!("out of space: {msg}");
+        return (StatusCode::INSUFFICIENT_STORAGE, Json(serde_json::json!({ "error": OUT_OF_SPACE }))).into_response();
+    }
     (status, Json(serde_json::json!({ "error": msg }))).into_response()
+}
+
+pub const OUT_OF_SPACE: &str = "The server is out of space, so this wasn't saved. Ask whoever runs it to free some up.";
+
+/// The error text of a full disk, from SQLite or the system.
+pub fn out_of_space(msg: &str) -> bool {
+    let m = msg.to_lowercase();
+    m.contains("disk is full") || m.contains("no space left") || m.contains("storage full") || m.contains("not enough space")
 }
 
 pub fn now() -> i64 {

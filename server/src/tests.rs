@@ -488,3 +488,10 @@ async fn approvers_forms_and_join_links() {
     assert_eq!(t.get("/api/session", &kim.cookie.unwrap()).await.json()["user"]["isAdmin"], false);
     assert_eq!(t.req("POST", "/api/join", None, Some(join(&token, "lee", "Lee")), None).await.status, 403);
 }
+
+#[test]
+fn full_disk_errors_are_recognised() {
+    assert!(crate::out_of_space("database or disk is full"));
+    assert!(crate::out_of_space("No space left on device (os error 28)"));
+    assert!(!crate::out_of_space("UNIQUE constraint failed"));
+}

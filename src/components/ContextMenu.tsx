@@ -1,3 +1,4 @@
+import { boardPeople } from "../assign";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { archiveCard, deleteCard } from "../actions";
 import { cardDestinations, cardsFor, sendCards } from "../cardTransfer";
@@ -273,8 +274,8 @@ function cardMenu(cardId: ID): MenuEntry[] {
     {
       label: tr("Assign"),
       icon: <UserPlus size={14} />,
-      submenu: data.settings.people.length
-        ? data.settings.people.map((p) => ({
+      submenu: boardPeople(data, card.boardId).length
+        ? boardPeople(data, card.boardId).map((p) => ({
             label: (
               <span className="row gap-sm">
                 <Avatar name={p} size={18} />

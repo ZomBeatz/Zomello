@@ -59,6 +59,7 @@ export const deviceWord: "iPad" | "tablet" | "phone" =
 interface AndroidFiles {
   saveFile?(base64: string, name: string): void;
   shareFile?(base64: string, name: string): void;
+  viewFile?(base64: string, name: string): void;
   setAppIcon?(style: string): void;
 }
 const androidFiles = () => (window as unknown as { ZomelloAndroid?: AndroidFiles }).ZomelloAndroid;
@@ -254,13 +255,25 @@ export function storedSrc(url: string): string {
   const path = url.split("/").map(encodeURIComponent).join("/");
   // `npm run app` serves the page from the Vite dev server, which can't load zfile:// — it serves them itself.
   if (location.protocol.startsWith("http") && location.port) return `/__zfile/${path}`;
-  return isWindows ? `http://zfile.localhost/${path}` : `zfile://localhost/${path}`;
+  // Windows' and Android's webviews serve the app's own addresses as http://<name>.localhost.
+  return isWindows || isAndroid ? `http://zfile.localhost/${path}` : `zfile://localhost/${path}`;
 }
 
 export const isWindows = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
+const isAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
 /** Open a stored file with the system's default app. */
 export async function openStored(url: string): Promise<void> {
+  // Android app (its own boards, or a computer's or server's page in it): Android can't open a file by its
+  // path, and the app's browser ignores new windows, so the file is handed to an app that can show it.
+  const android = androidFiles();
+  if (android?.viewFile) {
+    const name = decodeURIComponent(url.split("/").pop() || "file");
+    if (runsWhenOpened(name)) return void say(tr("That file runs a program, so Zomello won't open it here."));
+    const r = await fetch(storedSrc(url)).catch(() => null);
+    if (!r?.ok) return void say(tr("Couldn't open that file."));
+    return android.viewFile(toBase64(new Uint8Array(await r.arrayBuffer())), name);
+  }
   if (!inTauri) return void window.open(storedSrc(url), "_blank", "noopener");
   const abs = await invoke<string>("attachment_abs_path", { rel: url });
   const { openPath, revealItemInDir } = await import("@tauri-apps/plugin-opener");

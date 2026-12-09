@@ -2260,6 +2260,8 @@
     "Zomello {version} is out.": "È uscito Zomello {version}.",
     "Zomello {version} is out. Update this server to get it.": "È uscito Zomello {version}. Aggiorna questo server per averlo.",
     "Zomello checks GitHub once a day and tells you when there's a new version. Nothing about you or your boards is sent. Rather not? Untick it here, or later in Settings > About.": "Zomello controlla GitHub una volta al giorno e ti avvisa quando esce una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche. Preferisci di no? Togli la spunta qui, o più tardi in Impostazioni > Informazioni.",
-    "Zomello checks GitHub once a day for a new version. Nothing about you or your boards is sent.": "Zomello controlla GitHub una volta al giorno se c'è una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche."
+    "Zomello checks GitHub once a day for a new version. Nothing about you or your boards is sent.": "Zomello controlla GitHub una volta al giorno se c'è una nuova versione. Non viene inviato nulla su di te o sulle tue bacheche.",
+    "Couldn't open that file.": "Impossibile aprire il file.",
+    "That file runs a program, so Zomello won't open it here.": "Quel file avvia un programma, quindi Zomello non lo apre qui."
   }
 }

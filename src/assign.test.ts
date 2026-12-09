@@ -60,3 +60,14 @@ describe("auto-assign", () => {
     expect(plan(d, b).give).toEqual([{ cardId: "x", person: "Kim" }]);
   });
 });
+
+describe("who can be assigned", () => {
+  it("is the board's members on a server, and the People list elsewhere", async () => {
+    const { boardPeople } = await import("./assign");
+    const settings = { people: ["Pat", "Sam", "Alex"] } as never;
+    const own = { id: "b1" } as never;
+    const shared = { id: "b2", members: [{ userId: "u1", displayName: "Pat", username: "pat", role: "owner" }, { userId: "u2", displayName: "Sam", username: "sam", role: "member" }] } as never;
+    expect(boardPeople({ boards: { b1: own, b2: shared }, settings }, "b1")).toEqual(["Pat", "Sam", "Alex"]);
+    expect(boardPeople({ boards: { b1: own, b2: shared }, settings }, "b2")).toEqual(["Pat", "Sam"]);
+  });
+});

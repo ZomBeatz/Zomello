@@ -1,10 +1,11 @@
+import { useShallow } from "zustand/react/shallow";
 import { Lock } from "lucide-react";
 import { isServer, ownsBoard } from "../../server";
 import { mayMoveInto, useSocial } from "../../social";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { archiveList, deleteList as deleteListAction } from "../../actions";
 import { useDragSensors, useIsPhone } from "../../mobile";
-import { EFFORTS } from "../../assign";
+import { EFFORTS, boardPeople } from "../../assign";
 import { rebalance } from "../AutoAssign";
 import {
   closestCenter,
@@ -148,7 +149,7 @@ export function KanbanView({
   cards: Card[];
   groupBy: GroupBy;
 }) {
-  const people = useStore((s) => s.data.settings.people);
+  const people = useStore(useShallow((s) => boardPeople(s.data, board.id)));
   const allCards = useStore((s) => s.data.cards);
   const applyCardOrder = useStore((s) => s.applyCardOrder);
   const reorderLists = useStore((s) => s.reorderLists);
@@ -287,25 +288,39 @@ export function KanbanView({
     const overIdx = arr.indexOf(String(over.id));
     if (oldIdx >= 0 && overIdx >= 0 && oldIdx !== overIdx) arr = arrayMove(arr, oldIdx, overIdx);
     const card = allCards[id];
-    const sameGroup = groups.find((g) => g.cards.some((c) => c.id === id))?.id === to;
     const st = useStore.getState();
+    // Dragging one of several selected cards takes them all, in their order on the board, after the dragged one.
+    const groupOf = (x: ID) => groups.findIndex((g) => g.cards.some((c) => c.id === x));
+    const others = st.selected.includes(id)
+      ? st.selected
+          .filter((x) => x !== id && allCards[x] && groupOf(x) >= 0)
+          .sort((a, b) => groupOf(a) - groupOf(b) || allCards[a].order - allCards[b].order)
+      : [];
     if (groupBy !== "bucket") {
       // Other groupings only change the field they group by; bucket order is left alone.
-      if (!sameGroup) st.updateCard(id, group.patch(card));
+      for (const x of [id, ...others]) if (groups[groupOf(x)]?.id !== to) st.updateCard(x, group.patch(allCards[x]));
       return;
     }
     const list = group.list!;
-    if (!sameGroup && !mayMoveInto(list)) return st.toast(tr("Only some people can move cards into “{title}”.", { title: list.title }), { key: "locked-bucket" });
+    const arriving = [id, ...others].filter((x) => allCards[x].listId !== list.id);
+    if (arriving.length && !mayMoveInto(list)) return st.toast(tr("Only some people can move cards into “{title}”.", { title: list.title }), { key: "locked-bucket" });
     if (list.sort !== "custom") {
       // A sorted bucket decides positions itself, so a drop never rewrites anyone's custom order.
-      if (sameGroup) st.toast(tr("“{title}” is sorted by {name}. Switch it to Custom order to arrange cards by hand.", { title: list.title, name: SORT_MODES.find((m) => m.id === list.sort)!.name }), { key: "sort-hint" });
-      else st.moveCardToList(id, list.id);
+      if (!arriving.length) st.toast(tr("“{title}” is sorted by {name}. Switch it to Custom order to arrange cards by hand.", { title: list.title, name: SORT_MODES.find((m) => m.id === list.sort)!.name }), { key: "sort-hint" });
+      else if (arriving.length === 1) st.moveCardToList(arriving[0], list.id);
+      else applyCardOrder([...cols[to].filter((x) => !arriving.includes(x)), ...arriving], arriving, group.patch(card));
       return;
     }
-    applyCardOrder(arr, id, sameGroup ? {} : group.patch(card));
+    if (others.length) {
+      arr = arr.filter((x) => !others.includes(x));
+      arr.splice(arr.indexOf(id) + 1, 0, ...others);
+    }
+    applyCardOrder(arr, arriving, arriving.length ? group.patch(card) : {});
   };
 
   const activeCard = activeId && !String(activeId).startsWith(COL_PREFIX) ? allCards[String(activeId)] : null;
+  const selected = useStore((s) => s.selected);
+  const dragCount = activeCard && selected.includes(activeCard.id) ? selected.filter((x) => allCards[x]).length : 0;
   const activeList =
     activeId && String(activeId).startsWith(COL_PREFIX) ? groups.find((g) => `${COL_PREFIX}${g.id}` === activeId) : null;
 
@@ -355,6 +370,7 @@ export function KanbanView({
         {activeCard ? (
           <div className="drag-overlay">
             <CardTile card={activeCard} board={board} dragging />
+            {dragCount > 1 && <span className="drag-count">{dragCount}</span>}
           </div>
         ) : activeList ? (
           <div className="column drag-overlay">
@@ -1001,7 +1017,7 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
   // Read the live board so labels made in the picker show up straight away.
   const liveBoard = useStore((s) => s.data.boards[board.id]) ?? board;
   const templates = useStore((s) => s.data.templates);
-  const people = useStore((s) => s.data.settings.people);
+  const people = useStore(useShallow((s) => boardPeople(s.data, board.id)));
   const allLists = useStore((s) => s.data.lists);
   const otherLists = Object.values(allLists).filter((l) => l.boardId === board.id && !l.archived && l.id !== list.id).sort(byOrder);
   const ids = (x?: ID[]) => x ?? [];
@@ -1222,7 +1238,7 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
  */
 function AutoAssignRule({ list, board }: { list: List; board: Board }) {
   const updateList = useStore((s) => s.updateList);
-  const people = useStore((s) => s.data.settings.people);
+  const people = useStore(useShallow((s) => boardPeople(s.data, board.id)));
   const cap = board.capacity ?? {};
   const setCap = (person: string, c: { points: number; maxCard?: number } | null) => {
     const next = { ...cap };

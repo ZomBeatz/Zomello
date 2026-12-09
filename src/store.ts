@@ -515,7 +515,8 @@ interface State {
   /** Boards from a backup, as they were (same ids); ones already here are left alone. Returns how many were added. */
   restoreBoards(part: Pick<AppData, "boards" | "lists" | "cards"> & { ui?: AppData["ui"] }): number;
   /** Set `order` by position for `ids` and apply `patch` to the moved card. */
-  applyCardOrder(ids: ID[], movedId: ID, patch: Partial<Card>): void;
+  /** Set a bucket's card order, and apply `patch` to the moved card(s) (one Undo step, however many moved). */
+  applyCardOrder(ids: ID[], movedId: ID | ID[], patch: Partial<Card>): void;
   linkCards(a: ID, b: ID, type: LinkType): void;
   unlinkCards(a: ID, b: ID): void;
   /** Point a checklist item at a card (or detach it with null). */
@@ -1390,7 +1391,9 @@ export const useStore = create<State>((set, get) => {
         ids.forEach((id, i) => {
           if (cards[id].order !== i) cards[id] = { ...cards[id], order: i };
         });
-        return { ...d, cards: patchCard(cards, movedId, arrive(d, movedId, patch)) };
+        let out = cards;
+        for (const m of Array.isArray(movedId) ? movedId : [movedId]) out = patchCard(out, m, arrive(d, m, patch));
+        return { ...d, cards: out };
       });
     },
     linkCards(a, b, type) {

@@ -9,6 +9,15 @@ import { priorityMeta, priorityRank } from "./utils";
  * handed out as soon as someone does. Runs where the data lives (src/components/AutoAssign.tsx).
  */
 
+/**
+ * Who can be put on this board's cards: on a Zomello Server, the people the board is shared with (its
+ * members, the owner included); elsewhere, the names in Settings > People.
+ */
+export function boardPeople(data: Pick<AppData, "boards" | "settings">, boardId: ID | undefined): string[] {
+  const members = boardId ? data.boards[boardId]?.members : undefined;
+  return members?.length ? [...new Set(members.map((m) => m.displayName))] : data.settings.people;
+}
+
 /** A card's effort in points; none counts as 1. */
 export const effortOf = (c: Pick<Card, "effort">): number => (c.effort && c.effort > 0 ? c.effort : 1);
 

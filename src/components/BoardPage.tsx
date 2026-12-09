@@ -1,3 +1,5 @@
+import { useShallow } from "zustand/react/shallow";
+import { boardPeople } from "../assign";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { exportBoard } from "../boardFile";
 import { isMobileApp } from "../storage";
@@ -81,7 +83,7 @@ export function BoardPage({ boardId }: { boardId: ID }) {
   const board = useStore((s) => s.data.boards[boardId]);
   const allLists = useStore((s) => s.data.lists);
   const allCards = useStore((s) => s.data.cards);
-  const people = useStore((s) => s.data.settings.people);
+  const people = useStore(useShallow((s) => boardPeople(s.data, boardId)));
   const features = useStore((s) => s.data.settings.features);
   const ui = useBoardUi(boardId);
   const chatOpen = useSocial((s) => s.chatOpen);
@@ -874,7 +876,7 @@ function SelectionBar({ boardId }: { boardId: ID }) {
   };
   // Labels (and people) on every picked card show as ticked; ticking adds to all, unticking removes from all.
   const shared = board.labels.filter((l) => picked.every((c) => c.labelIds.includes(l.id))).map((l) => l.id);
-  const people = useStore.getState().data.settings.people;
+  const people = boardPeople(useStore.getState().data, boardId);
   const today = new Date();
   const due = (d: Date | null) => each(() => ({ dueDate: d ? toISO(d) : null }), d ? tr("Due {format}:", { format: format(d, "EEE MMM d") }) : tr("Removed the due date from"));
   // Pushes every date on a card back (start, due), keeping how long it runs; cards with no dates stay as they are.

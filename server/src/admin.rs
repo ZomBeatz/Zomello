@@ -262,7 +262,11 @@ pub fn snapshot(app: &App, name: &str) -> Result<std::path::PathBuf, String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join(name);
     let _ = std::fs::remove_file(&path);
-    app.db.lock().unwrap().execute("VACUUM INTO ?", [path.to_string_lossy().to_string()]).map_err(|e| e.to_string())?;
+    if let Err(e) = app.db.lock().unwrap().execute("VACUUM INTO ?", [path.to_string_lossy().to_string()]) {
+        // A half-made copy isn't a backup (and would stop today's from being tried again).
+        let _ = std::fs::remove_file(&path);
+        return Err(e.to_string());
+    }
     Ok(path)
 }
 

@@ -1,3 +1,4 @@
+import { boardPeople } from "./assign";
 /**
  * AI hand-off: Zomello never talks to an AI itself. These helpers build prompts / exports you paste into
  * any assistant, and read its reply (a small JSON format — or just a bullet list) back into the app.
@@ -124,7 +125,7 @@ export function promptAddCards(boardId: ID, listId: ID, request: string): string
   return `You're helping me plan work in my task board app (Zomello).
 
 ## The board
-${boardContext(board, liveLists(boardId), data.settings.people)}
+${boardContext(board, liveLists(boardId), boardPeople(data, boardId))}
 
 ## The bucket to add to: "${list.title}"
 ${existing.length ? tr("It already has these cards (don't duplicate them):\n{map}", { map: existing.map((c) => `- ${c.title}`).join("\n") }) : tr("It's empty.")}
@@ -290,7 +291,7 @@ export function promptDelegate(boardId: ID, cards: Card[], task: DelegateTask, c
   const body = exportMarkdown(boardId, cards, { heading: scope, numbered: task === "workorder" });
   if (task === "none") return body;
   const ask = task === "custom" ? custom.trim() || tr("(describe what you want done)") : t.ask;
-  return tr("You're helping me with tasks from my task board app (Zomello).\n\n## Context\n{boardContext}\n\n## What I need\n{ask}\n\n## The cards\n{body}\n{n}", { boardContext: boardContext(data.boards[boardId], liveLists(boardId), data.settings.people), ask, body, n: t.replies
+  return tr("You're helping me with tasks from my task board app (Zomello).\n\n## Context\n{boardContext}\n\n## What I need\n{ask}\n\n## The cards\n{body}\n{n}", { boardContext: boardContext(data.boards[boardId], liveLists(boardId), boardPeople(data, boardId)), ask, body, n: t.replies
     ? `
 ## How to answer
 Explain whatever you like, then include ONE \`\`\`json code block with your changes, so I can apply them automatically:
@@ -388,7 +389,7 @@ function fieldValues(boardId: ID, fields?: AiCard["fields"]): Card["fields"] {
 }
 
 function cardPatch(boardId: ID, c: AiCard): Partial<Card> {
-  const people = useStore.getState().data.settings.people;
+  const people = boardPeople(useStore.getState().data, boardId);
   return {
     description: c.description ?? "",
     labelIds: labelIds(boardId, c.labels),
@@ -470,7 +471,7 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
       if (u.due !== undefined) patch.dueDate = isoOrNull(u.due);
       if (u.labels) patch.labelIds = labelIds(cur.boardId, u.labels);
       if (u.addLabels) patch.labelIds = [...new Set([...(patch.labelIds ?? cur.labelIds), ...labelIds(cur.boardId, u.addLabels)])];
-      if (u.assignees) patch.assignees = u.assignees.filter((a) => st.data.settings.people.includes(a));
+      if (u.assignees) patch.assignees = u.assignees.filter((a) => boardPeople(st.data, cur.boardId).includes(a));
       if (u.note) patch.comments = [{ id: uid(), text: u.note, createdAt: Date.now() }, ...cur.comments];
       if (u.addChecklist?.length)
         patch.checklist = [...cur.checklist, ...u.addChecklist.map((text) => ({ id: uid(), text, done: false }))];

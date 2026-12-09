@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -167,6 +168,25 @@ class MainActivity : TauriActivity() {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
       runOnUiThread { startActivity(Intent.createChooser(send, name)) }
+    }
+
+    /**
+     * Open a file (base64) in another app that can show it (a PDF viewer, Photos, Docs…). Android can't
+     * open a file by its path, so it goes through the same file provider as Share.
+     */
+    @JavascriptInterface
+    fun viewFile(base64: String, name: String) {
+      val dir = File(cacheDir, "shared").apply { mkdirs() }
+      val file = File(dir, name.replace(Regex("[\\\\/:*?\"<>|]"), " "))
+      file.writeBytes(Base64.decode(base64, Base64.DEFAULT))
+      val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+      val ext = file.extension.lowercase()
+      val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+      val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      runOnUiThread { startActivity(Intent.createChooser(view, name)) }
     }
 
     // The aliases live next to MainActivity (its package can differ from the installed app's id).
