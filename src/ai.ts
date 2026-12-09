@@ -143,7 +143,7 @@ Keep titles short and actionable; put detail in the description or checklist. On
 
 export function promptNewBoard(request: string): string {
   const { data } = useStore.getState();
-  return `You're helping me set up a new board in my task board app (Zomello). It works like Trello / Microsoft Planner: a board has buckets (columns) and cards.
+  return `You're helping me set up a new board in my task board app (Zomello). It's a kanban board app: a board has buckets (columns) and cards.
 
 ## What the board is for
 ${request.trim() || tr("(describe the project here)")}

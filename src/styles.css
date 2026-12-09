@@ -2167,3 +2167,4 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 @media (max-width: 760px) {
   .chat-panel { position: fixed; inset: 0; z-index: 60; width: auto; max-width: none; border: none; padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
 }
+@media (max-width: 760px) { .sprint-bar { padding: 5px 12px; } .sprint-bar progress { display: none; } }

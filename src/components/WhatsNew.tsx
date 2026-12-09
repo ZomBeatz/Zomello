@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { Flag, LayoutTemplate, Shuffle, Sparkles, Users } from "lucide-react";
+import { AtSign, MessagesSquare, Shield, Sparkles, Timer } from "lucide-react";
 import { useStore } from "../store";
 import { logLine } from "../logs";
 import { openExternal } from "../storage";
@@ -13,28 +13,28 @@ import { tr, trx } from "../i18n";
  * things worth trying. Update WHATS_NEW for each release; the full list is the guide's What's new page.
  */
 export const WHATS_NEW: { version: string; items: { icon: ReactNode; title: string; text: string; action?: { label: string; run: () => void } }[] } = {
-  version: "0.6.1",
+  version: "0.7",
   items: [
     {
-      icon: <Users size={18} />,
-      title: tr("Share boards with the people at home"),
-      text: tr("Give a linked phone to someone, then choose which boards they see and whether they can view, tick off their own tasks, or edit. Find it in a board's menu: People on this board."),
+      icon: <AtSign size={18} />,
+      title: tr("Mention people, link cards"),
+      text: tr("In a comment, type @ for a person or # for a card or board, and pick from the list."),
     },
     {
-      icon: <Shuffle size={18} />,
-      title: tr("Auto-assign"),
-      text: tr("A bucket can hand its cards to whoever has the most room, most important first, and queue the rest. Turn it on in a bucket's rules."),
+      icon: <MessagesSquare size={18} />,
+      title: tr("Chat next to your board"),
+      text: tr("On a Zomello Server, a board can have its own chat. Drag a card into it to talk about it, or turn a message into a card. The owner turns it on in Share."),
     },
     {
-      icon: <Flag size={18} />,
-      title: tr("Your own priorities"),
-      text: tr("Rename, recolor and add priorities per board, with an icon and a colored card edge. Customize > Priorities."),
+      icon: <Shield size={18} />,
+      title: tr("Simple permissions, or your own roles"),
+      text: tr("Keep it simple, or make roles and choose what each one can do, bucket by bucket. Also in Share."),
     },
     {
-      icon: <LayoutTemplate size={18} />,
-      title: tr("Start a board your way"),
-      text: tr("New boards start blank with one To do bucket, or pick a layout or template under Start with, including a new shopping list."),
-      action: { label: tr("Go to Home"), run: () => useStore.getState().navigate({ page: "home" }) },
+      icon: <Timer size={18} />,
+      title: tr("Sprints, if you want them"),
+      text: tr("Plan a week or two of work and see how far along it is. Off until you turn it on in Settings > Features."),
+      action: { label: tr("Go to Settings"), run: () => useStore.getState().navigate({ page: "settings" }) },
     },
   ],
 };

@@ -80,8 +80,8 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
                 <h2>{firstRun ? tr("Welcome to Zomello") : tr("Zomello in a minute")}</h2>
                 <p className="muted">
                   {isServer
-                    ? tr("Boards like Trello and task details like Planner, on your own Zomello Server. Make your own boards, or work on boards people share with you.")
-                    : (isMobileApp ? tr("Boards like Trello, task details like Planner, and everything stays on this device. No account needed.") : tr("Boards like Trello, task details like Planner, and everything stays on this computer. No account needed."))}
+                    ? tr("Boards, cards and everything in between, on your own Zomello Server. Make your own boards, or work on boards people share with you.")
+                    : (isMobileApp ? tr("A free, open source planner. Everything stays on this device, and you don't need an account.") : tr("A free, open source planner. Everything stays on this computer, and you don't need an account."))}
                 </p>
               </div>
             </div>

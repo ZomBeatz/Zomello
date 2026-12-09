@@ -36,7 +36,7 @@ Exec=$BIN %f
 Icon=$NAME
 Terminal=false
 Categories=Office;ProjectManagement;
-Keywords=kanban;tasks;todo;planner;trello;
+Keywords=kanban;tasks;todo;planner;
 StartupWMClass=$NAME
 MimeType=application/x-zomello;
 DESKTOP

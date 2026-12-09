@@ -1,0 +1,25 @@
+# A Zomello Server for trying out builds with other people (see README.md here).
+# push.sh copies this to the server and starts it.
+services:
+  zomello:
+    image: zomello-test
+    restart: unless-stopped
+    # Only reachable on the server itself; Caddy serves it to everyone else.
+    ports: ["127.0.0.1:7311:7311"]
+    volumes: ["zomello-data:/data"]
+    environment:
+      ZOMELLO_TLS: "off"
+      ZOMELLO_PUBLIC_URL: "https://${SITE}"
+    mem_limit: 512m
+    logging: { options: { max-size: "10m", max-file: "3" } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${SITE} --to zomello:7311
+    volumes: ["caddy-data:/data"]
+    logging: { options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  zomello-data:
+  caddy-data:

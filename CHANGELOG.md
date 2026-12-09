@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.0
+
+**The community and collaboration update.** Most of it is for boards shared on a Zomello Server. Everything extra is optional.
+
+**Talking about work**
+- **Mentions and card links:** type `@` to name someone, or `#` to link a card or board, in comments and chat. Links always show the card's current name. Someone who can't open a card sees "Private card" instead of its name.
+- **Board chat** (Zomello Server): a chat beside the board, or full screen on a phone. Replies, reactions, files, editing, and linked cards you can tick off right there. Drag a card into the chat to talk about it, or turn a message into a card. The owner turns it on in **Share**. Pick the look you like: Roomy, Bubbles or Compact.
+- **Inbox** (Zomello Server): mentions, replies, cards assigned to you, and news about cards you **Follow**.
+
+**Who can do what** (Zomello Server)
+- **Simple or Roles:** each board's owner picks. Simple is what you know: can edit, check off, view only. With Roles you make your own, with a name and a color, and choose what each can do, bucket by bucket.
+- **Who can move cards in:** keep a bucket for certain people, like an Approved bucket. It's in the bucket's rules.
+
+**Planning**
+- **Request form** (Zomello Server): a link where people without an account can ask for something. Each request becomes a card.
+- **Sprints:** plan a week or two of work, see how far along it is, and carry on what's left. Off until you turn it on in **Settings > Features**.
+
+**Running a server**
+- **Join links:** let people make their own account, for as many people and as long as you allow. On the Admin page.
+- **Keeping it friendly:** house rules everyone agrees to once, reporting, blocking, and a word filter. Admins see reports on the Admin page.
+
+**Fixed**
+- **Privacy, Zomello Server:** moving a card from a shared board to a private one could send that card to the shared board's people while they were online. Live changes now only go to people who can see them. If you run a server, please update.
+- Uploaded files open in a locked-down page, so a web page someone attaches can't run anything on your server.
+
 ## 0.6.2
 
 **Zomello Server: sharing**

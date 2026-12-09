@@ -114,6 +114,8 @@ export const useSocial = create<Social>((set, get) => ({
   },
 
   markRead(boardId) {
+    // A mention you're looking at in the chat doesn't need to wait in the inbox too.
+    for (const i of get().inbox) if (!i.seen && i.boardId === boardId && (i.kind === "chat-mention" || i.kind === "chat-reply")) markSeen(i.id);
     if (!get().unread[boardId]) return;
     set((s) => ({ unread: { ...s.unread, [boardId]: 0 } }));
     void api(`/api/boards/${boardId}/chat/read`, { method: "POST" }).catch(() => {});

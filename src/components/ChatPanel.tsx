@@ -21,7 +21,7 @@ const dayOf = (ms: number) => new Date(ms).toDateString();
 /** A board's chat, beside the board (over it on a phone). */
 export function ChatPanel({ board }: { board: Board }) {
   const chat = useSocial((s) => s.chats[board.id]);
-  const unread = useSocial((s) => s.unread[board.id] ?? 0);
+  const unread = useSocial((s) => (s.unread[board.id] ?? 0) + s.inbox.filter((i) => !i.seen && i.boardId === board.id && !i.cardId).length);
   const blocked = useSocial((s) => s.blocked);
   const look = useStore((s) => s.data.settings.chatLook ?? "list");
   const [error, setError] = useState("");

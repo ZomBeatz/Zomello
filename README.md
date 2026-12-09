@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>Your planner, on your own computer.</b><br>
-  Free kanban boards like Trello and Microsoft Planner, with much more built in: calendar, timeline, charts, auto-assign and sharing with the people at home.<br>
+  A free, open source planner: kanban boards with a calendar, timeline, charts, auto-assign, and sharing and chat for the people you work with.<br>
   No account, no cloud, works offline.<br>
   Use it on Windows, Linux, Android, iPhone and iPad, or self-host it on your own server with Docker.
 </p>
@@ -49,7 +49,7 @@ If you want several people working on the same boards, see [Zomello Server](#zom
 
 ## What it does
 
-Zomello works a lot like Trello or Microsoft Planner, except it runs on your own devices and your data stays with you.
+Zomello is a planner made of boards, columns and cards. It runs on your own devices and your data stays with you.
 
 | | |
 |---|---|
@@ -75,7 +75,7 @@ Zomello works a lot like Trello or Microsoft Planner, except it runs on your own
 <details>
 <summary><b>The full feature list</b></summary>
 
-- **Boards > buckets > cards** with drag-and-drop, WIP limits, collapsible buckets, Planner-style
+- **Boards > buckets > cards** with drag-and-drop, WIP limits, collapsible buckets, and a
   "Completed" section under each bucket
 - **Rich cards**: Markdown description and notes with a formatting toolbar (code blocks get a Copy button), checklist (items can link to / spin off into tasks on any
   board), labels, priority, progress, start/due dates, assignees, reminders, cover color or image
@@ -91,6 +91,10 @@ Zomello works a lot like Trello or Microsoft Planner, except it runs on your own
 - **Bucket sorting** (due, priority, name, progress, newest, recently updated) that never touches the custom order
 - **Custom fields** per board (text, number, dropdown, checkbox, date, link), optionally shown on cards
 - **Card display**: each detail can be hidden, an icon, or the full information; card window sections can be hidden
+- **Mentions and card links**: type `@` for a person and `#` for a card or board, in comments and chat
+- **Sprints** (off until you turn them on): plan a week or two of work, with a progress bar
+- **Working together** (Zomello Server): board chat, an inbox, following cards, roles, request forms, buckets only
+  some people can move cards into, join links, and reporting and blocking
 - **Import** boards from Trello (.json) or Microsoft Planner (.xlsx / .csv)
 - **AI hand-off** (no AI built in): copy-ready prompts to fill a bucket or plan a whole board with the board's context;
   Markdown exports of a board / bucket / cards with a task (triage bugs, break down, prioritize, status); paste the
@@ -219,6 +223,8 @@ More in [docs/apps.md](docs/apps.md#building-it-yourself).
 ## License
 
 [MIT](LICENSE). Icons are [Lucide](https://lucide.dev) (ISC). The names Zomello and ZomBeatz Media and their logos aren't covered by the license.
+
+Trello is a trademark of Atlassian. Microsoft, Microsoft Planner and Excel are trademarks of Microsoft. Zomello isn't connected to or endorsed by either; they're named only to say which files it can import.
 
 **Making your own version?** Go for it. The license asks you to keep the [LICENSE](LICENSE) text with it. If you share it with other people, please also:
 
