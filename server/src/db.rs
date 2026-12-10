@@ -222,6 +222,14 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
             db.execute(&format!("ALTER TABLE users ADD COLUMN {col} TEXT"), [])?;
         }
     }
+    // Storage: a fingerprint per file (the same file is kept once), and files nothing uses since when.
+    if !has("attachments", "hash")? {
+        db.execute("ALTER TABLE attachments ADD COLUMN hash TEXT", [])?;
+    }
+    db.execute_batch(
+        "CREATE INDEX IF NOT EXISTS attachments_by_hash ON attachments(hash);
+         CREATE TABLE IF NOT EXISTS unused_files (dir TEXT PRIMARY KEY, since INTEGER NOT NULL);",
+    )?;
     Ok(())
 }
 

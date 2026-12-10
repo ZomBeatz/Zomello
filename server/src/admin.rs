@@ -252,7 +252,7 @@ pub async fn info(State(app): State<App>, headers: HeaderMap) -> ApiResult {
     let db = app.db.lock().unwrap();
     let count = |sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap_or(0);
     let size = |p: &std::path::Path| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
-    let attach_bytes: u64 = walk_size(&app.config.data_dir.join("attachments"));
+    let attach_bytes: u64 = crate::storage::bytes_once(&app.config.data_dir.join("attachments"));
     let backups = list_backups(&app);
     Ok(Json(json!({
         "version": env!("CARGO_PKG_VERSION"),
@@ -270,16 +270,9 @@ pub async fn info(State(app): State<App>, headers: HeaderMap) -> ApiResult {
     .into_response())
 }
 
-fn walk_size(p: &std::path::Path) -> u64 {
-    std::fs::read_dir(p)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| {
-            let path = e.path();
-            if path.is_dir() { walk_size(&path) } else { e.metadata().map(|m| m.len()).unwrap_or(0) }
-        })
-        .sum()
+/// The backups in a backups folder, by name.
+pub fn backup_names(dir: &std::path::Path) -> Vec<String> {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| n.ends_with(".db") || n.ends_with(".db.gz")).collect()
 }
 
 pub fn list_backups(app: &App) -> Vec<Value> {
@@ -289,7 +282,8 @@ pub fn list_backups(app: &App) -> Vec<Value> {
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().to_string();
-            name.ends_with(".db").then(|| json!({ "name": name, "bytes": e.metadata().map(|m| m.len()).unwrap_or(0) }))
+            // Older daily ones are packed (.db.gz): see storage::pack_backups.
+            (name.ends_with(".db") || name.ends_with(".db.gz")).then(|| json!({ "name": name, "bytes": e.metadata().map(|m| m.len()).unwrap_or(0) }))
         })
         .collect();
     v.sort_by(|a, b| b["name"].as_str().cmp(&a["name"].as_str()));

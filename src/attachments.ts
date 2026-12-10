@@ -1,5 +1,5 @@
 import { useStore } from "./store";
-import { fileUrlToPath, inTauri, storeFile, storeFromPath } from "./storage";
+import { fileUrlToPath, inTauri, storeFileInfo, storeFromPath } from "./storage";
 import type { Attachment, ID } from "./types";
 import { isImage, uid } from "./utils";
 import { tr } from "./i18n";
@@ -38,7 +38,9 @@ export async function attachToCard(cardId: ID, p: DropPayload): Promise<number> 
   const fail = (name: string, e: unknown) => st.toast(tr("Couldn't attach {name}: {n}", { name, n: e instanceof Error ? e.message : e }));
   for (const f of p.files) {
     try {
-      added.push({ id: uid(), name: f.name, url: await storeFile(f), addedAt: Date.now(), stored: true, size: f.size, mime: f.type });
+      // A big photo is kept smaller: its size is what's kept.
+      const s = await storeFileInfo(f);
+      added.push({ id: uid(), name: f.name, url: s.url, addedAt: Date.now(), stored: true, size: s.size, mime: s.mime || f.type });
     } catch (e) {
       fail(f.name, e);
     }

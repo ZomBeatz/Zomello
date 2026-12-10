@@ -326,6 +326,12 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .cropper-view img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .cropper-view::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / .5); pointer-events: none; }
 .cropper-zoom { justify-content: center; }
+/* Admin > Storage: what takes how much room. */
+.storage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 10px; }
+.storage-list > div { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; }
+.storage-list dt { color: var(--muted); font-size: 12px; }
+.storage-list dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.storage-list .storage-free { border-style: dashed; }
 .cropper-zoom input { width: 160px; }
 .drag-overlay { cursor: grabbing; width: 274px; }
 /* Dragging several selected cards: how many go along. */

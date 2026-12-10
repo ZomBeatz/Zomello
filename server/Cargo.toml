@@ -28,6 +28,12 @@ bytes = "1"
 webpki-roots = "1"
 mdns-sd = "0.21.5"
 rustrict = "0.7.39"
+# Packing older daily backups
+flate2 = "1"
+
+[target.'cfg(unix)'.dependencies]
+# Free disk space, for the Admin page
+libc = "0.2"
 
 [profile.release]
 codegen-units = 1

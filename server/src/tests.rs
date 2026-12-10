@@ -10,6 +10,7 @@ use tower::ServiceExt;
 
 struct T {
     router: Router,
+    app: App,
     _dir: TempDir,
 }
 
@@ -54,7 +55,7 @@ impl T {
             setup_code: code.map(str::to_string),
             max_upload: 1024 * 1024,
         });
-        T { router: router(app), _dir: TempDir(dir) }
+        T { router: router(app.clone()), app, _dir: TempDir(dir) }
     }
 
     async fn req(&self, method: &str, path: &str, cookie: Option<&str>, body: Option<Value>, origin: Option<&str>) -> Res {
@@ -761,6 +762,113 @@ async fn profiles_have_a_picture_a_color_and_a_line() {
     assert!(!t.get(&format!("/api/file/{face}"), &sam).await.ok());
     assert_eq!(t.post("/api/me/profile", &sam, json!({ "avatar": "", "color": "", "about": "" })).await.json(), json!({ "avatar": null, "color": null, "about": "" }));
     assert!(!t.get(&format!("/api/file/{face2}"), &pat).await.ok());
+}
+
+#[tokio::test]
+async fn storage_unused_files_twins_and_photos() {
+    use crate::storage::{sweep, Sweep};
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    let up = |name: &'static str, body: &'static [u8], who: &str| {
+        axum::http::Request::builder().method("POST").uri("/api/attachment").header("host", "zomello.test").header("origin", "http://zomello.test").header("cookie", who).header("x-name", name).body(Body::from(body)).unwrap()
+    };
+    let send = |name: &'static str, body: &'static [u8], who: String| {
+        let r = t.router.clone();
+        async move { String::from_utf8(r.oneshot(up(name, body, &who)).await.unwrap().into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap() }
+    };
+    let a = send("a.txt", b"the same bytes", sam.clone()).await;
+    let b = send("b.txt", b"the same bytes", sam.clone()).await;
+    let c = send("c.txt", b"nobody uses this", sam.clone()).await;
+    let dir = t.app.config.data_dir.clone();
+    // The same file twice is kept once.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(std::fs::metadata(dir.join(&a)).unwrap().ino(), std::fs::metadata(dir.join(&b)).unwrap().ino());
+    }
+    assert_eq!(std::fs::read(dir.join(&b)).unwrap(), b"the same bytes");
+    for (id, file) in [("sa", &a), ("sb", &b)] {
+        let card = json!({ "id": format!("{id}-c"), "boardId": id, "listId": format!("{id}-l"), "title": "Fence", "attachments": [{ "id": "x", "name": "a.txt", "url": file, "stored": true, "addedAt": 1 }] });
+        let r = t.post("/api/sync", &sam, json!({ "client": "t", "upserts": { "boards": [{ "id": id, "title": id, "color": "#f00" }], "lists": [{ "id": format!("{id}-l"), "boardId": id, "title": "To do", "order": 0 }], "cards": [card] } })).await;
+        assert!(r.ok(), "{}", r.text);
+    }
+    // Admins see what takes room; a file kept under two names counts once.
+    assert_eq!(t.get("/api/admin/storage", &sam).await.status, 403);
+    let st = t.get("/api/admin/storage", &pat).await.json();
+    assert_eq!((st["unused"].as_u64(), st["unusedBytes"].as_u64(), st["files"].as_u64()), (Some(1), Some(16), Some(2)));
+    #[cfg(unix)]
+    assert_eq!(st["other"], 14);
+    assert!(st["database"].as_u64().unwrap() > 0 && st["keepDays"] == 15);
+
+    // A file nothing uses is noted, and removed only after 15 days unused.
+    assert_eq!(sweep(&t.app, Sweep::Daily).await.removed, 0);
+    assert!(dir.join(&c).exists());
+    t.app.db.lock().unwrap().execute("UPDATE unused_files SET since = since - 14 * 86400", []).unwrap();
+    assert_eq!(sweep(&t.app, Sweep::Daily).await.removed, 0);
+    t.app.db.lock().unwrap().execute("UPDATE unused_files SET since = since - 2 * 86400", []).unwrap();
+    let s = sweep(&t.app, Sweep::Daily).await;
+    assert_eq!((s.removed, s.freed, s.unused), (1, 16, 0));
+    assert!(!dir.join(&c).exists() && dir.join(&a).exists() && dir.join(&b).exists());
+
+    // Used again before then: forgotten. Taking one of the twins off its card frees nothing (the other uses the bytes).
+    t.post("/api/sync", &sam, json!({ "deletes": { "cards": ["sa-c"] } })).await;
+    sweep(&t.app, Sweep::Daily).await;
+    #[cfg(unix)]
+    assert_eq!(t.get("/api/admin/storage", &pat).await.json()["unusedBytes"], 0);
+    assert_eq!(t.app.db.lock().unwrap().query_row("SELECT COUNT(*) FROM unused_files", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+
+    // "Remove now" leaves files sent in the last day (they may be about to be used).
+    let d = send("d.txt", b"waiting in a chat box", sam.clone()).await;
+    assert_eq!(t.post("/api/admin/storage/clean", &sam, json!({})).await.status, 403);
+    let r = t.post("/api/admin/storage/clean", &pat, json!({})).await.json();
+    assert_eq!(r["removed"], 0);
+    t.app.db.lock().unwrap().execute("UPDATE attachments SET created = created - 2 * 86400", []).unwrap();
+    let r = t.post("/api/admin/storage/clean", &pat, json!({})).await.json();
+    assert_eq!(r["removed"], 2);
+    assert!(!dir.join(&d).exists() && !dir.join(&a).exists() && dir.join(&b).exists());
+    assert_eq!(std::fs::read(dir.join(&b)).unwrap(), b"the same bytes");
+
+    // Big photos are made smaller unless an admin says otherwise.
+    assert_eq!(t.get("/api/session", &sam).await.json()["shrinkPhotos"], true);
+    assert_eq!(t.post("/api/admin/storage", &sam, json!({ "shrinkPhotos": false })).await.status, 403);
+    assert!(t.post("/api/admin/storage", &pat, json!({ "shrinkPhotos": false })).await.ok());
+    assert_eq!(t.get("/api/session", &sam).await.json()["shrinkPhotos"], false);
+    assert_eq!(t.get("/api/admin/storage", &pat).await.json()["shrinkPhotos"], false);
+}
+
+#[tokio::test]
+async fn backups_are_packed_and_put_back() {
+    let t = T::new();
+    let dir = t.app.config.data_dir.clone();
+    let backups = dir.join("backups");
+    std::fs::create_dir_all(&backups).unwrap();
+    // Three real (small) databases, a day apart.
+    for (day, title) in [("01", "first"), ("02", "second"), ("03", "third")] {
+        let db = rusqlite::Connection::open(backups.join(format!("zomello-2026-12-{day}.db"))).unwrap();
+        db.execute_batch(&format!("CREATE TABLE note (t TEXT); INSERT INTO note VALUES ('{title}');")).unwrap();
+    }
+    crate::storage::pack_backups(&t.app);
+    let mut names = crate::admin::backup_names(&backups);
+    names.sort();
+    assert_eq!(names, ["zomello-2026-12-01.db.gz", "zomello-2026-12-02.db.gz", "zomello-2026-12-03.db"]);
+    assert_eq!(crate::admin::list_backups(&t.app).len(), 3);
+
+    // Not while the server has the database open.
+    assert!(!super::restore(&dir, 1, Some(&"zomello-2026-12-01.db.gz".into())));
+    // A stopped server's data folder: the packed backup goes back, and what it replaces is kept.
+    let other = std::env::temp_dir().join(format!("zomello-test-{}", random_hex(8)));
+    let _cleanup = TempDir(other.clone());
+    std::fs::create_dir_all(other.join("backups")).unwrap();
+    std::fs::copy(backups.join("zomello-2026-12-01.db.gz"), other.join("backups/zomello-2026-12-01.db.gz")).unwrap();
+    std::fs::write(other.join("backups/broken.db"), b"not a database").unwrap();
+    rusqlite::Connection::open(other.join("zomello.db")).unwrap().execute_batch("CREATE TABLE note (t TEXT); INSERT INTO note VALUES ('now');").unwrap();
+    assert!(!super::restore(&other, 1, Some(&"broken.db".into())));
+    assert!(!super::restore(&other, 1, Some(&"missing.db".into())));
+    assert!(super::restore(&other, 1, Some(&"zomello-2026-12-01.db.gz".into())));
+    let note = |p: PathBuf| rusqlite::Connection::open(p).unwrap().query_row("SELECT t FROM note", [], |r| r.get::<_, String>(0)).unwrap();
+    assert_eq!(note(other.join("zomello.db")), "first");
+    let kept = crate::admin::backup_names(&other.join("backups")).into_iter().find(|n| n.starts_with("zomello-before-restore-")).expect("the replaced database is kept");
+    assert_eq!(note(other.join("backups").join(kept)), "now");
 }
 
 #[test]

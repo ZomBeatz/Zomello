@@ -35,6 +35,12 @@
 - **About you:** a short line others see, like what you do here.
 - **Profile card:** click someone's picture or name in the chat, in a comment, in **Share** or in **Teams** to see their picture, username and line. Changes show for everyone right away.
 
+**Saving room**
+- **Big photos are made smaller** when they're attached: photos bigger than 2560 pixels are saved at that size, still sharp on any screen and often a quarter of the size or less. Other files never change. In the app it's in **Settings > Data**; on a Zomello Server, admins decide for everyone in **Admin > Storage**.
+- **Files nothing uses** (Zomello Server), from deleted cards and the like, are removed 15 days after their last use, so a daily backup can still bring them back. **Admin > Storage** shows what takes how much room and the free room on the disk, and **Remove them now** doesn't wait.
+- **The same file sent twice is kept once** (Zomello Server).
+- **Smaller backups** (Zomello Server): daily backups but the newest are packed. `zomello-server restore <backup>` puts one back, packed or not, and keeps the database it replaces. The database also gives back the room deleted things left, by itself.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

@@ -10,6 +10,7 @@ use axum::{
 use futures_util::StreamExt;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
     path::{Component, Path, PathBuf},
@@ -114,28 +115,35 @@ pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Body) -> A
     let abs = app.config.data_dir.join(&rel);
     let dir = abs.parent().unwrap().to_path_buf();
     tokio::fs::create_dir_all(&dir).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
-    let written: Result<(), Response> = async {
+    let written: Result<(String, u64), Response> = async {
         let disk = |e: std::io::Error| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
         let mut f = tokio::fs::File::create(&abs).await.map_err(disk)?;
         let mut stream = body.into_data_stream();
         let mut total = 0u64;
+        let mut hash = Sha256::new();
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.map_err(|_| err(StatusCode::BAD_REQUEST, "The upload stopped before the whole file arrived. Try again."))?;
             total += chunk.len() as u64;
             if total > app.max_upload {
                 return Err(too_big());
             }
+            hash.update(&chunk);
             f.write_all(&chunk).await.map_err(disk)?;
         }
-        f.flush().await.map_err(disk)
+        f.flush().await.map_err(disk)?;
+        Ok((format!("{:x}", hash.finalize()), total))
     }
     .await;
-    if let Err(e) = written {
-        // Don't leave half a file behind (on a full disk it would only take more room).
-        let _ = tokio::fs::remove_dir_all(&dir).await;
-        return Err(e);
-    }
-    app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, user.id, now()]).ok();
+    let (hash, len) = match written {
+        Ok(w) => w,
+        Err(e) => {
+            // Don't leave half a file behind (on a full disk it would only take more room).
+            let _ = tokio::fs::remove_dir_all(&dir).await;
+            return Err(e);
+        }
+    };
+    crate::storage::link_twin(&app, &rel, &hash, len);
+    app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created, hash) VALUES (?, ?, ?, ?)", params![rel, user.id, now(), hash]).ok();
     Ok(rel.into_response())
 }
 
@@ -153,7 +161,9 @@ pub async fn store_bytes(app: &App, name: &str, bytes: &[u8], uploader: &str) ->
         let _ = tokio::fs::remove_dir_all(&dir).await;
         return Err(e.to_string());
     }
-    app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created) VALUES (?, ?, ?)", params![rel, uploader, now()]).ok();
+    let hash = format!("{:x}", Sha256::digest(bytes));
+    crate::storage::link_twin(app, &rel, &hash, bytes.len() as u64);
+    app.db.lock().unwrap().execute("INSERT OR REPLACE INTO attachments (rel, uploader, created, hash) VALUES (?, ?, ?, ?)", params![rel, uploader, now(), hash]).ok();
     Ok(rel)
 }
 

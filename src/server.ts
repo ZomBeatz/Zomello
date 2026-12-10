@@ -1,5 +1,6 @@
 import type { AppData, Board, BoardRole, Card, ID, List, MemberRole, ShareLevel } from "./types";
 import { tr } from "./i18n";
+import { shrinkPhoto } from "./photos";
 
 /**
  * Talking to a Zomello Server (several people, accounts, shared boards). The server marks its page
@@ -54,7 +55,11 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
 
 // ---- Accounts ----
 
-export const getSession = () => api<{ user: SessionUser | null; setupNeeded: boolean; setupCode?: boolean; selfCert?: boolean; version: string }>("/api/session");
+export const getSession = () =>
+  api<{ user: SessionUser | null; setupNeeded: boolean; setupCode?: boolean; selfCert?: boolean; version: string; shrinkPhotos?: boolean }>("/api/session").then((s) => {
+    serverShrinks = s.shrinkPhotos !== false;
+    return s;
+  });
 /** The first (admin) account. A new server asks for the setup code it printed when it started. */
 export const setup = (username: string, displayName: string, password: string, code = "") =>
   api("/api/setup", { method: "POST", json: { username, displayName, password, code } });
@@ -290,6 +295,25 @@ export const admin = {
       publicUrl: string | null;
       selfCert?: boolean;
     }>("/api/admin/info"),
+  /** What takes room: files in use by kind, files nothing uses, the database, backups, free disk space. */
+  storage: () =>
+    api<{
+      pictures: number;
+      videos: number;
+      other: number;
+      files: number;
+      unused: number;
+      unusedBytes: number;
+      keepDays: number;
+      database: number;
+      backups: number;
+      backupCount: number;
+      free: number | null;
+      shrinkPhotos: boolean;
+    }>("/api/admin/storage"),
+  setStorage: (p: { shrinkPhotos: boolean }) => api("/api/admin/storage", { method: "POST", json: p }),
+  /** Remove every file nothing uses now (not ones sent in the last day). */
+  cleanStorage: () => api<{ removed: number; freed: number; unused: number; unusedBytes: number }>("/api/admin/storage/clean", { method: "POST", json: {} }),
 };
 
 // ---- Data & sync ----
@@ -473,7 +497,14 @@ export function subscribe(handlers: {
 
 // ---- Files ----
 
-export async function upload(file: File): Promise<string> {
+/** Whether this server makes big photos smaller when they're attached (an admin can turn it off). */
+let serverShrinks = true;
+export const setServerShrinks = (on: boolean) => void (serverShrinks = on);
+export const serverShrinksPhotos = () => serverShrinks;
+
+/** Send a file to the server (a big photo made smaller first, unless `asIs`: it already was). Returns its path. */
+export async function upload(file: File, opts?: { asIs?: boolean }): Promise<string> {
+  if (serverShrinks && !opts?.asIs) file = await shrinkPhoto(file);
   const res = await fetch("/api/attachment", {
     method: "POST",
     credentials: "same-origin",

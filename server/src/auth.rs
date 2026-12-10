@@ -242,6 +242,8 @@ pub async fn session(State(app): State<App>, headers: HeaderMap) -> ApiResult {
         "setupCode": setup_needed && app.setup_code.is_some(),
         "selfCert": app.config.self_cert,
         "version": env!("CARGO_PKG_VERSION"),
+        // Big photos are made smaller before they're sent, unless an admin turned that off.
+        "shrinkPhotos": crate::storage::shrink_photos(&app.db.lock().unwrap()),
     }));
     // Someone who keeps using Zomello stays signed in: the cookie's 60 days start again.
     match token_from(&headers).filter(|_| user.is_some()) {

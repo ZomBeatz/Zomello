@@ -512,6 +512,16 @@ export function SettingsPage() {
             }}
           />
         </div>
+        {/* On a server, its admin decides this for everyone (Admin > Storage). */}
+        {!isServer && (
+          <>
+            <label className="check-row">
+              <input type="checkbox" checked={!settings.keepPhotos} onChange={(e) => updateSettings({ keepPhotos: !e.target.checked })} />
+              {tr("Make big photos smaller when they're attached")}
+            </label>
+            <p className="muted small">{tr("Photos bigger than {n} pixels are saved at that size: still sharp on any screen, and a fraction of the room. Other files are never changed.", { n: 2560 })}</p>
+          </>
+        )}
         {msg && <p className={`small ${msg.error ? "danger-text" : "ok-text"}`}>{msg.text}</p>}
       </section>
 

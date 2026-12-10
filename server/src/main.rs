@@ -22,6 +22,8 @@
 //!   zomello-server                          run the server
 //!   zomello-server reset-password <user>    set a new password (prompts, or reads ZOMELLO_PASSWORD)
 //!   zomello-server create-admin <user>      add an admin account (same password prompt)
+//!   zomello-server restore <backup>         put a backup back (stop the server first); a daily backup's name
+//!                                           or a path, .db or .db.gz; the database it replaces is kept
 //!   zomello-server health                   exit 0 if the server on ZOMELLO_PORT answers (Docker health check)
 //!   zomello-server install                  start with the computer (Windows startup task, macOS LaunchAgent,
 //!                                           Linux systemd service), and start now
@@ -39,6 +41,7 @@ mod platform;
 mod files;
 mod forms;
 mod sharing;
+mod storage;
 mod social;
 mod sync;
 mod teams;
@@ -252,6 +255,8 @@ fn router(app: App) -> Router {
         .route("/api/admin/boards/{id}/members", post(admin::add_member))
         .route("/api/admin/info", get(admin::info))
         .route("/api/admin/backup", get(admin::backup))
+        .route("/api/admin/storage", get(storage::info).post(storage::set))
+        .route("/api/admin/storage/clean", post(storage::clean))
         // Files are written to disk as they arrive, so a big one doesn't need that much memory.
         .route("/api/attachment", post(files::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/file/{*rel}", get(files::file))
@@ -264,7 +269,7 @@ fn router(app: App) -> Router {
         .with_state(app)
 }
 
-/// Keep a daily copy of the database (last 14 kept) in the data folder's `backups`.
+/// Keep a daily copy of the database (last 14 kept) in the data folder's `backups`, then tidy up (see storage.rs).
 async fn daily_backups(app: App) {
     loop {
         let name = format!("zomello-{}.db", today());
@@ -281,6 +286,7 @@ async fn daily_backups(app: App) {
                         let old = daily.remove(0);
                         let _ = std::fs::remove_file(app.config.data_dir.join("backups").join(old));
                     }
+                    storage::daily(&app).await;
                 }
                 Err(e) => eprintln!("backup failed: {e}"),
             }
@@ -346,7 +352,7 @@ fn command(conn: &rusqlite::Connection, args: &[String]) -> bool {
             true
         }
         Some(other) => {
-            eprintln!("Unknown command: {other}. Commands: install, uninstall, reset-password <user>, create-admin <user>, health.");
+            eprintln!("Unknown command: {other}. Commands: install, uninstall, reset-password <user>, create-admin <user>, restore <backup>, health.");
             std::process::exit(2);
         }
         None => false,
@@ -356,9 +362,13 @@ fn command(conn: &rusqlite::Connection, args: &[String]) -> bool {
 /// `zomello-server health`: ask the running server for its session page over plain http (the port
 /// answers http even when https is on), so the container needs no curl or shell.
 fn health() -> ! {
-    use std::io::{Read, Write};
     let port = env("ZOMELLO_PORT").and_then(|p| p.parse::<u16>().ok()).unwrap_or(7311);
-    let ok = (|| {
+    std::process::exit(if server_answers(port) { 0 } else { 1 })
+}
+
+fn server_answers(port: u16) -> bool {
+    use std::io::{Read, Write};
+    (|| {
         let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).ok()?;
         s.set_read_timeout(Some(std::time::Duration::from_secs(5))).ok()?;
         s.write_all(b"GET /api/session HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").ok()?;
@@ -366,8 +376,92 @@ fn health() -> ! {
         s.read_exact(&mut head).ok()?;
         Some(head.ends_with(b"200"))
     })()
-    .unwrap_or(false);
-    std::process::exit(if ok { 0 } else { 1 })
+    .unwrap_or(false)
+}
+
+/// Whether a running server has the database open (a second Zomello Server in another container, say).
+fn database_in_use(path: &std::path::Path) -> bool {
+    let Ok(db) = rusqlite::Connection::open(path) else { return false };
+    // A server holds the file open: taking it for ourselves alone fails right away.
+    match db.execute_batch("PRAGMA busy_timeout = 0; PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; COMMIT;") {
+        Err(rusqlite::Error::SqliteFailure(e, _)) => matches!(e.code, rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked),
+        _ => false,
+    }
+}
+
+/// `zomello-server restore <backup>`: put a backup back, with the server stopped. Takes a daily backup's
+/// name or any path, packed (.db.gz) or not. The database it replaces is kept in `backups`.
+fn restore(data_dir: &std::path::Path, port: u16, file: Option<&String>) -> bool {
+    use std::io::Read;
+    let backups = data_dir.join("backups");
+    let Some(file) = file else {
+        eprintln!("usage: zomello-server restore <backup>   (stop the server first)");
+        let mut names: Vec<String> = admin::backup_names(&backups);
+        names.sort();
+        if !names.is_empty() {
+            eprintln!("Backups in {}:", backups.display());
+        }
+        for n in names.iter().rev() {
+            eprintln!("  {n}");
+        }
+        return false;
+    };
+    let db_path = data_dir.join("zomello.db");
+    if server_answers(port) || (db_path.exists() && database_in_use(&db_path)) {
+        eprintln!("Zomello Server is running. Stop it first, then run this again.");
+        return false;
+    }
+    let Some(src) = [PathBuf::from(file), backups.join(file)].into_iter().find(|p| p.is_file()) else {
+        eprintln!("Can't find {file} (looked in {} too).", backups.display());
+        return false;
+    };
+    let part = data_dir.join("zomello.db.restoring");
+    let copied = (|| -> std::io::Result<()> {
+        let input = std::fs::File::open(&src)?;
+        let mut out = std::fs::File::create(&part)?;
+        if src.extension().is_some_and(|e| e == "gz") {
+            std::io::copy(&mut flate2::read::GzDecoder::new(input), &mut out)?;
+        } else {
+            std::io::copy(&mut std::io::BufReader::new(input), &mut out)?;
+        }
+        out.sync_all()
+    })();
+    let mut head = [0u8; 16];
+    let looks_right = copied.is_ok() && std::fs::File::open(&part).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"SQLite format 3\0";
+    if !looks_right {
+        let _ = std::fs::remove_file(&part);
+        match copied {
+            Err(e) => eprintln!("Couldn't read {}: {e}", src.display()),
+            Ok(()) => eprintln!("{} isn't a Zomello backup.", src.display()),
+        }
+        return false;
+    }
+    // Keep what's there now, with its write-ahead log (which belongs to it).
+    let _ = std::fs::create_dir_all(&backups);
+    let kept = backups.join(format!("zomello-before-restore-{}.db", stamp()));
+    if db_path.exists() {
+        if let Err(e) = std::fs::rename(&db_path, &kept) {
+            let _ = std::fs::remove_file(&part);
+            eprintln!("Couldn't move the current database aside: {e}");
+            return false;
+        }
+        for side in ["-wal", "-shm"] {
+            let from = data_dir.join(format!("zomello.db{side}"));
+            if from.exists() {
+                let _ = std::fs::rename(&from, backups.join(format!("{}{side}", kept.file_name().unwrap_or_default().to_string_lossy())));
+            }
+        }
+    }
+    if let Err(e) = std::fs::rename(&part, &db_path) {
+        eprintln!("Couldn't put the backup in place: {e}");
+        return false;
+    }
+    println!("Put back {}.", src.display());
+    if kept.exists() {
+        println!("The database it replaced is in {}.", kept.display());
+    }
+    println!("Start Zomello Server again.");
+    true
 }
 
 #[tokio::main]
@@ -384,6 +478,7 @@ async fn main() {
     match args.first().map(String::as_str) {
         Some("install") => std::process::exit(if platform::install(&data_dir, port) { 0 } else { 1 }),
         Some("uninstall") => std::process::exit(if platform::uninstall() { 0 } else { 1 }),
+        Some("restore") => std::process::exit(if restore(&data_dir, port, args.get(1)) { 0 } else { 1 }),
         _ => {}
     }
     let conn = db::open(&data_dir.join("zomello.db")).expect("can't open the database");

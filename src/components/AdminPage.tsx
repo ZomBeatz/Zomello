@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 
-import { Copy, Download, KeyRound, Link2, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
-import { admin, me, type AdminBoard, type AdminUser, type SignInLink } from "../server";
+import { Copy, Download, Eraser, HardDrive, KeyRound, Link2, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
+import { admin, me, setServerShrinks, type AdminBoard, type AdminUser, type SignInLink } from "../server";
 import { CertHint } from "./ServerGate";
 import { JoinLink, SafetyPanel } from "./Social";
 import { useStore } from "../store";
 import { ask, Avatar, InlineEdit } from "./ui";
 import { copyText } from "./Markdown";
-import { tr, trx, formatDistanceToNow } from "../i18n";
+import { plural, tr, trx, formatDistanceToNow } from "../i18n";
 
-const bytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+const bytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 0 ? `${Math.max(1, Math.round(n / 1e3))} KB` : "0 KB");
 const ago = (secs: number | null) => (secs ? formatDistanceToNow(secs * 1000, { addSuffix: true }) : "never");
 
 /** What to send someone so they can sign in: the address, their account, and where to use it. */
@@ -142,7 +142,7 @@ export function AdminPage() {
             <span className="muted">{trx("Zomello Server {version}", { version: info.version })}</span>
           </div>
           <p className="muted small">
-            {tr("Everything lives in")}{" "}<code>{info.dataDir}</code>{" "}{tr("(the database plus attached files). A copy of the database is kept every day in its")}{" "}<code>{tr("backups")}</code>{" "}{tr("folder (last 14).")}
+            {tr("Everything lives in")}{" "}<code>{info.dataDir}</code>{" "}{tr("(the database plus attached files). A copy of the database is kept every day in its")}{" "}<code>{tr("backups")}</code>{" "}{tr("folder (last 14; all but the newest are packed to take less room).")}
           </p>
           <div className="row gap-sm wrap">
             <a className="btn sm" href="/api/admin/backup" download>
@@ -153,6 +153,8 @@ export function AdminPage() {
           {info.selfCert && <CertHint />}
         </section>
       )}
+
+      {info && <StoragePanel key={info.attachmentBytes} />}
 
       <section className="panel">
         <h3>{tr("People")}</h3>
@@ -439,5 +441,85 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
         </button>
       </div>
     </form>
+  );
+}
+
+/** What takes room on the server, files nothing uses any more, and whether big photos are made smaller. */
+function StoragePanel() {
+  const [s, setS] = useState<Awaited<ReturnType<typeof admin.storage>> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = (t: string) => useStore.getState().toast(t);
+  const load = () => admin.storage().then(setS, (e) => toast(String(e instanceof Error ? e.message : e)));
+  useEffect(() => void load(), []);
+  if (!s) return null;
+  const files = (n: number) => plural(n, tr("file"), tr("files"));
+  const rows: [string, number][] = [
+    [tr("Pictures"), s.pictures],
+    [tr("Videos"), s.videos],
+    [tr("Other files"), s.other],
+    [tr("Database"), s.database],
+    [tr("Backups ({n})", { n: s.backupCount }), s.backups],
+  ];
+  if (s.unused) rows.push([tr("Files nothing uses"), s.unusedBytes]);
+  const removeNow = async () => {
+    if (!(await ask(tr("Remove {files} nothing uses ({size}) now? If you later put back an older backup, its cards will be missing what's removed.", { files: files(s.unused), size: bytes(s.unusedBytes) }), { okText: tr("Remove"), danger: true }))) return;
+    setBusy(true);
+    try {
+      const r = await admin.cleanStorage();
+      toast(r.removed ? tr("Removed {files}, {size} freed", { files: files(r.removed), size: bytes(r.freed) }) : tr("Nothing to remove yet: files sent in the last day stay."));
+    } catch (e) {
+      toast(String(e instanceof Error ? e.message : e));
+    }
+    setBusy(false);
+    await load();
+  };
+  return (
+    <section className="panel" id="admin-storage">
+      <h3>
+        <HardDrive size={15} />{" "}{tr("Storage")}
+      </h3>
+      <dl className="storage-list">
+        {rows.map(([label, n]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{bytes(n)}</dd>
+          </div>
+        ))}
+        {s.free !== null && (
+          <div className="storage-free">
+            <dt>{tr("Free on the disk")}</dt>
+            <dd>{bytes(s.free)}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="muted small">
+        {s.unused
+          ? tr("{files} nothing uses any more (from deleted cards and the like). Unused files are removed {days} days after their last use, so a daily backup can still bring them back. The same file sent twice is kept once.", { files: files(s.unused), days: s.keepDays })
+          : tr("Every stored file is in use. Files nothing uses any more are removed {days} days after their last use, and the same file sent twice is kept once.", { days: s.keepDays })}
+      </p>
+      {s.unused > 0 && (
+        <button className="btn sm" disabled={busy} onClick={() => void removeNow()}>
+          <Eraser size={14} />{" "}{tr("Remove them now")}
+        </button>
+      )}
+      <label className="check-row">
+        <input
+          type="checkbox"
+          checked={s.shrinkPhotos}
+          onChange={async (e) => {
+            const on = e.target.checked;
+            try {
+              await admin.setStorage({ shrinkPhotos: on });
+              setServerShrinks(on);
+              setS({ ...s, shrinkPhotos: on });
+            } catch (er) {
+              toast(String(er instanceof Error ? er.message : er));
+            }
+          }}
+        />
+        {tr("Make big photos smaller when they're attached")}
+      </label>
+      <p className="muted small">{tr("For everyone on this server: photos bigger than {n} pixels are saved at that size, still sharp on any screen and a fraction of the room. Other files are never changed. Turn it off to keep photos exactly as they're sent (for printing, say).", { n: 2560 })}</p>
+    </section>
   );
 }

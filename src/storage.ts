@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { planLink, runsWhenOpened } from "./safeOpen";
 import { isRemote, remoteFileUrl, remoteLoad, remoteSave, remoteUpload } from "./remote";
-import { fileUrl as serverFileUrl, isServer, loadData as serverLoad, upload as serverUpload } from "./server";
+import { fileUrl as serverFileUrl, isServer, loadData as serverLoad, serverShrinksPhotos, upload as serverUpload } from "./server";
 import { tr } from "./i18n";
+import { photoType, shrinkingHere, shrinkPhoto } from "./photos";
 
 /** True when running inside the Tauri shell; false in a plain browser (vite dev). */
 /**
@@ -279,7 +280,17 @@ export async function openExternal(target: string): Promise<void> {
 
 /** Copy a file into Zomello's storage. Returns the value to keep in `Attachment.url`. */
 export async function storeFile(file: File): Promise<string> {
-  if (isServer) return serverUpload(file);
+  return (await storeFileInfo(file)).url;
+}
+
+/** Copy a file into Zomello's storage, a big photo made smaller first (see photos.ts): where it's kept, and its size and type. */
+export async function storeFileInfo(file: File): Promise<{ url: string; size: number; mime: string }> {
+  if (isServer ? serverShrinksPhotos() : shrinkingHere()) file = await shrinkPhoto(file);
+  return { url: await keep(file), size: file.size, mime: file.type };
+}
+
+async function keep(file: File): Promise<string> {
+  if (isServer) return serverUpload(file, { asIs: true });
   if (isRemote) return remoteUpload(file);
   if (inTauri) {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -296,6 +307,17 @@ export async function storeFile(file: File): Promise<string> {
 
 /** Copy a file into storage by its path (drops from a file manager only give us the path). */
 export async function storeFromPath(path: string): Promise<{ rel: string; name: string; size: number }> {
+  const name = path.split(/[\\/]/).pop() || "file";
+  // A big photo goes through the app so it can be made smaller; everything else is copied as it is.
+  if (shrinkingHere() && photoType({ name, type: "" })) {
+    try {
+      const f = await fileFromPath(path);
+      const small = await shrinkPhoto(new File([f], name, { type: photoType({ name, type: "" })! }));
+      if (small.size < f.size) return { rel: await storeFile(small), name, size: small.size };
+    } catch {
+      /* copy it as it is */
+    }
+  }
   return invoke("store_file_from_path", { path });
 }
 

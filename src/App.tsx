@@ -40,6 +40,7 @@ import { isRemote } from "./remote";
 import { isServer, loadData as serverLoadData, RELOAD_EVENT, subscribe as serverSubscribe } from "./server";
 import { useInvites } from "./invites";
 import { PEOPLE_EVENT, usePeople } from "./people";
+import { keepPhotosHere } from "./photos";
 import { ProfileHost } from "./components/Profile";
 import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
@@ -130,6 +131,9 @@ export default function App() {
     if (!loaded || isExtraWindow) return;
     return installShareIn();
   }, [loaded]);
+
+  // Big photos are made smaller when they're attached, unless you said to keep them (Settings > Data).
+  useEffect(() => keepPhotosHere(!!settings.keepPhotos), [settings.keepPhotos]);
 
   // Zomello Server: everyone's pictures, colors and lines.
   useEffect(() => {

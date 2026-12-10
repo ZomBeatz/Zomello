@@ -460,6 +460,8 @@ export interface Settings {
   servers?: ServerEntry[];
   /** Feature groups turned on or off in Settings > Features (see features.ts). Missing = on. */
   features?: Partial<Record<import("./features").Feature, boolean>>;
+  /** Keep attached photos as they are; normally big ones are made smaller (in the app; a server decides for itself). */
+  keepPhotos?: boolean;
 }
 
 export type AppStyle = "classic" | "bassdrop" | "partycat" | "undead" | "campfire" | "walkie" | "dialup" | "nicelist";
