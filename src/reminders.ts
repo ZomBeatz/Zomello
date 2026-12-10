@@ -50,14 +50,17 @@ function liveCards(data: AppData): Card[] {
   );
 }
 
-function digestText(data: AppData, live: Card[], day: string): string | null {
+/** The daily summary: what's due today and late for me, or null when nothing is. */
+export function digestText(data: AppData, live: Card[], day: string): string | null {
   const me = data.settings.me;
   const relevant = live.filter((c) => !me || c.assignees.length === 0 || c.assignees.includes(me));
   const late = relevant.filter((c) => !!c.dueDate && c.dueDate < day).length;
   const today = relevant.filter((c) => c.dueDate === day).length;
   if (!late && !today) return null;
-  const parts = [today && tr("{today} due today", { today }), late && `${late} late`].filter(Boolean);
-  return `${parts.join(", ")}. Open My Tasks to see them.`;
+  // Whole sentences, so each language can put the words in its own order.
+  if (today && late) return tr("{today} due today, {late} late. Open My Tasks to see them.", { today, late });
+  if (today) return tr("{today} due today. Open My Tasks to see them.", { today });
+  return tr("{late} late. Open My Tasks to see them.", { late });
 }
 
 export function checkReminders() {

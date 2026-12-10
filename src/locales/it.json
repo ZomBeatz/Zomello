@@ -1871,7 +1871,6 @@
     "Use the https:// address, so your boards travel encrypted.": "Usa l'indirizzo https://, così le tue bacheche viaggiano cifrate.",
     "Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the {deviceWord}'s Settings → Privacy & Security → Local Network → Zomello, then try again.": "Zomello ha bisogno del permesso per raggiungere i dispositivi sulla tua rete Wi‑Fi. Consentilo in Impostazioni del {deviceWord} → Privacy e sicurezza → Rete locale → Zomello, poi riprova.",
     "Zomello needs permission to reach devices on your Wi‑Fi. Allow it in the {deviceWord}'s Settings → Apps → Zomello → Permissions → Nearby devices (or Local network), then try again.": "Zomello ha bisogno del permesso per raggiungere i dispositivi sulla tua rete Wi‑Fi. Consentilo in Impostazioni del {deviceWord} → App → Zomello → Autorizzazioni → Dispositivi nelle vicinanze (o Rete locale), poi riprova.",
-    "{today} due today": "{today} in scadenza oggi",
     "{board} · due {prettyDate}": "{board} · scadenza {prettyDate}",
     "Zomello: your day": "Zomello: la tua giornata",
     "Snooze 1 hour": "Rimanda di 1 ora",
@@ -2541,6 +2540,9 @@
     "This browser only allows them on a secure (https) address of the server.": "Questo browser le permette solo su un indirizzo sicuro (https) del server.",
     "This is set where the server runs (ZOMELLO_PUSH_RELAY).": "È impostato dove gira il server (ZOMELLO_PUSH_RELAY).",
     "This version of the app can't get notifications while it's closed.": "Questa versione dell'app non può ricevere notifiche quando è chiusa.",
-    "Your browser blocks notifications from this site. Allow them in the site's settings (the icon left of the address), then try again.": "Il browser blocca le notifiche di questo sito. Consentile nelle impostazioni del sito (l'icona a sinistra dell'indirizzo), poi riprova."
+    "Your browser blocks notifications from this site. Allow them in the site's settings (the icon left of the address), then try again.": "Il browser blocca le notifiche di questo sito. Consentile nelle impostazioni del sito (l'icona a sinistra dell'indirizzo), poi riprova.",
+    "{today} due today, {late} late. Open My Tasks to see them.": "{today} in scadenza oggi, {late} in ritardo. Apri Le mie attività per vederle.",
+    "{today} due today. Open My Tasks to see them.": "{today} in scadenza oggi. Apri Le mie attività per vederle.",
+    "{late} late. Open My Tasks to see them.": "{late} in ritardo. Apri Le mie attività per vederle."
   }
 }
