@@ -125,9 +125,10 @@ fn local(days: i64, mins: i64) -> String {
     format!("{}T{:02}{:02}00", ymd(days), m / 60, m % 60)
 }
 
-/// Text in a calendar line: backslashes, commas, semicolons and line breaks escaped.
+/// Text in a calendar line: backslashes, commas, semicolons and line breaks (a lone \r too) escaped, so nothing a
+/// card says can start a line of its own.
 fn text(s: &str) -> String {
-    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace("\r\n", "\\n").replace('\n', "\\n")
+    s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace("\r\n", "\\n").replace(['\r', '\n'], "\\n")
 }
 
 /// Calendar lines are at most 75 bytes; longer ones continue on the next line after a space.
@@ -195,7 +196,8 @@ pub fn ics(boards: &[Value], lists: &[Value], cards: &[Value], stamp_secs: i64) 
         let id = c["id"].as_str().unwrap_or("card");
         for l in [
             "BEGIN:VEVENT".to_string(),
-            format!("UID:{id}@zomello"),
+            // Card ids come from the app: escaped like any text, so an odd one can't add lines.
+            format!("UID:{}@zomello", text(id)),
             format!("DTSTAMP:{stamp}"),
             dtstart,
             dtend,
@@ -240,5 +242,10 @@ mod tests {
         assert!(ics.contains("DTSTART;VALUE=DATE:20261028") && ics.contains("DTEND;VALUE=DATE:20261031"));
         assert!(!ics.contains("Done one") && !ics.contains("No date"));
         assert!(ics.lines().all(|l| l.len() <= 76));
+        // Line breaks in what people type (or in a made-up id) stay inside their own line.
+        let odd = vec![json!({ "id": "x\r\nBEGIN:VEVENT", "boardId": "b", "listId": "l", "title": "a\rSUMMARY:b", "dueDate": "2026-10-28" })];
+        let ics = super::ics(&boards, &lists, &odd, 0);
+        assert!(ics.lines().all(|l| !l.starts_with("SUMMARY:b") && !l.starts_with("BEGIN:VEVENT") || l == "BEGIN:VEVENT"), "{ics}");
+        assert_eq!(ics.matches("BEGIN:VEVENT").count(), 2, "{ics}");
     }
 }

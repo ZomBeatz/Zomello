@@ -82,12 +82,15 @@ pub fn self_signed(data_dir: &Path, hosts: Option<&str>) -> Arc<rustls::ServerCo
             let (y, m, d) = day(3650);
             p.not_after = rcgen::date_time_ymd(y, m, d);
             let cert = p.self_signed(&key).unwrap().pem();
-            std::fs::write(dir.join("ca-key.pem"), key.serialize_pem()).expect("write CA key");
+            // Readable only by the server's own account from the moment it exists (not written first, then locked).
+            let mut f = std::fs::OpenOptions::new();
+            f.write(true).create(true).truncate(true);
             #[cfg(unix)]
             {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(dir.join("ca-key.pem"), std::fs::Permissions::from_mode(0o600));
+                use std::os::unix::fs::OpenOptionsExt;
+                f.mode(0o600);
             }
+            std::io::Write::write_all(&mut f.open(dir.join("ca-key.pem")).expect("write CA key"), key.serialize_pem().as_bytes()).expect("write CA key");
             std::fs::write(dir.join("ca.pem"), &cert).expect("write CA");
             (cert, key)
         }

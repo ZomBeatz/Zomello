@@ -53,6 +53,11 @@
 - **Time tracking off means off:** with it off in **Settings > Features**, a card's Time part, the time on cards and in My Tasks, and the Time tracked chart are hidden, even for cards that already have tracked time. The time is kept and comes back when it's turned on. A timer that's still running stays visible, so it can be stopped.
 - **Customize > Card details window** no longer lists parts of features that are turned off.
 
+**Fixes**
+- Updated parts Zomello is built on that had security fixes: the one that cleans up notes and comments before they're shown, and the server's and desktop app's JSON and web address readers (a crafted request could crash the server).
+- Calendar links (Zomello Server): line breaks or odd card ids can't add anything to the calendar file anymore.
+- The key a server makes for its own HTTPS certificates is private to the server from the moment it's written.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.
