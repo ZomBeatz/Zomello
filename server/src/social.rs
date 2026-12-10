@@ -97,10 +97,10 @@ pub fn mentions(text: &str) -> BTreeSet<String> {
     text.split("@[user:").skip(1).filter_map(|s| s.split_once(']').map(|(id, _)| id.to_string())).filter(|id| id.len() <= 64).collect()
 }
 
-/// Put something in someone's inbox (not your own doing, and not from someone they blocked).
+/// Put something in someone's inbox (not your own doing, not from someone they blocked, and not a kind they turned off).
 #[allow(clippy::too_many_arguments)]
 pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, card: Option<&str>, from: &db::User, text: &str) {
-    if to == from.id || is_blocked(db, to, &from.id) {
+    if to == from.id || is_blocked(db, to, &from.id) || turned_off(db, to, kind) {
         return;
     }
     let text: String = text.chars().take(300).collect();
@@ -113,6 +113,32 @@ pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, car
     // The newest 200 are kept.
     db.execute("DELETE FROM inbox WHERE user_id = ?1 AND id NOT IN (SELECT id FROM inbox WHERE user_id = ?1 ORDER BY id DESC LIMIT 200)", [to]).ok();
     app.send(Event { users: vec![to.to_string()], kind: "inbox", from: String::new(), json: "{}".into() });
+}
+
+/// The choice in Settings > Notifications that an inbox item follows (see the app's notifications.ts).
+fn notify_group(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "assigned" => "assigned",
+        "mention" => "mention",
+        "comment" => "comment",
+        "request" => "request",
+        "done" | "moved" | "due" => "changes",
+        "chat-mention" | "chat-reply" => "chatMention",
+        "invite" | "team" | "teamBoard" => "people",
+        _ => return None, // reports always reach the admins
+    })
+}
+
+/// Did `user` pick Off for this kind (Settings > Notifications, Advanced)? Then it doesn't go in their inbox at all.
+fn turned_off(db: &Connection, user: &str, kind: &str) -> bool {
+    let Some(group) = notify_group(kind) else { return false };
+    db.query_row(
+        "SELECT 1 FROM user_docs WHERE user_id = ?1 AND json_extract(data, '$.settings.notify.mode') = 'advanced'
+           AND json_extract(data, '$.settings.notify.kinds.' || ?2) = 'off'",
+        params![user, group],
+        |_| Ok(()),
+    )
+    .is_ok()
 }
 
 /// Has `user` blocked `other`?

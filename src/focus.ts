@@ -1,5 +1,6 @@
 import { useStore } from "./store";
 import { notify } from "./storage";
+import { mayPop } from "./notifications";
 import { tr } from "./i18n";
 
 /** A short three-note chime made with WebAudio (no sound files needed). */
@@ -32,7 +33,8 @@ export function startFocusWatcher() {
     if (!f?.endsAt || f.endsAt > Date.now()) return;
     st.endFocus(true);
     if (st.data.settings.focusSound) playChime();
-    void notify(tr("Time's up"), tr("{label}: {round} minutes done.", { label: f.label, round: Math.round(f.durationMs / 60_000) }));
+    if (mayPop(st.data.settings, "focus"))
+      void notify(tr("Time's up"), tr("{label}: {round} minutes done.", { label: f.label, round: Math.round(f.durationMs / 60_000) }));
   };
   tick();
   const t = setInterval(tick, 1000);

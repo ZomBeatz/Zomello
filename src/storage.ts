@@ -377,7 +377,8 @@ export async function cleanupStoredFiles(referenced: Set<string>): Promise<numbe
 }
 
 // ---- Notifications ----
-export async function notify(title: string, body: string): Promise<void> {
+/** A notification from the system. `onClick` (in a browser) runs when it's clicked. See notifications.ts for when. */
+export async function notify(title: string, body: string, onClick?: () => void): Promise<void> {
   if (isRemote) return; // reminders come from the computer
   if (inTauri) {
     const n = await import("@tauri-apps/plugin-notification");
@@ -389,5 +390,12 @@ export async function notify(title: string, body: string): Promise<void> {
   }
   if (!("Notification" in window)) return;
   if (Notification.permission === "default") await Notification.requestPermission();
-  if (Notification.permission === "granted") new Notification(title, { body });
+  if (Notification.permission !== "granted") return;
+  const n = new Notification(title, { body });
+  if (onClick)
+    n.onclick = () => {
+      window.focus();
+      onClick();
+      n.close();
+    };
 }

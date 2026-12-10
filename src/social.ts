@@ -5,6 +5,8 @@ import { refText } from "./refs";
 import type { Comment, ID, List } from "./types";
 import { uid } from "./utils";
 import { tr } from "./i18n";
+import { featureOn } from "./features";
+import { chatNotify, firstTime, howNotified, inboxKind, inFront, tell } from "./notifications";
 
 /** The people side of a Zomello Server: inbox, board chats, following, blocking and the house rules. */
 
@@ -57,7 +59,8 @@ interface Social {
   insert: { label: string; token: string } | null;
   refresh(): Promise<void>;
   loadChat(boardId: ID, older?: boolean): Promise<void>;
-  onChat(e: { boardId: ID; message?: Message; deleted?: number }): void;
+  /** `new`: a message just sent (not an edit or a reaction). */
+  onChat(e: { boardId: ID; message?: Message; deleted?: number; new?: boolean }): void;
   markRead(boardId: ID): void;
 }
 
@@ -84,8 +87,7 @@ export const useSocial = create<Social>((set, get) => ({
       const known = new Set(get().inbox.map((i) => i.id));
       const fresh = s.inbox.filter((i) => !i.seen && !known.has(i.id));
       set({ inbox: s.inbox, unread: s.chats, blocked: s.blocked, watching: s.watching, agreed: s.agreed, houseRules: s.houseRules, ownRules: s.ownRules, reports: s.reports });
-      if (primed && fresh.length)
-        useStore.getState().toast(inboxLine(fresh[0]), { key: "inbox", action: { label: tr("Open"), run: () => openInboxItem(fresh[0]) } });
+      if (primed && fresh.length) announce(fresh);
       primed = true;
     } catch {
       /* offline: the next update tries again */
@@ -101,7 +103,7 @@ export const useSocial = create<Social>((set, get) => ({
     }));
   },
 
-  onChat({ boardId, message, deleted }) {
+  onChat({ boardId, message, deleted, new: isNew }) {
     const chat = get().chats[boardId];
     if (chat) {
       let messages = chat.messages;
@@ -110,6 +112,7 @@ export const useSocial = create<Social>((set, get) => ({
       else if (message && message.id > (messages.at(-1)?.id ?? 0)) messages = [...messages, message];
       set((s) => ({ chats: { ...s.chats, [boardId]: { ...chat, messages } } }));
     }
+    if (isNew && message) announceMessage(boardId, message);
     void get().refresh();
   },
 
@@ -123,6 +126,56 @@ export const useSocial = create<Social>((set, get) => ({
 }));
 
 const post = (path: string, json: unknown = {}) => api(path, { method: "POST", json });
+
+/** Reading this board's chat right now (so there's nothing to tell). */
+function lookingAtChat(boardId: ID | null): boolean {
+  const { route } = useStore.getState();
+  return !!boardId && inFront() && useSocial.getState().chatOpen && route.page === "board" && route.boardId === boardId;
+}
+
+/** New things in the inbox, told the way Settings > Notifications says (reports always). */
+function announce(fresh: InboxItem[]) {
+  const s = useStore.getState().data.settings;
+  const told = fresh.filter((i) => {
+    const kind = inboxKind(i.kind);
+    if (!kind) return true;
+    if (kind !== "chatMention") return howNotified(s, kind) === "pop";
+    // A mention or reply in a chat follows that chat's choice; told once if the message itself was told.
+    if (!featureOn(s, "chat") || lookingAtChat(i.boardId) || (i.boardId && chatNotify(s, i.boardId) === "none")) return false;
+    return firstTime(`chat:${i.boardId}:${i.text.slice(0, 80)}`);
+  });
+  if (!told.length) return;
+  const first = told[0];
+  const line = inboxLine(first);
+  tell({
+    title: told.length > 1 ? tr("{line} (and {more} more)", { line, more: told.length - 1 }) : line,
+    body: inboxPreview(first),
+    open: () => openInboxItem(first),
+  });
+}
+
+/** A new chat message, told when its chat tells every message and you aren't reading it. */
+function announceMessage(boardId: ID, m: Message) {
+  const st = useStore.getState();
+  const s = st.data.settings;
+  if (isMine(m.userId) || useSocial.getState().blocked.includes(m.userId) || !featureOn(s, "chat")) return;
+  if (chatNotify(s, boardId) !== "all" || lookingAtChat(boardId)) return;
+  if (!firstTime(`chat:${boardId}:${m.text.slice(0, 80)}`)) return;
+  const board = st.data.boards[boardId]?.title ?? tr("a board");
+  tell({
+    title: tr("{author} in the chat of “{board}”", { author: m.author, board }),
+    body: refText(m.text).replace(/\s+/g, " ").slice(0, 140) || m.files.map((f) => f.name).join(", "),
+    open: () => openChat(boardId),
+  });
+}
+
+/** A board, with its chat open. */
+export function openChat(boardId: ID) {
+  const st = useStore.getState();
+  if (!st.data.boards[boardId]) return;
+  st.navigate({ page: "board", boardId });
+  useSocial.setState({ chatOpen: true });
+}
 
 export const chatApi = {
   send: (boardId: ID, m: { text: string; files?: { url: string; name: string }[]; replyTo?: number }) => api<Message>(`/api/boards/${boardId}/chat`, { method: "POST", json: m }),
@@ -201,6 +254,12 @@ export function openInboxItem(i: InboxItem) {
   if (i.boardId && st.data.boards[i.boardId]) st.navigate({ page: "board", boardId: i.boardId });
   if (i.cardId) st.openCard(i.cardId);
   else useSocial.setState({ chatOpen: true });
+}
+
+/** Settings, at Notifications. */
+export function openNotificationSettings() {
+  useStore.getState().navigate({ page: "settings" });
+  setTimeout(() => document.getElementById("set-reminders")?.scrollIntoView({ block: "start" }), 50);
 }
 
 /** Settings, at Teams. */

@@ -169,7 +169,8 @@ pub async fn post(State(app): State<App>, headers: HeaderMap, Path(board): Path<
         social::notify(&app, &db, &who, "chat-reply", &board, None, &user, &text);
     }
     let m = message(&db, id).unwrap_or(Value::Null);
-    tell(&app, &db, &board, json!({ "boardId": board, "message": m }));
+    // "new": a message just sent (edits and reactions send the message again without it), for notifications.
+    tell(&app, &db, &board, json!({ "boardId": board, "message": m, "new": true }));
     Ok(Json(m).into_response())
 }
 

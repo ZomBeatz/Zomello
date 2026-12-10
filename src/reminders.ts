@@ -4,6 +4,7 @@ import { useStore } from "./store";
 import { isApplePhoneOrTablet, isMobileApp, notify } from "./storage";
 import type { AppData, Card } from "./types";
 import { prettyDate, toISO, todayISO } from "./utils";
+import { howNotified } from "./notifications";
 import { tr } from "./i18n";
 
 /**
@@ -65,9 +66,11 @@ export function checkReminders() {
   const sent = loadSent();
   const now = localNow();
   const live = liveCards(data);
+  // Card reminders can be turned off in Settings > Notifications (Advanced). Quiet hours don't hold them: you set the time.
+  const cardReminders = howNotified(data.settings, "reminder") === "pop";
 
   for (const c of live) {
-    if (!c.reminder || c.reminder > now.dateTime) continue;
+    if (!cardReminders || !c.reminder || c.reminder > now.dateTime) continue;
     const key = `r:${c.id}:${c.reminder}`;
     if (sent.has(key)) continue;
     sent.add(key);
@@ -117,8 +120,9 @@ export async function scheduleOnPhone(data: AppData) {
   const now = Date.now();
   if (r.enabled) {
     const live = liveCards(data);
+    const cardReminders = howNotified(data.settings, "reminder") === "pop";
     for (const c of live) {
-      if (!c.reminder) continue;
+      if (!cardReminders || !c.reminder) continue;
       const at = new Date(c.reminder);
       if (isNaN(+at) || +at <= now) continue;
       const board = data.boards[c.boardId].title;

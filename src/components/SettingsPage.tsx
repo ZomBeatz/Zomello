@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
-import { Accessibility, Archive, Bell, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
+import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
 import { sendFeedback } from "../feedback";
 import { clearLog, readLog } from "../logs";
 import { copyText } from "./Markdown";
 import { exportCalendarFile } from "../icsExport";
-import type { AppStyle, Settings, ViewMode } from "../types";
+import type { AppStyle, ViewMode } from "../types";
 import { normalize, useStore } from "../store";
 import {
-  cleanupStoredFiles, dataLocation, deviceWord, exportFile, inTauri, isDesktopApp, isMobileApp, isPhoneOrTablet, listBackups, notify, openExternal, readBackup, type BackupInfo,
+  cleanupStoredFiles, dataLocation, deviceWord, exportFile, inTauri, isDesktopApp, isMobileApp, isPhoneOrTablet, listBackups, openExternal, readBackup, type BackupInfo,
 } from "../storage";
 import { PALETTE } from "../utils";
 import { SHORTCUTS } from "../shortcuts";
@@ -27,6 +27,7 @@ import { LogoMark } from "./Logo";
 import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
 import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
+import { NotificationsPanel } from "./NotifySettings";
 import { tr, trx, format } from "../i18n";
 import { LanguageLabel, LanguageRow } from "./LanguageRow";
 
@@ -52,8 +53,15 @@ export function SettingsPage() {
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const setReminders = (patch: Partial<Settings["reminders"]>) =>
-    updateSettings({ reminders: { ...settings.reminders, ...patch } });
+  // The menu at the top takes more rows on narrow screens: jumps to a section land just below it.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => nav.parentElement?.style.setProperty("--settings-nav-h", `${nav.offsetHeight}px`));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     void dataLocation().then(setLocation);
@@ -107,7 +115,7 @@ export function SettingsPage() {
   return (
     <div className="page settings">
       <h1>{tr("Settings")}</h1>
-      <nav className="settings-nav" aria-label={tr("Settings sections")}>
+      <nav className="settings-nav" ref={navRef} aria-label={tr("Settings sections")}>
         <button
           className="settings-nav-language"
           onClick={() => {
@@ -124,7 +132,7 @@ export function SettingsPage() {
           ["features", tr("Features")],
           ["accessibility", tr("Accessibility")],
           ["people", tr("People")],
-          ["reminders", tr("Reminders")],
+          ["reminders", tr("Notifications")],
           ["templates", tr("Templates")],
           ...(!isServer && !isRemote ? [["servers", tr("Servers")]] : []),
           ...(isDesktopApp ? [["desktop", tr("Desktop app")], ["devices", tr("Phones & tablets")]] : []),
@@ -397,38 +405,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel" id="set-reminders">
-        <h3>
-          <Bell size={15} />{" "}{tr("Reminders")}
-        </h3>
-        <label className="check-row">
-          <input type="checkbox" checked={settings.reminders.enabled} onChange={(e) => setReminders({ enabled: e.target.checked })} />
-          {isPhoneOrTablet ? tr("Notifications") : tr("Desktop notifications")}
-        </label>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={settings.reminders.digest}
-            disabled={!settings.reminders.enabled}
-            onChange={(e) => setReminders({ digest: e.target.checked })}
-          />
-          {tr("Daily summary of late and due-today tasks at")}
-          <input
-            type="time"
-            value={settings.reminders.digestTime}
-            disabled={!settings.reminders.enabled || !settings.reminders.digest}
-            onChange={(e) => e.target.value && setReminders({ digestTime: e.target.value })}
-          />
-        </label>
-        <p className="muted small">
-          {isMobileApp
-            ? tr("Set a reminder on any card (card → Reminder, or press and hold → Remind me). They arrive even when Zomello is closed; the daily summary counts your cards as they were when you last opened Zomello.")
-            : tr("Set a reminder on any card (card → Reminder, or right-click → Remind me). Notifications appear while Zomello is running.")}
-        </p>
-        <button className="btn sm" onClick={() => void notify("Zomello", tr("Notifications are working."))}>
-          {tr("Send a test notification")}
-        </button>
-      </section>
+      <NotificationsPanel />
 
       <section className="panel" id="set-adding">
         <h3>

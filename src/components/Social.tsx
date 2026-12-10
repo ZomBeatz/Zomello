@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { BellRing, CheckCheck, Copy, Flag, Inbox, Link2, ShieldCheck, X } from "lucide-react";
+import { BellRing, CheckCheck, Copy, Flag, Inbox, Link2, Settings2, ShieldCheck, X } from "lucide-react";
 import { api, logout } from "../server";
-import { agreeToRules, inboxLine, inboxPreview, markSeen, openInboxItem, sendReport, toggleBlock, tryIt, useSocial } from "../social";
+import { agreeToRules, inboxLine, inboxPreview, markSeen, openInboxItem, openNotificationSettings, sendReport, toggleBlock, tryIt, useSocial } from "../social";
 import { useStore } from "../store";
 import { answerInvitation, useInvites } from "../invites";
 import { timeAgo } from "../utils";
@@ -87,6 +87,17 @@ function InboxDialog() {
             <CheckCheck size={14} />{" "}{tr("Mark all read")}
           </button>
         )}
+        <button
+          className="icon-btn"
+          title={tr("Notification settings")}
+          aria-label={tr("Notification settings")}
+          onClick={() => {
+            close();
+            openNotificationSettings();
+          }}
+        >
+          <Settings2 size={17} />
+        </button>
         <button className="icon-btn" title={tr("Close")} aria-label={tr("Close")} onClick={close}>
           <X size={18} />
         </button>

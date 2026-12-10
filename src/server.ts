@@ -442,7 +442,7 @@ export function subscribe(handlers: {
   invites: () => void;
   /** Connected (again), or something new for the inbox. */
   social: (connected: boolean) => void;
-  chat: (e: { boardId: ID; message?: import("./social").Message; deleted?: number }) => void;
+  chat: (e: { boardId: ID; message?: import("./social").Message; deleted?: number; new?: boolean }) => void;
 }): () => void {
   let es: EventSource | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;

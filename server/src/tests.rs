@@ -406,6 +406,40 @@ async fn live_changes_only_reach_people_who_can_see_them() {
 }
 
 #[tokio::test]
+async fn notification_choices_keep_kinds_out_of_the_inbox() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b").await;
+    t.share(&pat, "b", "sam", &sam).await;
+    assert!(t.post("/api/boards/b/options", &pat, json!({ "chat": true })).await.ok());
+    for who in [&pat, &sam] {
+        assert!(t.post("/api/me/agree", who, json!({})).await.ok());
+    }
+    let pat_id = t.id_of(&pat).await;
+    let kinds = || async { t.get("/api/social", &pat).await.json()["inbox"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap().to_string()).collect::<Vec<_>>() };
+    let mention = || t.post("/api/boards/b/chat", &sam, json!({ "text": format!("look @[user:{pat_id}]") }));
+    let set = |notify: Value| t.post("/api/sync", &pat, json!({ "user": { "settings": { "notify": notify } } }));
+
+    // Off in Advanced: nothing in the inbox (the chat still counts the message).
+    set(json!({ "mode": "advanced", "kinds": { "chatMention": "off" } })).await;
+    mention().await;
+    assert!(kinds().await.is_empty());
+    assert_eq!(t.get("/api/social", &pat).await.json()["chats"]["b"], 1);
+    // Back in Basic, the Advanced choices are kept but don't count.
+    set(json!({ "mode": "basic", "kinds": { "chatMention": "off" } })).await;
+    mention().await;
+    assert_eq!(kinds().await, ["chat-mention"]);
+    // "Inbox only" still puts it in the inbox; other kinds aren't touched.
+    set(json!({ "mode": "advanced", "kinds": { "chatMention": "quiet", "assigned": "off" } })).await;
+    mention().await;
+    assert_eq!(kinds().await.len(), 2);
+    let mut c = t.card(&sam, "b-c").await;
+    c["assignees"] = json!(["Pat"]);
+    t.save_card(&sam, &c).await;
+    assert_eq!(kinds().await.len(), 2);
+}
+
+#[tokio::test]
 async fn chat_inbox_blocking_and_reports() {
     let t = T::new();
     let (pat, sam, alex) = t.people().await;

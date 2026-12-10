@@ -5,6 +5,7 @@ import { isDesktopApp, notify, openExternal } from "./storage";
 import { useStore } from "./store";
 import { logLine } from "./logs";
 import { tr } from "./i18n";
+import { mayPop } from "./notifications";
 import { whatsNewDue } from "./whatsNewVersion";
 
 /**
@@ -87,7 +88,7 @@ function tell(latest: NonNullable<Updates["latest"]>) {
     key: "update",
     action: { label: tr("See what's new"), run: () => openRelease(latest.url) },
   });
-  if (isDesktopApp) void notify(title, tr("You have {version}. Settings > About has the link.", { version: __APP_VERSION__ }));
+  if (isDesktopApp && mayPop(s.data.settings, "updates")) void notify(title, tr("You have {version}. Settings > About has the link.", { version: __APP_VERSION__ }));
 }
 
 /** Checks now if it's been a day, then keeps an eye on it while Zomello stays open. */

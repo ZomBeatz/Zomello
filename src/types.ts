@@ -376,6 +376,27 @@ export interface ReminderSettings {
   digest: boolean;
 }
 
+/** Something Zomello can tell you about (Settings > Notifications; see notifications.ts). */
+export type NotifyKind = "reminder" | "assigned" | "mention" | "comment" | "changes" | "request" | "chatMention" | "chat" | "people" | "focus" | "updates";
+/** "pop": a notification (a note inside Zomello while you're using it). "quiet": only the inbox or the chat's count. "off": not at all. */
+export type NotifyHow = "pop" | "quiet" | "off";
+/** One board's chat: tell every message, only mentions and replies, or nothing (they still wait in the inbox). */
+export type ChatNotify = "all" | "mentions" | "none";
+export type NotifyLevel = "all" | "mine" | "reminders";
+
+export interface NotifySettings {
+  /** Basic: one choice for everything (`level`). Advanced: a choice for each kind, and quiet hours. Missing: basic. */
+  mode?: "basic" | "advanced";
+  /** Missing: "mine". */
+  level?: NotifyLevel;
+  /** Advanced: kinds not listed follow `level`. Kept while Basic is picked. */
+  kinds?: Partial<Record<NotifyKind, NotifyHow>>;
+  /** Advanced: no notifications between these times ("HH:mm"), except card reminders and the daily summary. */
+  quiet?: { on: boolean; from: string; to: string };
+  /** A board's own choice for its chat (the bell in the chat). */
+  chats?: Record<ID, ChatNotify>;
+}
+
 export interface A11ySettings {
   /** Turn off animations and transitions. */
   reduceMotion: boolean;
@@ -412,6 +433,8 @@ export interface Settings {
   defaultView: ViewMode;
   sidebarCollapsed: boolean;
   reminders: ReminderSettings;
+  /** What tells you about what, and how (Settings > Notifications). */
+  notify?: NotifySettings;
   /** Page zoom, 1 = 100%. Ctrl + mouse wheel, Ctrl +/-/0. */
   zoom: number;
   /** Default length of a focus countdown, minutes. */

@@ -15,6 +15,7 @@ import { openReport } from "./Social";
 import { useRefPicker } from "./RefPicker";
 import { ask, AutoTextarea, MenuItem, Popover, ProgressIcon } from "./ui";
 import { Face, openProfile } from "./Profile";
+import { ChatBell } from "./NotifySettings";
 import { format, tr, trx } from "../i18n";
 
 const EMOJI = ["👍", "❤️", "😂", "🎉", "🔥", "👀", "✅", "🙏"];
@@ -70,6 +71,7 @@ export function ChatPanel({ board }: { board: Board }) {
           <option value="bubbles">{tr("Bubbles")}</option>
           <option value="compact">{tr("Compact")}</option>
         </select>
+        <ChatBell boardId={board.id} />
         <button className="icon-btn" title={tr("Close chat")} aria-label={tr("Close chat")} onClick={() => useSocial.setState({ chatOpen: false })}>
           <X size={17} />
         </button>

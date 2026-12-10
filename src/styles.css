@@ -326,6 +326,22 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .cropper-view img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .cropper-view::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / .5); pointer-events: none; }
 .cropper-zoom { justify-content: center; }
+/* Settings > Notifications. */
+.notify-choice { flex-shrink: 0; }
+.notify-choice button { font-size: 12.5px; padding: 3px 9px; }
+.panel h3 .notify-choice { font-weight: 400; }
+.notify-table { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
+.notify-table h4 { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.notify-row { display: flex; align-items: center; gap: 12px; padding: 3px 0; font-size: 13.5px; min-height: 32px; }
+.notify-row > .check-row { padding: 0; }
+.notify-row select { max-width: 50%; }
+@media (max-width: 560px) {
+  .notify-row { flex-wrap: wrap; gap: 4px 12px; }
+  .notify-row > .grow { flex-basis: 100%; }
+}
+.menu-check-space { display: inline-block; width: 14px; }
+.menu-note { padding: 4px 9px 6px; margin: 0; }
+
 /* The eye on each part of the card window: hides it on the board's cards. Shown on hover (and keyboard focus);
    on touch screens the "Show or hide parts" link does it. */
 .hide-part { color: var(--muted); }
@@ -1712,7 +1728,7 @@ html[data-reducemotion] .bassdrop-mark .bd-bars rect { animation: none !importan
 .settings-nav { position: sticky; top: -28px; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 0; margin: -6px 0 10px; background: var(--bg); }
 .settings-nav button { padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--text-2); border: 1px solid var(--border); }
 .settings-nav button:hover { color: var(--accent); border-color: var(--accent); }
-.settings .panel { scroll-margin-top: 56px; }
+.settings .panel { scroll-margin-top: calc(var(--settings-nav-h, 48px) + 8px); }
 .nav-category { display: flex; flex-direction: column; gap: 2px; }
 .nav-category-head {
   display: flex; align-items: center; gap: 6px; padding: 10px 10px 4px; width: 100%; text-align: left;
