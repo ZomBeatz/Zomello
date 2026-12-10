@@ -65,6 +65,7 @@
 - Calendar links (Zomello Server): line breaks or odd card ids can't add anything to the calendar file anymore.
 - The key a server makes for its own HTTPS certificates is private to the server from the moment it's written.
 - The daily summary is all in your language now; "late" and "Open My Tasks to see them" were always in English.
+- Desktop app: clicking a notification brings Zomello to the front, also from the tray, and opens what it's about: the card of a reminder, My Tasks for the daily summary, the download page for a new version. Before, a click did nothing. (On Windows, while the notification is on screen.)
 
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.

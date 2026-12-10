@@ -78,7 +78,10 @@ export function checkReminders() {
     if (sent.has(key)) continue;
     sent.add(key);
     const board = data.boards[c.boardId].title;
-    void notify(c.title, c.dueDate ? tr("{board} · due {prettyDate}", { board, prettyDate: prettyDate(c.dueDate) }) : board);
+    const id = c.id;
+    void notify(c.title, c.dueDate ? tr("{board} · due {prettyDate}", { board, prettyDate: prettyDate(c.dueDate) }) : board, () => {
+      if (useStore.getState().data.cards[id]) useStore.getState().openCard(id);
+    });
   }
 
   const r = data.settings.reminders;
@@ -86,7 +89,7 @@ export function checkReminders() {
   if (r.digest && now.time >= r.digestTime && !sent.has(digestKey)) {
     sent.add(digestKey);
     const text = digestText(data, live, todayISO());
-    if (text) void notify(tr("Zomello: your day"), text);
+    if (text) void notify(tr("Zomello: your day"), text, () => useStore.getState().navigate({ page: "mytasks" }));
   }
   saveSent(sent);
 }

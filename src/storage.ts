@@ -396,24 +396,60 @@ export async function askToNotify(): Promise<NotificationPermission | "unsupport
   return Notification.permission;
 }
 
+type NotificationPlugin = typeof import("@tauri-apps/plugin-notification");
+
+/**
+ * Desktop app: what a click on each notification this window showed does. The notification plugin tells every
+ * window about every click, so each one only acts on its own.
+ */
+const clicks = new Map<number, () => void>();
+let listening: Promise<unknown> | null = null;
+
+/** Remember what a click does, and get the id to show the notification with. */
+async function onDesktopClick(n: NotificationPlugin, run: () => void): Promise<number> {
+  // The plugin only reports clicks on notifications shown while someone listens.
+  listening ??= n
+    .onAction(async (e) => {
+      const id = e.notification?.id;
+      const go = typeof id === "number" ? clicks.get(id) : undefined;
+      if (!go) return;
+      clicks.delete(id!);
+      // In front, even when it was in the tray or minimized.
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const w = getCurrentWindow();
+      await w.show().catch(() => {});
+      await w.unminimize().catch(() => {});
+      await w.setFocus().catch(() => {});
+      go();
+    })
+    .catch(() => null);
+  await listening;
+  const id = 1 + Math.floor(Math.random() * 2 ** 30);
+  clicks.set(id, run);
+  if (clicks.size > 100) clicks.delete(clicks.keys().next().value!);
+  return id;
+}
+
+/** Show a notification. A click brings Zomello to the front and runs `onClick` (in the desktop app and browsers). */
 export async function notify(title: string, body: string, onClick?: () => void): Promise<void> {
   if (isRemote) return; // reminders come from the computer
   if (inTauri) {
     const n = await import("@tauri-apps/plugin-notification");
     let ok = await n.isPermissionGranted();
     if (!ok) ok = (await n.requestPermission()) === "granted";
+    if (!ok) return;
     // Android: Zomello's own status-bar icon (res/drawable/ic_stat_zomello.xml); other systems ignore it.
-    if (ok) n.sendNotification({ title, body, ...(isMobileApp ? { icon: "ic_stat_zomello", iconColor: "#2580C3" } : {}) });
+    if (isMobileApp) n.sendNotification({ title, body, icon: "ic_stat_zomello", iconColor: "#2580C3" });
+    else n.sendNotification({ title, body, id: await onDesktopClick(n, onClick ?? (() => {})) });
     return;
   }
   // Browsers: only once allowed. Asking happens from a click (askToNotify): browsers ignore an ask out of the blue,
   // or count it as a "no".
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const n = new Notification(title, { body });
-  if (onClick)
-    n.onclick = () => {
-      window.focus();
-      onClick();
-      n.close();
-    };
+  n.onclick = () => {
+    window.focus();
+    onClick?.();
+    n.close();
+  };
 }
