@@ -10,12 +10,23 @@ use serde_json::Value;
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
     db.execute_batch(
-        "PRAGMA journal_mode = WAL;
+        // A new database gives back the room deleted things leave a few megabytes at a time (storage::compact).
+        "PRAGMA auto_vacuum = INCREMENTAL;
+         PRAGMA journal_mode = WAL;
          PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;
          PRAGMA busy_timeout = 5000;",
     )?;
     migrate(&db)?;
+    Ok(db)
+}
+
+/// A read-only connection of its own, for jobs that read a lot (the daily file check, calendar feeds): the
+/// database lets it read while the server's own connection carries on, so nobody waits for them.
+pub fn reader(data_dir: &std::path::Path) -> rusqlite::Result<Connection> {
+    use rusqlite::OpenFlags;
+    let db = Connection::open_with_flags(data_dir.join("zomello.db"), OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    db.busy_timeout(std::time::Duration::from_secs(5))?;
     Ok(db)
 }
 

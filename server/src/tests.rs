@@ -1228,3 +1228,117 @@ async fn phones_get_notifications_through_the_relay() {
     assert_eq!(t.post("/api/me/push", &sam, phone("fcm-token-sam:abcdefghijklmnop")).await.status, 409);
     assert_eq!(t.get("/api/admin/push", &sam).await.status, 403);
 }
+
+#[tokio::test]
+async fn the_database_gives_room_back_in_steps() {
+    let t = T::new();
+    let pragma = |p: &str| t.app.db.lock().unwrap().query_row(&format!("PRAGMA {p}"), [], |r| r.get::<_, i64>(0)).unwrap();
+    let fill_and_empty = || {
+        let db = t.app.db.lock().unwrap();
+        db.execute_batch("CREATE TABLE IF NOT EXISTS filler (x TEXT)").unwrap();
+        for _ in 0..1500 {
+            db.execute("INSERT INTO filler VALUES (?)", ["x".repeat(2000)]).unwrap();
+        }
+        db.execute("DELETE FROM filler", []).unwrap();
+    };
+    // A new database does it step by step.
+    assert_eq!(pragma("auto_vacuum"), 2);
+    // One from before 0.7.1 doesn't, until the first time it gives room back.
+    t.app.db.lock().unwrap().execute_batch("PRAGMA auto_vacuum = NONE; VACUUM;").unwrap();
+    assert_eq!(pragma("auto_vacuum"), 0);
+    fill_and_empty();
+    assert!(pragma("freelist_count") > 500);
+    storage::compact(&t.app);
+    assert_eq!(pragma("auto_vacuum"), 2);
+    assert_eq!(pragma("freelist_count"), 0);
+    // From then on, in steps.
+    fill_and_empty();
+    let before = pragma("page_count");
+    storage::compact(&t.app);
+    assert_eq!(pragma("freelist_count"), 0);
+    assert!(pragma("page_count") < before);
+}
+
+/// How long the daily storage check and a calendar feed hold the server up, with a lot of data.
+/// `cargo test --release -- --ignored big_jobs --nocapture`
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore]
+async fn big_jobs_dont_hold_up_the_server() {
+    use rusqlite::params;
+    use std::time::{Duration, Instant};
+    let t = Arc::new(T::new());
+    let (pat, _, _) = t.people().await;
+    let pat_id = t.get("/api/session", &pat).await.json()["user"]["id"].as_str().unwrap().to_string();
+    let words = "Paint the fence, call the plumber about the leak under the sink, and pick up paint samples. ".repeat(5);
+    {
+        let mut db = t.app.db.lock().unwrap();
+        let tx = db.transaction().unwrap();
+        for b in 0..300 {
+            let board = format!("big{b}");
+            tx.execute("INSERT INTO boards (id, owner_id, data, updated) VALUES (?, ?, ?, 0)", params![board, pat_id, json!({ "id": board, "title": format!("Board {b}") }).to_string()]).unwrap();
+            tx.execute("INSERT INTO members (board_id, user_id, role, added) VALUES (?, ?, 'owner', 0)", params![board, pat_id]).unwrap();
+            for l in 0..4 {
+                tx.execute("INSERT INTO lists (id, board_id, data, updated) VALUES (?, ?, ?, 0)", params![format!("{board}-l{l}"), board, json!({ "id": format!("{board}-l{l}"), "boardId": board, "title": "To do" }).to_string()]).unwrap();
+            }
+            for c in 0..333 {
+                let files = if c % 10 == 0 { json!([{ "name": "photo.jpg", "url": format!("/api/files/attachments/{:08x}{:04x}/photo.jpg", b, c) }]) } else { json!([]) };
+                let card = json!({ "id": format!("{board}-c{c}"), "boardId": board, "listId": format!("{board}-l{}", c % 4), "title": format!("Card {c}"), "description": words, "dueDate": format!("2026-{:02}-{:02}", 1 + c % 12, 1 + c % 28), "attachments": files });
+                tx.execute("INSERT INTO cards (id, board_id, data, updated) VALUES (?, ?, ?, 0)", params![format!("{board}-c{c}"), board, card.to_string()]).unwrap();
+            }
+            for m in 0..167 {
+                tx.execute("INSERT INTO messages (board_id, user_id, author, text, created) VALUES (?, ?, 'Pat', ?, 0)", params![board, pat_id, format!("Message {m}: see you at three, bring the keys")]).unwrap();
+            }
+        }
+        tx.commit().unwrap();
+    }
+    let size = std::fs::metadata(t.app.config.data_dir.join("zomello.db")).map(|m| m.len()).unwrap_or(0);
+    println!("database: {} MB", size >> 20);
+
+    // A simple request, over and over, while `job` runs: how long does it wait at most?
+    async fn longest_wait<F: std::future::Future<Output = ()> + Send + 'static>(t: &Arc<T>, cookie: &str, job: F) -> (Duration, Duration) {
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (t2, cookie2, done2) = (t.clone(), cookie.to_string(), done.clone());
+        let probe = tokio::spawn(async move {
+            let mut worst = Duration::ZERO;
+            while !done2.load(std::sync::atomic::Ordering::Relaxed) {
+                let s = Instant::now();
+                assert!(t2.get("/api/session", &cookie2).await.ok());
+                worst = worst.max(s.elapsed());
+                tokio::time::sleep(Duration::from_millis(2)).await;
+            }
+            worst
+        });
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let s = Instant::now();
+        job.await;
+        let took = s.elapsed();
+        done.store(true, std::sync::atomic::Ordering::Relaxed);
+        (took, probe.await.unwrap())
+    }
+
+    let app = t.app.clone();
+    let (took, worst) = longest_wait(&t, &pat, async move { storage::daily(&app).await }).await;
+    println!("daily storage check: {took:?}; a simple request waited up to {worst:?}");
+    let app = t.app.clone();
+    let (took, worst) = longest_wait(&t, &pat, async move {
+        storage::sweep(&app, storage::Sweep::Look).await;
+    })
+    .await;
+    println!("Admin > Storage: {took:?}; a simple request waited up to {worst:?}");
+    let path = t.post("/api/me/calendar-link", &pat, json!({})).await.json()["path"].as_str().unwrap().to_string();
+    let t3 = t.clone();
+    let (took, worst) = longest_wait(&t, &pat, async move {
+        let r = t3.req("GET", &path, None, None, None).await;
+        assert_eq!(r.status, 200);
+        println!("calendar feed: {} KB", r.text.len() >> 10);
+    })
+    .await;
+    println!("calendar feed: {took:?}; a simple request waited up to {worst:?}");
+
+    // Half the boards deleted: the daily check also gives the room back to the disk.
+    t.app.db.lock().unwrap().execute("DELETE FROM boards WHERE CAST(substr(id, 4) AS INTEGER) % 2 = 0", []).unwrap();
+    let app = t.app.clone();
+    let (took, worst) = longest_wait(&t, &pat, async move { storage::daily(&app).await }).await;
+    let after = std::fs::metadata(t.app.config.data_dir.join("zomello.db")).map(|m| m.len()).unwrap_or(0);
+    println!("daily check after deleting half: {took:?}; a simple request waited up to {worst:?}; database {} MB", after >> 20);
+}

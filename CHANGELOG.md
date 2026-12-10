@@ -66,6 +66,7 @@
 - The key a server makes for its own HTTPS certificates is private to the server from the moment it's written.
 - The daily summary is all in your language now; "late" and "Open My Tasks to see them" were always in English.
 - Zomello starts faster: it loads about a quarter less before it shows your boards. Settings, Admin, the file viewer, Calendar, Charts and some dialogs load the first time you open them, and the card window and chat right after Zomello starts.
+- Zomello Server: the daily file check, **Admin > Storage** and calendar feeds no longer make everyone else wait while they read a big database, and the database gives back room from deleted things a few megabytes at a time instead of all at once. With 100,000 cards, the longest wait for others went from over a tenth of a second (about a second on a Raspberry Pi) to a few thousandths.
 - Desktop app: clicking a notification brings Zomello to the front, also from the tray, and opens what it's about: the card of a reminder, My Tasks for the daily summary, the download page for a new version. Before, a click did nothing. (On Windows, while the notification is on screen.)
 
 **Safer sign-ins** (Zomello Server)

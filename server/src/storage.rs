@@ -137,13 +137,25 @@ pub fn bytes_once(path: &Path) -> u64 {
 }
 
 /// What the attached files take, and what nothing uses (removed as `how` says).
+///
+/// It reads the whole database and walks the folders, so it runs on a thread of its own, reading through a
+/// connection of its own (db::reader): the server answers everyone else meanwhile.
 pub async fn sweep(app: &App, how: Sweep) -> Survey {
+    let app = app.clone();
+    tokio::task::spawn_blocking(move || sweep_now(&app, how)).await.unwrap_or_default()
+}
+
+fn sweep_now(app: &App, how: Sweep) -> Survey {
     let t = now();
     let all = folders(app);
-    let (used, unused, due) = {
+    let reader = db::reader(&app.config.data_dir).ok();
+    let refs = match &reader {
+        Some(r) => referenced(r),
+        None => referenced(&app.db.lock().unwrap()),
+    };
+    let (used, unused): (Vec<_>, Vec<_>) = all.into_iter().partition(|(d, _)| refs.contains(d));
+    let due = {
         let db = app.db.lock().unwrap();
-        let refs = referenced(&db);
-        let (used, unused): (Vec<_>, Vec<_>) = all.into_iter().partition(|(d, _)| refs.contains(d));
         let mut due: Vec<String> = Vec::new();
         match how {
             Sweep::Look => {}
@@ -162,8 +174,9 @@ pub async fn sweep(app: &App, how: Sweep) -> Survey {
                 }
             }
             Sweep::Now => {
+                let read = reader.as_ref().unwrap_or(&*db);
                 for (d, p) in &unused {
-                    let sent: Option<i64> = db.query_row("SELECT MIN(created) FROM attachments WHERE substr(rel, 1, length(?1)) = ?1", [d], |r| r.get(0)).ok().flatten().or_else(|| {
+                    let sent: Option<i64> = read.query_row("SELECT MIN(created) FROM attachments WHERE substr(rel, 1, length(?1)) = ?1", [d], |r| r.get(0)).ok().flatten().or_else(|| {
                         let m = std::fs::metadata(p).and_then(|m| m.modified()).ok()?;
                         Some(m.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs() as i64)
                     });
@@ -173,7 +186,7 @@ pub async fn sweep(app: &App, how: Sweep) -> Survey {
                 }
             }
         }
-        (used, unused, due)
+        due
     };
 
     let mut s = Survey::default();
@@ -198,7 +211,7 @@ pub async fn sweep(app: &App, how: Sweep) -> Survey {
 
     for dir in due {
         let Some(path) = files::attachment_path(app, dir.trim_end_matches('/')) else { continue };
-        if tokio::fs::remove_dir_all(&path).await.is_ok() || !path.exists() {
+        if std::fs::remove_dir_all(&path).is_ok() || !path.exists() {
             s.removed += 1;
             s.freed += sizes.get(dir.as_str()).copied().unwrap_or(0);
             let db = app.db.lock().unwrap();
@@ -309,16 +322,43 @@ pub fn pack_backups(app: &App) {
 }
 
 /// Give back the room deleted things left in the database file, and empty its write-ahead log.
-pub fn compact(db: &Connection) {
-    let checkpoint = || db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).ok();
-    checkpoint();
-    let n = |p: &str| db.query_row(&format!("PRAGMA {p}"), [], |r| r.get::<_, i64>(0)).unwrap_or(0);
-    let (free, pages) = (n("freelist_count"), n("page_count"));
-    // Worth it once a fifth of the file (and at least 1 MB) is empty.
-    if free * 5 >= pages && free * n("page_size") >= 1 << 20 {
-        db.execute_batch("VACUUM").ok();
-        checkpoint();
+///
+/// A few megabytes at a time, letting go of the database in between, so nobody waits long. A database made
+/// before 0.7.1 gives it back in one go the first time a fifth of it (and at least 1 MB) is empty, which also
+/// switches it to the step-by-step way (`auto_vacuum = INCREMENTAL`, set for new ones in db::open).
+pub fn compact(app: &App) {
+    const PAGES_A_STEP: i64 = 1024;
+    let checkpoint = |db: &Connection| db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).ok();
+    let n = |db: &Connection, p: &str| db.query_row(&format!("PRAGMA {p}"), [], |r| r.get::<_, i64>(0)).unwrap_or(0);
+    {
+        let db = app.db.lock().unwrap();
+        checkpoint(&db);
+        if n(&db, "auto_vacuum") != 2 {
+            let (free, pages) = (n(&db, "freelist_count"), n(&db, "page_count"));
+            if free * 5 >= pages && free * n(&db, "page_size") >= 1 << 20 {
+                db.execute_batch("PRAGMA auto_vacuum = INCREMENTAL; VACUUM;").ok();
+                checkpoint(&db);
+            }
+            return;
+        }
     }
+    for _ in 0..100_000 {
+        let left = {
+            let db = app.db.lock().unwrap();
+            // It frees a page each time it's stepped: step it to the end.
+            if let Ok(mut st) = db.prepare(&format!("PRAGMA incremental_vacuum({PAGES_A_STEP})")) {
+                if let Ok(mut rows) = st.query([]) {
+                    while let Ok(Some(_)) = rows.next() {}
+                }
+            }
+            n(&db, "freelist_count")
+        };
+        if left == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    checkpoint(&app.db.lock().unwrap());
 }
 
 /// Free room on the disk the data folder is on.
@@ -343,7 +383,7 @@ pub async fn daily(app: &App) {
     let _ = tokio::task::spawn_blocking(move || {
         fingerprint_older(&app, 2 << 30);
         pack_backups(&app);
-        compact(&app.db.lock().unwrap());
+        compact(&app);
     })
     .await;
 }

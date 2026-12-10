@@ -5,14 +5,14 @@
 //! The link's secret is the only thing that opens it (calendar apps can't sign in), so it's stored hashed,
 //! like sessions, and making a new link turns the old one off.
 
-use crate::{auth, civil_from_days, err, now, random_hex, sha256_hex, App, ApiResult};
+use crate::{auth, civil_from_days, db, err, now, random_hex, sha256_hex, App, ApiResult};
 use axum::{
     extract::{Path as UrlPath, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 
 /// `GET /api/me/calendar-link`: whether you have one (its secret can't be shown again).
@@ -47,45 +47,59 @@ pub async fn remove(State(app): State<App>, headers: HeaderMap) -> ApiResult {
 
 /// `GET /calendar/<secret>.ics`: the calendar itself.
 pub async fn calendar(State(app): State<App>, UrlPath(file): UrlPath<String>) -> Response {
-    let Some(token) = file.strip_suffix(".ics") else { return StatusCode::NOT_FOUND.into_response() };
-    let db = app.db.lock().unwrap();
-    let user: Option<String> = db
+    let Some(token) = file.strip_suffix(".ics").map(str::to_string) else { return StatusCode::NOT_FOUND.into_response() };
+    // Someone with many cards makes a big file: read and write it on a thread of its own, through a connection of
+    // its own (db::reader), so the server answers everyone else meanwhile.
+    let body = tokio::task::spawn_blocking(move || {
+        let reader = db::reader(&app.config.data_dir).ok();
+        match &reader {
+            Some(r) => feed_for(r, &token),
+            None => feed_for(&app.db.lock().unwrap(), &token),
+        }
+    })
+    .await
+    .ok()
+    .flatten();
+    match body {
+        Some(body) => ([(header::CONTENT_TYPE, "text/calendar; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], body).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// The calendar file for a calendar link's token, or None when there's no such link.
+fn feed_for(db: &Connection, token: &str) -> Option<String> {
+    let user: String = db
         .query_row(
             "SELECT l.user_id FROM calendar_links l JOIN users u ON u.id = l.user_id WHERE l.token_hash = ? AND u.disabled = 0",
             [sha256_hex(token)],
             |r| r.get(0),
         )
         .optional()
-        .unwrap_or(None);
-    let Some(user) = user else { return StatusCode::NOT_FOUND.into_response() };
+        .ok()
+        .flatten()?;
     let mut boards = Vec::new();
     let mut lists = Vec::new();
     let mut cards = Vec::new();
     let mut access = std::collections::HashMap::new();
-    let mut st = db.prepare("SELECT b.data FROM boards b JOIN members m ON m.board_id = b.id WHERE m.user_id = ?").unwrap();
-    for data in st.query_map([&user], |r| r.get::<_, String>(0)).unwrap().flatten() {
+    let mut st = db.prepare("SELECT b.data FROM boards b JOIN members m ON m.board_id = b.id WHERE m.user_id = ?").ok()?;
+    for data in st.query_map([&user], |r| r.get::<_, String>(0)).ok()?.flatten() {
         if let Ok(b) = serde_json::from_str::<Value>(&data) {
             boards.push(b);
         }
     }
     for (table, out) in [("lists", &mut lists), ("cards", &mut cards)] {
-        let mut st = db
-            .prepare(&format!("SELECT t.data FROM {table} t JOIN members m ON m.board_id = t.board_id WHERE m.user_id = ?"))
-            .unwrap();
-        for data in st.query_map([&user], |r| r.get::<_, String>(0)).unwrap().flatten() {
+        let mut st = db.prepare(&format!("SELECT t.data FROM {table} t JOIN members m ON m.board_id = t.board_id WHERE m.user_id = ?")).ok()?;
+        for data in st.query_map([&user], |r| r.get::<_, String>(0)).ok()?.flatten() {
             if let Ok(v) = serde_json::from_str::<Value>(&data) {
                 let board = v["boardId"].as_str().unwrap_or("");
                 let list = v[if table == "lists" { "id" } else { "listId" }].as_str();
-                if access.entry(board.to_string()).or_insert_with(|| crate::access::of(&db, board, &user)).as_ref().is_some_and(|a| a.sees(list)) {
+                if access.entry(board.to_string()).or_insert_with(|| crate::access::of(db, board, &user)).as_ref().is_some_and(|a| a.sees(list)) {
                     out.push(v);
                 }
             }
         }
     }
-    drop(st);
-    drop(db);
-    let body = ics(&boards, &lists, &cards, now());
-    ([(header::CONTENT_TYPE, "text/calendar; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], body).into_response()
+    Some(ics(&boards, &lists, &cards, now()))
 }
 
 // ---- The calendar file ----
