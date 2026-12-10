@@ -6,11 +6,11 @@
 //! works unchanged. Someone added to a board in their own right keeps that role; someone in two teams that
 //! share a board gets the better of the two roles.
 
-use crate::{access, auth, db, err, now, random_hex, sharing, social, App, ApiResult, Event};
+use crate::{access, auth, db, err, now, random_hex, sharing, social, App, ApiError, ApiResult, Event};
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
-    response::{IntoResponse, Response},
+    response::IntoResponse,
     Json,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -114,7 +114,7 @@ fn is_manager(db: &Connection, team: &str, user: &str) -> bool {
 }
 
 /// A team you may change: you manage it, or you're an admin.
-fn managed(db: &Connection, team: &str, user: &db::User) -> Result<String, Response> {
+fn managed(db: &Connection, team: &str, user: &db::User) -> Result<String, ApiError> {
     let name = team_name(db, team).ok_or_else(|| err(StatusCode::NOT_FOUND, "That team is gone."))?;
     if !user.is_admin && !is_manager(db, team, &user.id) {
         return Err(err(StatusCode::FORBIDDEN, "Only the team's managers can change it."));
@@ -166,7 +166,7 @@ pub struct NameReq {
     name: String,
 }
 
-fn clean_name(db: &Connection, name: &str, except: &str) -> Result<String, Response> {
+fn clean_name(db: &Connection, name: &str, except: &str) -> Result<String, ApiError> {
     let name: String = name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.is_empty() || name.chars().count() > 60 {
         return Err(err(StatusCode::BAD_REQUEST, "Give the team a name (60 letters at most)."));

@@ -112,15 +112,31 @@ impl AppInner {
     }
 }
 
-pub type ApiResult = Result<Response, Response>;
+pub type ApiResult = Result<Response, ApiError>;
 
-pub fn err(status: StatusCode, msg: &str) -> Response {
+/// An error answer ("This board isn't yours"). It's kept in a box, so every result that might be one stays
+/// small (an answer itself is big).
+pub struct ApiError(Box<Response>);
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        *self.0
+    }
+}
+
+impl From<Response> for ApiError {
+    fn from(r: Response) -> Self {
+        ApiError(Box::new(r))
+    }
+}
+
+pub fn err(status: StatusCode, msg: &str) -> ApiError {
     // A full disk: nothing already saved is harmed (each change is saved whole or not at all), but say it plainly.
     if status == StatusCode::INTERNAL_SERVER_ERROR && out_of_space(msg) {
         eprintln!("out of space: {msg}");
-        return (StatusCode::INSUFFICIENT_STORAGE, Json(serde_json::json!({ "error": OUT_OF_SPACE }))).into_response();
+        return (StatusCode::INSUFFICIENT_STORAGE, Json(serde_json::json!({ "error": OUT_OF_SPACE }))).into_response().into();
     }
-    (status, Json(serde_json::json!({ "error": msg }))).into_response()
+    (status, Json(serde_json::json!({ "error": msg }))).into_response().into()
 }
 
 pub const OUT_OF_SPACE: &str = "The server is out of space, so this wasn't saved. Ask whoever runs it to free some up.";
@@ -192,7 +208,7 @@ async fn same_origin(req: Request, next: Next) -> Response {
             let origin_host = origin.split("://").nth(1).unwrap_or(origin);
             let fwd = req.headers().get("x-forwarded-host").and_then(|v| v.to_str().ok());
             if origin_host != host && Some(origin_host) != fwd {
-                return err(StatusCode::FORBIDDEN, "Requests from other sites aren't allowed.");
+                return err(StatusCode::FORBIDDEN, "Requests from other sites aren't allowed.").into_response();
             }
         }
     }

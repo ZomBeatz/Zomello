@@ -8,7 +8,7 @@
 //! - **Wrong passwords:** after 5 in a row, that account waits a minute before the next try, then longer
 //!   (up to 15 minutes) if it keeps happening. Passwords are checked a few at a time, off the main threads.
 
-use crate::{db, err, now, random_hex, sha256_hex, App, ApiResult, Event};
+use crate::{db, err, now, random_hex, sha256_hex, App, ApiError, ApiResult, Event};
 use argon2::{
     password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
     Argon2,
@@ -70,7 +70,7 @@ pub fn same_secret(a: &str, b: &str) -> bool {
 }
 
 /// A password good enough for a home server: at least 8 characters.
-pub fn check_password_rules(pw: &str) -> Result<(), Response> {
+pub fn check_password_rules(pw: &str) -> Result<(), ApiError> {
     let n = pw.chars().count();
     if n < 8 {
         return Err(err(StatusCode::BAD_REQUEST, "Use a password of at least 8 characters."));
@@ -81,7 +81,7 @@ pub fn check_password_rules(pw: &str) -> Result<(), Response> {
     Ok(())
 }
 
-pub fn check_username(u: &str) -> Result<String, Response> {
+pub fn check_username(u: &str) -> Result<String, ApiError> {
     let u = u.trim().to_lowercase();
     if u.len() < 2 || u.len() > 32 || !u.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) {
         return Err(err(StatusCode::BAD_REQUEST, "Usernames are 2 to 32 letters, numbers, dots, dashes or underscores."));
@@ -91,7 +91,7 @@ pub fn check_username(u: &str) -> Result<String, Response> {
 
 /// The name others see. Cards are assigned by name, and what someone may do with a card can depend on
 /// whether it's theirs, so no two people may share one (any letter case). Empty means `fallback`.
-pub fn check_display_name(db: &rusqlite::Connection, name: &str, fallback: &str, except: Option<&str>) -> Result<String, Response> {
+pub fn check_display_name(db: &rusqlite::Connection, name: &str, fallback: &str, except: Option<&str>) -> Result<String, ApiError> {
     let name = name.trim();
     let name = if name.is_empty() { fallback.trim() } else { name };
     if name.is_empty() || name.chars().count() > 60 {
@@ -107,7 +107,7 @@ pub fn check_display_name(db: &rusqlite::Connection, name: &str, fallback: &str,
     Ok(name.to_string())
 }
 
-pub fn username_free(db: &rusqlite::Connection, username: &str) -> Result<(), Response> {
+pub fn username_free(db: &rusqlite::Connection, username: &str) -> Result<(), ApiError> {
     if db::user_by_name(db, username).ok().flatten().is_some() {
         return Err(err(StatusCode::CONFLICT, "That username is taken. Try another."));
     }
@@ -148,11 +148,11 @@ pub fn current_user(app: &App, headers: &HeaderMap) -> Option<db::User> {
 }
 
 /// For handlers: the signed-in user, or a 401.
-pub fn require(app: &App, headers: &HeaderMap) -> Result<db::User, Response> {
+pub fn require(app: &App, headers: &HeaderMap) -> Result<db::User, ApiError> {
     current_user(app, headers).ok_or_else(|| err(StatusCode::UNAUTHORIZED, "Please sign in."))
 }
 
-pub fn require_admin(app: &App, headers: &HeaderMap) -> Result<db::User, Response> {
+pub fn require_admin(app: &App, headers: &HeaderMap) -> Result<db::User, ApiError> {
     let u = require(app, headers)?;
     if !u.is_admin {
         return Err(err(StatusCode::FORBIDDEN, "Only admins can do that."));
@@ -204,7 +204,7 @@ fn pause_for(fails: u32) -> Duration {
 
 /// Before checking a password for this account: refused while it's waiting. The try is counted now (and
 /// forgotten if the password is right), so many tries sent at once can't all slip through.
-fn begin_try(app: &App, user_id: &str) -> Result<(), Response> {
+fn begin_try(app: &App, user_id: &str) -> Result<(), ApiError> {
     let mut fails = app.fails.lock().unwrap();
     fails.retain(|_, (_, t)| t.elapsed() < Duration::from_secs(86_400));
     let e = fails.entry(user_id.to_string()).or_insert((0, Instant::now()));

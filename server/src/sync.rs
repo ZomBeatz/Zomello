@@ -2,7 +2,7 @@
 //! and their own settings. Changes arrive as small "ops" (upsert/delete of a board, bucket or card)
 //! and go out live to everyone who can see the board.
 
-use crate::{access, auth, db, files, social, err, now, App, ApiResult, Event};
+use crate::{access, auth, db, files, social, err, now, App, ApiError, ApiResult, Event};
 use axum::{
     extract::{Query, State},
     http::{HeaderMap, StatusCode},
@@ -392,7 +392,7 @@ pub struct EventsQuery {
 pub async fn events(State(app): State<App>, headers: HeaderMap, Query(q): Query<EventsQuery>) -> Response {
     let user = match auth::require(&app, &headers) {
         Ok(u) => u,
-        Err(r) => return r,
+        Err(r) => return r.into_response(),
     };
     let rx = app.tx.subscribe();
     let hello = stream::once(async { Ok::<_, Infallible>(sse::Event::default().event("hello").data("{}")) });
@@ -446,7 +446,7 @@ pub async fn directory(State(app): State<App>, headers: HeaderMap) -> ApiResult 
 }
 
 /// A new display name: update the account and every card on your boards assigned to the old name.
-pub fn rename_person(app: &App, user_id: &str, from: &str, to: &str) -> Result<(), Response> {
+pub fn rename_person(app: &App, user_id: &str, from: &str, to: &str) -> Result<(), ApiError> {
     let mut changed: Vec<(String, Value)> = vec![];
     let audience: BTreeSet<String>;
     {

@@ -5,7 +5,7 @@
 //!
 //! Everything a stranger types is kept as plain text: it never becomes formatting, links or HTML.
 
-use crate::{auth, db, err, files, now, random_hex, social, App, ApiResult};
+use crate::{auth, db, err, files, now, random_hex, social, App, ApiError, ApiResult};
 use axum::{
     body::Bytes,
     extract::{FromRequest, Multipart, Path, Request, State},
@@ -43,7 +43,7 @@ pub fn form_of(app: &App, db: &Connection, board: &str) -> Option<Value> {
     Some(v)
 }
 
-fn require_owner(db: &Connection, board: &str, user: &db::User) -> Result<(), Response> {
+fn require_owner(db: &Connection, board: &str, user: &db::User) -> Result<(), ApiError> {
     let owner = db::board_owner(db, board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
     if owner != user.id && !user.is_admin {
         return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can change that."));
@@ -76,7 +76,7 @@ fn fits(question: &str, field: &str) -> bool {
 }
 
 /// The form as it's kept: only known settings, each checked and cut to size.
-fn clean(app: &App, db: &Connection, board: &str, user: &db::User, req: &Value) -> Result<Value, Response> {
+fn clean(app: &App, db: &Connection, board: &str, user: &db::User, req: &Value) -> Result<Value, ApiError> {
     let list = req["listId"].as_str().unwrap_or("");
     if db.query_row("SELECT 1 FROM lists WHERE id = ? AND board_id = ?", params![list, board], |_| Ok(())).is_err() {
         return Err(err(StatusCode::BAD_REQUEST, "Pick the bucket for new requests."));

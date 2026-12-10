@@ -3,11 +3,11 @@
 //! Messages keep people and cards as `@[user:id]`, `#[card:id]` and `#[board:id]`. The app fills in the
 //! names from what the reader can see, so linking a card never shows its title to someone who can't open it.
 
-use crate::{access, auth, db, err, now, social, App, ApiResult, Event};
+use crate::{access, auth, db, err, now, social, App, ApiError, ApiResult, Event};
 use axum::{
     extract::{Path, Query, State},
     http::{HeaderMap, StatusCode},
-    response::{IntoResponse, Response},
+    response::IntoResponse,
     Json,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -27,7 +27,7 @@ pub fn may_read(db: &Connection, board: &str, user: &str) -> bool {
 }
 
 /// The person's access, if the chat is on and they may read it.
-fn reader(db: &Connection, board: &str, user: &str) -> Result<access::Access, Response> {
+fn reader(db: &Connection, board: &str, user: &str) -> Result<access::Access, ApiError> {
     let a = access::of(db, board, user).ok_or_else(|| err(StatusCode::FORBIDDEN, "That board isn't shared with you."))?;
     if !chat_on(db, board) || a.chat == "none" {
         return Err(err(StatusCode::FORBIDDEN, "This board's chat isn't open to you."));
@@ -35,7 +35,7 @@ fn reader(db: &Connection, board: &str, user: &str) -> Result<access::Access, Re
     Ok(a)
 }
 
-fn writer(db: &Connection, board: &str, user: &str) -> Result<access::Access, Response> {
+fn writer(db: &Connection, board: &str, user: &str) -> Result<access::Access, ApiError> {
     let a = reader(db, board, user)?;
     if a.chat != "write" {
         return Err(err(StatusCode::FORBIDDEN, "You can read this chat, but not write in it."));
@@ -78,7 +78,7 @@ fn message(db: &Connection, id: i64) -> Option<Value> {
 }
 
 /// Where a message is and who wrote it.
-fn place(db: &Connection, id: i64) -> Result<(String, String), Response> {
+fn place(db: &Connection, id: i64) -> Result<(String, String), ApiError> {
     db.query_row("SELECT board_id, user_id FROM messages WHERE id = ?", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()
         .ok()
@@ -119,7 +119,7 @@ pub struct Post {
     reply_to: Option<i64>,
 }
 
-fn clean(db: &Connection, text: &str) -> Result<String, Response> {
+fn clean(db: &Connection, text: &str) -> Result<String, ApiError> {
     if text.chars().count() > MAX_TEXT {
         return Err(err(StatusCode::BAD_REQUEST, "That message is too long (4,000 characters at most)."));
     }

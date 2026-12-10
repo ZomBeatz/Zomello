@@ -1,10 +1,12 @@
 //! https. Three ways to run:
-//!  - off:   plain http, e.g. behind Caddy / a reverse proxy that handles certificates (recommended
-//!           for a domain).
-//!  - files: your own certificate and key (PEM files).
-//!  - self:  Zomello makes its own certificate authority (like the desktop app's phone access).
-//!           Devices install /zomello-ca.crt once. The authority can only vouch for home-network
-//!           addresses and the names in ZOMELLO_HOSTS.
+//!
+//! - off: plain http, e.g. behind Caddy / a reverse proxy that handles certificates (recommended
+//!   for a domain).
+//! - files: your own certificate and key (PEM files).
+//! - self: Zomello makes its own certificate authority (like the desktop app's phone access).
+//!   Devices install /zomello-ca.crt once. The authority can only vouch for home-network
+//!   addresses and the names in ZOMELLO_HOSTS.
+//!
 //! With TLS on, plain http still answers on the same port, so /zomello-ca.crt can be downloaded.
 
 use axum::{

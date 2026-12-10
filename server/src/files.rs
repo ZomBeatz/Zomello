@@ -1,6 +1,6 @@
 //! Attached files, calendar feeds, and the web app itself.
 
-use crate::{auth, err, now, random_hex, App, ApiResult};
+use crate::{auth, err, now, random_hex, App, ApiError, ApiResult};
 use axum::{
     body::{Body, Bytes},
     extract::{Path as UrlPath, State},
@@ -115,7 +115,7 @@ pub async fn upload(State(app): State<App>, headers: HeaderMap, body: Body) -> A
     let abs = app.config.data_dir.join(&rel);
     let dir = abs.parent().unwrap().to_path_buf();
     tokio::fs::create_dir_all(&dir).await.map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
-    let written: Result<(String, u64), Response> = async {
+    let written: Result<(String, u64), ApiError> = async {
         let disk = |e: std::io::Error| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
         let mut f = tokio::fs::File::create(&abs).await.map_err(disk)?;
         let mut stream = body.into_data_stream();
@@ -293,7 +293,7 @@ pub async fn web(uri: Uri) -> Response {
         }
     }
     if path.starts_with("api/") {
-        return err(StatusCode::NOT_FOUND, "No such API");
+        return err(StatusCode::NOT_FOUND, "No such API").into_response();
     }
     match Web::get("index.html") {
         Some(f) => {

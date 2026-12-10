@@ -280,7 +280,7 @@ pub async fn transfer(State(app): State<App>, headers: HeaderMap, Path(board): P
 }
 
 /// Make someone the owner (adding them as a member if needed). `by` = None for admin tools.
-pub fn set_owner(app: &App, board: &str, new_owner: &str, by: Option<&db::User>) -> Result<(), axum::response::Response> {
+pub fn set_owner(app: &App, board: &str, new_owner: &str, by: Option<&db::User>) -> Result<(), crate::ApiError> {
     {
         let db = app.db.lock().unwrap();
         let owner = db::board_owner(&db, board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
