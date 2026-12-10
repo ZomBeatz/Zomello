@@ -230,6 +230,22 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
         "CREATE INDEX IF NOT EXISTS attachments_by_hash ON attachments(hash);
          CREATE TABLE IF NOT EXISTS unused_files (dir TEXT PRIMARY KEY, since INTEGER NOT NULL);",
     )?;
+    // Devices that get notifications while Zomello is closed (push.rs): one per session, gone with it.
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS push_devices (
+           id TEXT PRIMARY KEY,
+           session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
+           user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+           kind TEXT NOT NULL,
+           token TEXT NOT NULL,
+           secret TEXT NOT NULL,
+           tz INTEGER NOT NULL DEFAULT 0,
+           lines TEXT NOT NULL DEFAULT '{}',
+           created INTEGER NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS push_devices_by_user ON push_devices(user_id);
+         CREATE INDEX IF NOT EXISTS push_devices_by_session ON push_devices(session_hash);",
+    )?;
     Ok(())
 }
 

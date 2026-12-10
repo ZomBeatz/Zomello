@@ -99,9 +99,10 @@ pub fn mentions(text: &str) -> BTreeSet<String> {
 
 /// Put something in someone's inbox (not your own doing, not from someone they blocked, and not a kind they turned off).
 #[allow(clippy::too_many_arguments)]
-pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, card: Option<&str>, from: &db::User, text: &str) {
+/// Returns whether it went in their inbox.
+pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, card: Option<&str>, from: &db::User, text: &str) -> bool {
     if to == from.id || is_blocked(db, to, &from.id) || turned_off(db, to, kind) {
-        return;
+        return false;
     }
     let text: String = text.chars().take(300).collect();
     let board = Some(board).filter(|b| !b.is_empty());
@@ -110,13 +111,16 @@ pub fn notify(app: &App, db: &Connection, to: &str, kind: &str, board: &str, car
         params![to, kind, board, card, from.id, from.display_name, text, now()],
     )
     .ok();
+    let id = db.last_insert_rowid();
     // The newest 200 are kept.
     db.execute("DELETE FROM inbox WHERE user_id = ?1 AND id NOT IN (SELECT id FROM inbox WHERE user_id = ?1 ORDER BY id DESC LIMIT 200)", [to]).ok();
     app.send(Event { users: vec![to.to_string()], kind: "inbox", from: String::new(), json: "{}".into() });
+    crate::push::inbox(app, db, to, id, kind, board, card, &from.display_name, &text);
+    true
 }
 
 /// The choice in Settings > Notifications that an inbox item follows (see the app's notifications.ts).
-fn notify_group(kind: &str) -> Option<&'static str> {
+pub fn notify_group(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "assigned" => "assigned",
         "mention" => "mention",

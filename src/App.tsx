@@ -44,6 +44,7 @@ import { keepPhotosHere } from "./photos";
 import { ProfileHost } from "./components/Profile";
 import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
+import { startPush } from "./push";
 import { SocialHost } from "./components/Social";
 import { AdminPage } from "./components/AdminPage";
 import { ShareDialog } from "./components/ShareDialog";
@@ -171,6 +172,12 @@ export default function App() {
       off();
       window.removeEventListener(RELOAD_EVENT, rejected);
     };
+  }, [loaded]);
+
+  // Zomello Server: notifications while Zomello is closed (push.ts), and opening what a tapped one is about.
+  useEffect(() => {
+    if (!loaded || !isServer) return;
+    return startPush();
   }, [loaded]);
 
   // Other windows' saves (board windows ↔ main window).

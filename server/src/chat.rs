@@ -13,6 +13,7 @@ use axum::{
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 
 const PAGE: i64 = 50;
 const MAX_TEXT: usize = 4000;
@@ -160,17 +161,23 @@ pub async fn post(State(app): State<App>, headers: HeaderMap, Path(board): Path<
     let id = db.last_insert_rowid();
     db.execute("INSERT OR REPLACE INTO chat_reads (board_id, user_id, last_read) VALUES (?, ?, ?)", params![board, user.id, id]).ok();
     let mentioned = social::mentions(&text);
+    // People told about it in their inbox (a mention or a reply) aren't pushed the message again.
+    let mut told = BTreeSet::new();
     for who in &mentioned {
-        if may_read(&db, &board, who) {
-            social::notify(&app, &db, who, "chat-mention", &board, None, &user, &text);
+        if may_read(&db, &board, who) && social::notify(&app, &db, who, "chat-mention", &board, None, &user, &text) {
+            told.insert(who.clone());
         }
     }
     if let Some(who) = reply_author.filter(|w| !mentioned.contains(w) && may_read(&db, &board, w)) {
-        social::notify(&app, &db, &who, "chat-reply", &board, None, &user, &text);
+        if social::notify(&app, &db, &who, "chat-reply", &board, None, &user, &text) {
+            told.insert(who);
+        }
     }
     let m = message(&db, id).unwrap_or(Value::Null);
     // "new": a message just sent (edits and reactions send the message again without it), for notifications.
-    tell(&app, &db, &board, json!({ "boardId": board, "message": m, "new": true }));
+    let to = readers(&db, &board);
+    app.send(Event { users: to.clone(), kind: "chat", from: String::new(), json: json!({ "boardId": board, "message": m, "new": true }).to_string() });
+    crate::push::chat(&app, &db, &board, &to, &user, &text, &files, &told);
     Ok(Json(m).into_response())
 }
 

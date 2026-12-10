@@ -23,6 +23,8 @@ COPY server/Cargo.toml server/Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && mkdir ../dist \
     && cargo build --release --locked && rm -rf src
 COPY server/src src
+# The Basic notification choices, shared with the app (push.rs reads them when it's built).
+COPY src/notifyLevels.json ../src/notifyLevels.json
 COPY --from=web /src/dist ../dist
 RUN touch src/main.rs && cargo build --release --locked
 RUN mkdir -p /out/data && cp target/release/zomello-server /out/

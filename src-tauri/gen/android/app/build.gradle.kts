@@ -110,9 +110,18 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
+    // Notifications from a Zomello Server while Zomello is closed (Push.kt).
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
 }
 
 apply(from = file("tauri.build.gradle.kts"))
+
+// Firebase (notifications from a server while Zomello is closed) needs this app's google-services.json from the
+// Firebase console, next to this file. It isn't in the repository: without it the app builds and runs, it just
+// can't get those notifications (Push.available).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

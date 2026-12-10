@@ -17,6 +17,8 @@
 //!   ZOMELLO_DISCOVERY   on/off: announce this server on the local network (default on; off in Docker)
 //!   ZOMELLO_MAX_UPLOAD_MB  the largest file someone can attach, in MB (default 512)
 //!   ZOMELLO_LOCAL_CALENDARS  on: calendar feeds may be on the home network (default off: internet addresses only)
+//!   ZOMELLO_PUSH_RELAY  off: no notifications to phones while Zomello is closed (browsers still get them);
+//!                       or another relay's address (default https://push.zombeatzmedia.com)
 //!
 //! Commands (e.g. `docker exec zomello zomello-server reset-password alice`):
 //!   zomello-server                          run the server
@@ -28,6 +30,7 @@
 //!   zomello-server install                  start with the computer (Windows startup task, macOS LaunchAgent,
 //!                                           Linux systemd service), and start now
 //!   zomello-server uninstall                stop starting with the computer (data stays)
+//!   zomello-server relay                    ZomBeatz Media's push relay for phones' notifications (relay.rs)
 
 mod access;
 mod admin;
@@ -40,6 +43,9 @@ mod feed;
 mod platform;
 mod files;
 mod forms;
+mod net;
+mod push;
+mod relay;
 mod sharing;
 mod storage;
 mod social;
@@ -207,6 +213,8 @@ fn router(app: App) -> Router {
         .route("/api/me/sessions/others", post(auth::sign_out_others))
         .route("/api/me/sessions/{id}", delete(auth::sign_out_one))
         .route("/api/account-link/{token}", get(auth::account_link_info).post(auth::use_account_link))
+        .route("/api/me/push", get(push::status).post(push::sign_up).delete(push::sign_off))
+        .route("/api/me/push/test", post(push::test))
         .route("/api/me/calendar-link", get(feed::status).post(feed::create).delete(feed::remove))
         .route("/calendar/{file}", get(feed::calendar))
         .route("/api/data", get(sync::data))
@@ -256,6 +264,7 @@ fn router(app: App) -> Router {
         .route("/api/admin/info", get(admin::info))
         .route("/api/admin/backup", get(admin::backup))
         .route("/api/admin/storage", get(storage::info).post(storage::set))
+        .route("/api/admin/push", get(push::admin_info).post(push::admin_set))
         .route("/api/admin/storage/clean", post(storage::clean))
         // Files are written to disk as they arrive, so a big one doesn't need that much memory.
         .route("/api/attachment", post(files::upload).layer(DefaultBodyLimit::disable()))
@@ -479,6 +488,8 @@ async fn main() {
         Some("install") => std::process::exit(if platform::install(&data_dir, port) { 0 } else { 1 }),
         Some("uninstall") => std::process::exit(if platform::uninstall() { 0 } else { 1 }),
         Some("restore") => std::process::exit(if restore(&data_dir, port, args.get(1)) { 0 } else { 1 }),
+        // ZomBeatz Media's push relay for phones (see relay.rs), not a Zomello Server.
+        Some("relay") => return relay::run().await,
         _ => {}
     }
     let conn = db::open(&data_dir.join("zomello.db")).expect("can't open the database");

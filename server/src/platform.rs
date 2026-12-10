@@ -62,6 +62,10 @@ const SETTINGS_TEMPLATE: &str = "\
 
 # Calendar feeds on this home network (off: only calendars on the internet are fetched):
 # ZOMELLO_LOCAL_CALENDARS=on
+
+# Notifications to phones and tablets while Zomello is closed go through ZomBeatz Media's relay, which can't read
+# them (each is locked with the phone's own key). off: no notifications to phones (browsers still get them):
+# ZOMELLO_PUSH_RELAY=off
 ";
 
 /// Read `settings.env` in the data folder (creating a commented example the first time).

@@ -2,6 +2,8 @@ import { useStore } from "./store";
 import { notify } from "./storage";
 import type { ChatNotify, ID, NotifyHow, NotifyKind, NotifyLevel, Settings } from "./types";
 import { tr } from "./i18n";
+import levels from "./notifyLevels.json";
+import { pushActive } from "./push";
 
 /**
  * Settings > Notifications: what tells you about what.
@@ -13,14 +15,8 @@ import { tr } from "./i18n";
  */
 type S = Pick<Settings, "notify">;
 
-const P: NotifyHow = "pop";
-const Q: NotifyHow = "quiet";
-/** What each Basic choice means. */
-export const LEVELS: Record<NotifyLevel, Record<NotifyKind, NotifyHow>> = {
-  all: { reminder: P, assigned: P, mention: P, comment: P, changes: P, request: P, chatMention: P, chat: P, people: P, focus: P, updates: P },
-  mine: { reminder: P, assigned: P, mention: P, comment: P, changes: Q, request: P, chatMention: P, chat: Q, people: P, focus: P, updates: P },
-  reminders: { reminder: P, assigned: Q, mention: Q, comment: Q, changes: Q, request: Q, chatMention: Q, chat: Q, people: Q, focus: P, updates: P },
-};
+/** What each Basic choice means. Kept in a JSON file the server reads too: it decides what pushes (push.rs). */
+export const LEVELS = levels as Record<NotifyLevel, Record<NotifyKind, NotifyHow>>;
 
 export const notifyLevel = (s: S): NotifyLevel => s.notify?.level ?? "mine";
 export const isAdvanced = (s: S) => s.notify?.mode === "advanced";
@@ -100,7 +96,8 @@ export function tell(o: { title: string; body?: string; open?: () => void }) {
     return;
   }
   const s = st.data.settings;
-  if (!s.reminders.enabled || inQuietHours(s)) return;
+  // This device gets it from the server as a notification even while Zomello is closed (push.ts).
+  if (!s.reminders.enabled || inQuietHours(s) || pushActive()) return;
   void notify(o.title, o.body ?? "", o.open);
 }
 

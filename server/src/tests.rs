@@ -1101,3 +1101,130 @@ async fn calendar_feeds_cant_reach_the_servers_own_network() {
     drop(inside);
 }
 
+
+/// A stand-in for ZomBeatz Media's push relay: keeps what it's sent, and says "gone" for tokens that start so.
+async fn fake_relay() -> (String, std::sync::Arc<std::sync::Mutex<Vec<Value>>>) {
+    use axum::routing::post;
+    let got = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Value>::new()));
+    let keep = got.clone();
+    let app = Router::new().route(
+        "/v1/send",
+        post(move |Json(v): Json<Value>| {
+            let keep = keep.clone();
+            async move {
+                let ms = v["messages"].as_array().cloned().unwrap_or_default();
+                let results: Vec<Value> = ms.iter().map(|m| if m["token"].as_str().unwrap_or("").starts_with("gone") { json!({ "gone": true }) } else { json!({ "ok": true }) }).collect();
+                keep.lock().unwrap().extend(ms);
+                Json(json!({ "results": results }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), got)
+}
+
+/// Open a phone's message with its key.
+fn open_for_phone(key: &[u8], z: &str) -> Value {
+    use ring::aead;
+    let sealed = crate::net::unb64(z).unwrap();
+    let (nonce, data) = sealed.split_at(12);
+    let k = aead::LessSafeKey::new(aead::UnboundKey::new(&aead::AES_256_GCM, key).unwrap());
+    let mut data = data.to_vec();
+    let plain = k.open_in_place(aead::Nonce::try_assume_unique_for_key(nonce).unwrap(), aead::Aad::empty(), &mut data).unwrap();
+    serde_json::from_slice(plain).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phones_get_notifications_through_the_relay() {
+    let (relay, got) = fake_relay().await;
+    // Only this test signs up phones, so the relay setting doesn't touch the others.
+    std::env::set_var("ZOMELLO_PUSH_RELAY", &relay);
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b").await;
+    t.share(&pat, "b", "sam", &sam).await;
+    assert!(t.post("/api/boards/b/options", &pat, json!({ "chat": true })).await.ok());
+    for who in [&pat, &sam] {
+        assert!(t.post("/api/me/agree", who, json!({})).await.ok());
+    }
+    let sam_id = t.id_of(&sam).await;
+    let key = [9u8; 32];
+    let lines = json!({ "chat-mention": "{from} ti ha menzionato in “{board}”", "chat": "{author} nella chat di “{board}”", "news": "Novità" });
+    let phone = |token: &str| json!({ "id": "sam-phone-1", "kind": "fcm", "token": token, "secret": crate::net::b64(&key), "tz": 0, "lines": lines });
+    let wait_for = |n: usize| {
+        let got = got.clone();
+        async move {
+            for _ in 0..60 {
+                if got.lock().unwrap().len() >= n {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            got.lock().unwrap().clone()
+        }
+    };
+
+    // Signing up: checked, then known for this session.
+    assert_eq!(t.post("/api/me/push", &sam, json!({ "id": "x", "kind": "fcm", "token": "t", "secret": "" })).await.status, 400);
+    assert_eq!(t.post("/api/me/push", &sam, json!({ "id": "sam-web-1", "kind": "web", "token": "https://evil.example/push", "secret": {} })).await.status, 400);
+    assert!(t.post("/api/me/push", &sam, phone("fcm-token-sam:abcdefghijklmnop")).await.ok());
+    let s = t.get("/api/me/push", &sam).await.json();
+    assert_eq!((s["on"].as_str(), s["phones"].as_bool()), (Some("fcm"), Some(true)));
+    assert_eq!(s["browserKey"].as_str().map(|k| crate::net::unb64(k).unwrap().len()), Some(65));
+
+    // A mention: pushed once, in Sam's words, locked with the phone's key.
+    t.post("/api/boards/b/chat", &pat, json!({ "text": format!("ciao @[user:{sam_id}]") })).await;
+    let msgs = wait_for(1).await;
+    assert_eq!(msgs.len(), 1);
+    assert_eq!((msgs[0]["to"].as_str(), msgs[0]["d"].as_str(), msgs[0]["alert"].as_str()), (Some("fcm"), Some("sam-phone-1"), Some("Novità")));
+    let m = open_for_phone(&key, msgs[0]["z"].as_str().unwrap());
+    assert_eq!(m["t"], "Pat ti ha menzionato in “Board b”");
+    assert_eq!(m["b"], "ciao @Sam");
+    assert!(m["l"].as_str().unwrap().starts_with("inbox:"));
+    // A plain message isn't pushed with What's for you, but is with Everything.
+    t.post("/api/boards/b/chat", &pat, json!({ "text": "hello" })).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(got.lock().unwrap().len(), 1);
+    t.post("/api/sync", &sam, json!({ "user": { "settings": { "notify": { "level": "all" } } } })).await;
+    t.post("/api/boards/b/chat", &pat, json!({ "text": "hello" })).await;
+    let msgs = wait_for(2).await;
+    let m = open_for_phone(&key, msgs[1]["z"].as_str().unwrap());
+    assert_eq!((m["t"].as_str(), m["b"].as_str(), m["l"].as_str()), (Some("Pat nella chat di “Board b”"), Some("hello"), Some("chat:b")));
+    // Quiet hours (Advanced) hold it.
+    let hhmm = |m: i64| format!("{:02}:{:02}", m.rem_euclid(1440) / 60, m.rem_euclid(60));
+    let minute = crate::now() / 60 % 1440;
+    let quiet = json!({ "mode": "advanced", "level": "all", "quiet": { "on": true, "from": hhmm(minute - 60), "to": hhmm(minute + 60) } });
+    t.post("/api/sync", &sam, json!({ "user": { "settings": { "notify": quiet } } })).await;
+    t.post("/api/boards/b/chat", &pat, json!({ "text": "shh" })).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(got.lock().unwrap().len(), 2);
+    // A test notification always comes.
+    assert!(t.post("/api/me/push/test", &sam, json!({})).await.ok());
+    let msgs = wait_for(3).await;
+    assert_eq!(open_for_phone(&key, msgs[2]["z"].as_str().unwrap())["t"], "Novità");
+
+    // A token the relay says is gone is forgotten.
+    assert!(t.post("/api/me/push", &sam, phone("gone-token-sam:abcdefghijkl")).await.ok());
+    assert!(t.post("/api/me/push/test", &sam, json!({})).await.ok());
+    wait_for(4).await;
+    for _ in 0..40 {
+        if t.get("/api/me/push", &sam).await.json()["on"].is_null() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert!(t.get("/api/me/push", &sam).await.json()["on"].is_null());
+    // Signing out forgets the device.
+    assert!(t.post("/api/me/push", &sam, phone("fcm-token-sam:abcdefghijklmnop")).await.ok());
+    assert_eq!(t.get("/api/admin/push", &pat).await.json()["phones"], 1);
+    t.post("/api/logout", &sam, json!({})).await;
+    assert_eq!(t.get("/api/admin/push", &pat).await.json()["phones"], 0);
+    // Without the relay (turned off in Admin), phones can't sign up.
+    let sam = t.login("sam", "sam-pass-123").await.cookie.unwrap();
+    assert!(t.post("/api/admin/push", &pat, json!({ "relay": false })).await.ok());
+    assert_eq!(t.get("/api/me/push", &sam).await.json()["phones"], false);
+    assert_eq!(t.post("/api/me/push", &sam, phone("fcm-token-sam:abcdefghijklmnop")).await.status, 409);
+    assert_eq!(t.get("/api/admin/push", &sam).await.status, 403);
+}

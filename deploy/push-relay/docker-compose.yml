@@ -1,0 +1,29 @@
+# ZomBeatz Media's push relay (see README.md here): passes Zomello Servers' notifications on to phones.
+services:
+  relay:
+    image: zomello-relay
+    restart: unless-stopped
+    command: ["relay"]
+    # Only reachable on this machine; Caddy serves it to everyone else.
+    ports: ["127.0.0.1:7312:7312"]
+    volumes: ["./keys:/keys:ro"]
+    environment:
+      ZOMELLO_FCM_KEY: /keys/firebase.json
+      ZOMELLO_APNS_KEY: /keys/apple.p8
+      ZOMELLO_APNS_KEY_ID: "${APNS_KEY_ID}"
+      ZOMELLO_APNS_TEAM_ID: "${APNS_TEAM_ID}"
+      ZOMELLO_RELAY_PROXY: "on"
+    # The image's health check looks for a Zomello Server, not the relay.
+    healthcheck: { disable: true }
+    mem_limit: 256m
+    logging: { options: { max-size: "10m", max-file: "3" } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${SITE} --to relay:7312
+    volumes: ["caddy-data:/data"]
+    logging: { options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  caddy-data:

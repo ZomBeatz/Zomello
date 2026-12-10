@@ -11,3 +11,9 @@ server/data
 # Mac App Store provisioning profile (download it from developer.apple.com; see scripts/mac-app-store.sh)
 src-tauri/embedded.provisionprofile
 *.provisionprofile
+
+# Push relay keys (deploy/push-relay/README.md): never in the repository
+*.p8
+firebase.json
+deploy/push-relay/keys/
+deploy/push-relay/.env

@@ -21,7 +21,7 @@ mime_guess = "2"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring", "x509-parser"] }
-hyper = { version = "1", features = ["http1", "server", "client"] }
+hyper = { version = "1", features = ["http1", "http2", "server", "client"] }
 hyper-util = { version = "0.1", features = ["tokio", "service"] }
 http-body-util = "0.1"
 bytes = "1"
@@ -30,6 +30,8 @@ mdns-sd = "0.21.5"
 rustrict = "0.7.39"
 # Packing older daily backups
 flate2 = "1"
+# Notifications while Zomello is closed: browser push encryption, signing for the push relay
+ring = "0.17"
 
 [target.'cfg(unix)'.dependencies]
 # Free disk space, for the Admin page

@@ -1,5 +1,6 @@
 package com.zombeatz.zomello
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -83,6 +84,7 @@ class MainActivity : TauriActivity() {
     keepNotificationAction(intent)
     keepShared(intent)
     keepOpen(intent)
+    keepPushLink(intent)
   }
 
   override fun onNewIntent(intent: Intent) {
@@ -90,7 +92,25 @@ class MainActivity : TauriActivity() {
     keepNotificationAction(intent)
     keepShared(intent)
     keepOpen(intent)
+    keepPushLink(intent)
   }
+
+  override fun onResume() {
+    super.onResume()
+    Push.inFront = true
+  }
+
+  // A notification from a server (Push.kt) was tapped: the page opens what it's about (takePushLink).
+  private var pendingPushLink: String? = null
+
+  private fun keepPushLink(intent: Intent?) {
+    pendingPushLink = intent?.getStringExtra(Push.LINK)?.takeIf { it.isNotEmpty() } ?: return
+    webView?.evaluateJavascript("window.dispatchEvent(new Event('zomello-push-open'))", null)
+  }
+
+  // Android 13+: notifications need permission. Asked when the page signs up for them (pushStart).
+  private val notificationRequest =
+    registerForActivityResult(ActivityResultContracts.RequestPermission()) { Push.fetchToken(this) {} }
 
   // The My Day widget was tapped: the page opens My Day (takeOpen).
   private var pendingOpen: String? = null
@@ -130,6 +150,7 @@ class MainActivity : TauriActivity() {
   // disk only now and then. Write them whenever the app goes to the background, so they survive.
   override fun onPause() {
     super.onPause()
+    Push.inFront = false
     CookieManager.getInstance().flush()
   }
 
@@ -292,6 +313,37 @@ class MainActivity : TauriActivity() {
       val s = pendingShare
       pendingShare = null
       return s
+    }
+
+    /** Sign up for notifications while Zomello is closed: asks for permission if needed, then fetches the token. */
+    @JavascriptInterface
+    fun pushStart() {
+      runOnUiThread {
+        val p = Manifest.permission.POST_NOTIFICATIONS
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, p) != PackageManager.PERMISSION_GRANTED) {
+          notificationRequest.launch(p)
+        } else {
+          Push.fetchToken(this@MainActivity) {}
+        }
+      }
+    }
+
+    /** The token for notifications: "" while it's fetched, "none" if this build can't get one. */
+    @JavascriptInterface
+    fun pushToken(): String = Push.token(this@MainActivity)
+
+    /** The key this device's notifications from a server are locked with (see Push.open). */
+    @JavascriptInterface
+    fun pushKey(id: String, key: String) {
+      Push.saveKey(this@MainActivity, id, key)
+    }
+
+    /** What a tapped notification is about ("inbox:12", "chat:board"), once. */
+    @JavascriptInterface
+    fun takePushLink(): String? {
+      val l = pendingPushLink
+      pendingPushLink = null
+      return l
     }
 
     /** A reminder action waiting for the page (see keepNotificationAction), once. */

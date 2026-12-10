@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-push-take-link"
+description = "Enables the push_take_link command without any pre-configured scope."
+commands.allow = ["push_take_link"]
+
+[[permission]]
+identifier = "deny-push-take-link"
+description = "Denies the push_take_link command without any pre-configured scope."
+commands.deny = ["push_take_link"]

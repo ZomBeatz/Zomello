@@ -4,3 +4,5 @@
 /tauri.build.gradle.kts
 /proguard-tauri.pro
 /tauri.properties
+# Firebase settings for notifications while Zomello is closed (CI writes it from a secret)
+/google-services.json

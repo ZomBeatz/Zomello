@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Bell, BellOff, BellRing, Check } from "lucide-react";
 import type { ChatNotify, ID, NotifyHow, NotifyKind, NotifyLevel, NotifySettings } from "../types";
 import { useStore } from "../store";
 import { isServer } from "../server";
-import { isDesktopApp, isMobileApp, isPhoneOrTablet, notify } from "../storage";
+import { askToNotify, isDesktopApp, isMobileApp, isPhoneOrTablet, notify, notifyPermission } from "../storage";
+import { blockedHelp, noPushReason, PUSH_EVENT, pushActive, pushWay, testPush, turnOffPush, turnOnPush } from "../push";
 import { featureOn } from "../features";
 import { chatDefault, chatNotify, howNotified, isAdvanced, notifyLevel } from "../notifications";
 import { tr } from "../i18n";
@@ -97,9 +99,18 @@ export function NotificationsPanel() {
         />
       </h3>
       <label className="check-row">
-        <input type="checkbox" checked={r.enabled} onChange={(e) => setReminders({ enabled: e.target.checked })} />
+        <input
+          type="checkbox"
+          checked={r.enabled}
+          onChange={(e) => {
+            setReminders({ enabled: e.target.checked });
+            // A browser asks here, from the click (never out of the blue).
+            if (e.target.checked) void askToNotify();
+          }}
+        />
         {isPhoneOrTablet ? tr("Notifications") : tr("Desktop notifications")}
       </label>
+      {isServer && <PushRow disabled={off} />}
 
       {!advanced && (
         <>
@@ -169,12 +180,81 @@ export function NotificationsPanel() {
           ? tr("Set a reminder on any card (card → Reminder, or press and hold → Remind me). They arrive even when Zomello is closed; the daily summary counts your cards as they were when you last opened Zomello.")
           : tr("Set a reminder on any card (card → Reminder, or right-click → Remind me). Notifications appear while Zomello is running.")}
         {isServer && " "}
-        {isServer && tr("News from other people (messages, mentions, cards given to you) arrives while Zomello is open. While you're using it, it shows as a note at the bottom instead.")}
+        {isServer && tr("News from other people (messages, mentions, cards given to you) shows as a note at the bottom while you're using Zomello.")}
       </p>
-      <button className="btn sm" onClick={() => void notify("Zomello", tr("Notifications are working."))}>
+      <TestButton />
+    </section>
+  );
+}
+
+/** "Send a test notification": from the server when this device gets them while Zomello is closed. */
+function TestButton() {
+  const [sent, setSent] = useState("");
+  const run = async () => {
+    setSent("");
+    if (pushActive()) {
+      try {
+        await testPush();
+        setSent(tr("Sent. It arrives in a moment."));
+      } catch (e) {
+        setSent(e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
+    const p = await askToNotify();
+    if (p === "denied") return setSent(blockedHelp());
+    if (p === "unsupported") return setSent(tr("This browser can't show notifications."));
+    void notify("Zomello", tr("Notifications are working."));
+  };
+  return (
+    <div className="row wrap" style={{ gap: 8 }}>
+      <button className="btn sm" onClick={() => void run()}>
         {tr("Send a test notification")}
       </button>
-    </section>
+      {sent && (
+        <span className="muted small" role="status">
+          {sent}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** This device: notifications while Zomello is closed (on a server). */
+function PushRow({ disabled }: { disabled: boolean }) {
+  const way = pushWay();
+  const [on, setOn] = useState(pushActive);
+  const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState("");
+  useEffect(() => {
+    const h = () => setOn(pushActive());
+    window.addEventListener(PUSH_EVENT, h);
+    return () => window.removeEventListener(PUSH_EVENT, h);
+  }, []);
+  if (!way) return <p className="muted small">{noPushReason()}</p>;
+  const blocked = way === "web" && notifyPermission() === "denied";
+  const change = async (want: boolean) => {
+    setBusy(true);
+    setWhy("");
+    if (want) {
+      const r = await turnOnPush();
+      if (!r.ok) setWhy(r.why);
+    } else await turnOffPush();
+    setOn(pushActive());
+    setBusy(false);
+  };
+  return (
+    <>
+      <label className="check-row">
+        <input type="checkbox" checked={on} disabled={disabled || busy || (blocked && !on)} onChange={(e) => void change(e.target.checked)} />
+        {way === "web" ? tr("Also while Zomello is closed, in this browser") : tr("Also while Zomello is closed, on this device")}
+      </label>
+      {(why || blocked) && (
+        <p className="muted small" role="status">
+          {why || blockedHelp()}
+        </p>
+      )}
+    </>
   );
 }
 

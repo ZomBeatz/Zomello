@@ -48,6 +48,13 @@
 - News from other people now comes as a notification from your system when Zomello isn't in front (it was only a note inside Zomello). Clicking it in a browser opens the card or chat. While you're using Zomello, it's still a note at the bottom.
 - The gear at the top of the inbox opens these settings. Jumping to a part of Settings no longer hides its title under the buttons at the top on phones.
 
+**Notifications while Zomello is closed** (Zomello Server)
+- Messages, mentions, cards given to you and the rest now arrive even while Zomello is closed: in Chrome, Edge, Firefox and Safari, and in the Android, iPhone and iPad apps. They follow your choices in **Settings > Notifications**, quiet hours included, and come in your language. Tapping one opens the card or chat.
+- Turn it on or off for each device with **Also while Zomello is closed** in **Settings > Notifications**. Phones and tablets turn it on by themselves; a browser asks once, a little after you open Zomello, with a **Turn on** button.
+- **Send a test notification** goes through the server too, so it shows whether everything works.
+- Browsers get them straight from the server. Android, iPhone and iPad only take notifications signed by the app's maker, so those go through a small relay run by ZomBeatz Media: each notification is locked with that phone's own key, so the relay can't read it, and it keeps nothing. Admins can turn this off in **Admin > Notifications while Zomello is closed** (or with `ZOMELLO_PUSH_RELAY=off`).
+- Zomello only asks your browser for permission to show notifications when you click something (turning notifications on, **Send a test notification** or **Turn on**), and says how to allow them when the browser blocks them.
+
 **Parts of cards**
 - **Hide a part from the card itself:** point at a part of the card window (Labels, Due date, Comments and so on) and click the eye by its name to hide it on every card of the board. **Undo** is right there, and **Customize > Card details window** brings it back. **Show or hide parts of cards**, under Move to board, opens that list (it's the way on phones). Only people who can change the board see these.
 - **Time tracking off means off:** with it off in **Settings > Features**, a card's Time part, the time on cards and in My Tasks, and the Time tracked chart are hidden, even for cards that already have tracked time. The time is kept and comes back when it's turned on. A timer that's still running stays visible, so it can be stopped.

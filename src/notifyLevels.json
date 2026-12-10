@@ -1,0 +1,5 @@
+{
+  "all": { "reminder": "pop", "assigned": "pop", "mention": "pop", "comment": "pop", "changes": "pop", "request": "pop", "chatMention": "pop", "chat": "pop", "people": "pop", "focus": "pop", "updates": "pop" },
+  "mine": { "reminder": "pop", "assigned": "pop", "mention": "pop", "comment": "pop", "changes": "quiet", "request": "pop", "chatMention": "pop", "chat": "quiet", "people": "pop", "focus": "pop", "updates": "pop" },
+  "reminders": { "reminder": "pop", "assigned": "quiet", "mention": "quiet", "comment": "quiet", "changes": "quiet", "request": "quiet", "chatMention": "quiet", "chat": "quiet", "people": "quiet", "focus": "pop", "updates": "pop" }
+}

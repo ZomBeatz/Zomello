@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Copy, Download, Eraser, HardDrive, KeyRound, Link2, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
+import { BellRing, Copy, Download, Eraser, HardDrive, KeyRound, Link2, Plus, RefreshCw, Shield, ShieldOff, Trash2, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { admin, me, setServerShrinks, type AdminBoard, type AdminUser, type SignInLink } from "../server";
 import { CertHint } from "./ServerGate";
 import { JoinLink, SafetyPanel } from "./Social";
@@ -155,6 +155,7 @@ export function AdminPage() {
       )}
 
       {info && <StoragePanel key={info.attachmentBytes} />}
+      <PushPanel />
 
       <section className="panel">
         <h3>{tr("People")}</h3>
@@ -445,6 +446,43 @@ function AddUser({ onAdded }: { onAdded: () => Promise<void> }) {
 }
 
 /** What takes room on the server, files nothing uses any more, and whether big photos are made smaller. */
+/** Notifications while Zomello is closed: browsers get them from this server, phones through the relay. */
+function PushPanel() {
+  const [p, setP] = useState<Awaited<ReturnType<typeof admin.push>> | null>(null);
+  const toast = (t: string) => useStore.getState().toast(t);
+  useEffect(() => void admin.push().then(setP, () => {}), []);
+  if (!p) return null;
+  const change = async (on: boolean) => {
+    if (!on && p.phones && !(await ask(tr("Stop notifications to phones? The {n} phones that get them now stop until this is turned back on and Zomello is opened on them again.", { n: p.phones }), { okText: tr("Stop them"), danger: true }))) return;
+    try {
+      await admin.setPush({ relay: on });
+      setP(await admin.push());
+    } catch (e) {
+      toast(String(e instanceof Error ? e.message : e));
+    }
+  };
+  return (
+    <section className="panel" id="admin-push">
+      <h3>
+        <BellRing size={15} />{" "}{tr("Notifications while Zomello is closed")}
+      </h3>
+      <p className="muted small">
+        {tr("Browsers: {browsers}. Phones and tablets: {phones}.", { browsers: p.browsers, phones: p.phones })}{" "}
+        {tr("Browsers get them straight from this server.")}
+      </p>
+      <label className="check-row">
+        <input type="checkbox" checked={!!p.relay} disabled={p.fixed} onChange={(e) => void change(e.target.checked)} />
+        {tr("Send phones' notifications through ZomBeatz Media's relay")}
+      </label>
+      <p className="muted small">
+        {tr("Android, iPhone and iPad only take notifications signed by the app's maker, so they go through a small relay run by ZomBeatz Media. It sees the phone's address and a message locked with that phone's own key: it can't read what the notification says, and keeps nothing.")}
+        {p.fixed && " "}
+        {p.fixed && tr("This is set where the server runs (ZOMELLO_PUSH_RELAY).")}
+      </p>
+    </section>
+  );
+}
+
 function StoragePanel() {
   const [s, setS] = useState<Awaited<ReturnType<typeof admin.storage>> | null>(null);
   const [busy, setBusy] = useState(false);

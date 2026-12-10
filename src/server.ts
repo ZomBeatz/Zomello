@@ -312,6 +312,9 @@ export const admin = {
       shrinkPhotos: boolean;
     }>("/api/admin/storage"),
   setStorage: (p: { shrinkPhotos: boolean }) => api("/api/admin/storage", { method: "POST", json: p }),
+  /** Phones' notifications through ZomBeatz Media's relay (push.rs). `fixed`: set where the server runs. */
+  push: () => api<{ relay: string | null; fixed: boolean; browsers: number; phones: number }>("/api/admin/push"),
+  setPush: (p: { relay: boolean }) => api("/api/admin/push", { method: "POST", json: p }),
   /** Remove every file nothing uses now (not ones sent in the last day). */
   cleanStorage: () => api<{ removed: number; freed: number; unused: number; unusedBytes: number }>("/api/admin/storage/clean", { method: "POST", json: {} }),
 };

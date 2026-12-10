@@ -4,6 +4,8 @@
 #
 # Optional secrets (Settings → Secrets and variables → Actions):
 #   Android signing: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+#   Android notifications from a server while Zomello is closed: GOOGLE_SERVICES_JSON (the app's
+#     google-services.json from the Firebase console, as it is). Without it the app can't get them.
 #   Mac signing (Developer ID, so the .dmg opens without a warning): APPLE_CERTIFICATE (the .p12,
 #     base64), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY ("Developer ID Application: ZomBeatz
 #     Media (TEAMID)"), and for notarizing APPLE_ID, APPLE_PASSWORD (an app-specific password from
@@ -214,6 +216,16 @@ jobs:
       # that trusts certificates you install on the phone (your Zomello computer's).
       - name: Android tools
         run: echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - name: Firebase (notifications while Zomello is closed)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > src-tauri/gen/android/app/google-services.json
+          else
+            echo "::warning::No GOOGLE_SERVICES_JSON secret: this APK can't get notifications from a server while Zomello is closed."
+          fi
 
       - name: Build the APK
         run: npx tauri android build --apk --ci

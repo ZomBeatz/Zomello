@@ -25,6 +25,12 @@ if [[ ! -f "$PROPS" ]]; then
   echo "Upload key made. Back up $KEY_DIR (e.g. to a USB stick); without it you can't update the app."
 fi
 
+# Notifications from a server while Zomello is closed need the app's Firebase file (Firebase console →
+# Project settings → Android app → google-services.json). Without it the app works, but can't get them.
+if [[ ! -f src-tauri/gen/android/app/google-services.json ]]; then
+  echo "Note: no src-tauri/gen/android/app/google-services.json, so this build can't get notifications while it's closed."
+fi
+
 VERSION=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
 echo "Building Zomello $VERSION for Google Play…"
 # Keep the Rust code's symbols (file and line numbers) until Gradle copies them into the .aab for

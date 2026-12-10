@@ -91,7 +91,7 @@ pub fn is_public(ip: IpAddr) -> bool {
 }
 
 /// Where to connect for `host`: refused when it leads to a private address (unless they're allowed).
-async fn address_for(host: &str, port: u16, local_ok: bool) -> Result<SocketAddr, String> {
+pub async fn address_for(host: &str, port: u16, local_ok: bool) -> Result<SocketAddr, String> {
     let bare = host.trim_start_matches('[').trim_end_matches(']');
     let found: Vec<SocketAddr> = tokio::net::lookup_host((bare, port)).await.map_err(|e| format!("Couldn't find {host}: {e}"))?.collect();
     if !local_ok && found.iter().any(|a| !is_public(a.ip())) {

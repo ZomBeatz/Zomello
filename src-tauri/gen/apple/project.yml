@@ -60,6 +60,12 @@ targets:
         CFBundleVersion: "0.7.0"
     entitlements:
       path: zomello_iOS/zomello_iOS.entitlements
+      properties:
+        # Notifications from a Zomello Server while Zomello is closed (ZomelloPush.m). Exporting for the
+        # App Store or TestFlight switches this to production.
+        aps-environment: development
+        # Shared with the NotificationService extension: the keys notifications are locked with.
+        com.apple.security.application-groups: [group.com.zombeatz.zomello]
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full
@@ -85,7 +91,11 @@ targets:
       - sdk: QuartzCore.framework
       - sdk: Security.framework
       - sdk: UIKit.framework
+      - sdk: UserNotifications.framework
       - sdk: WebKit.framework
+      # Unlocks notifications from a Zomello Server (NotificationService/).
+      - target: zomello_NotificationService
+        embed: true
     preBuildScripts:
       - script: |
           npm run -- tauri ios xcode-script -v --platform "${PLATFORM_DISPLAY_NAME:?}" --sdk-root "${SDKROOT:?}" --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration "${CONFIGURATION:?}" ${FORCE_COLOR} ${ARCHS:?}
@@ -94,3 +104,24 @@ targets:
         outputFiles:
           - $(SRCROOT)/Externals/x86_64/${CONFIGURATION}/libapp.a
           - $(SRCROOT)/Externals/arm64/${CONFIGURATION}/libapp.a
+  # Unlocks each notification from a Zomello Server with this device's key, so only it can read them.
+  zomello_NotificationService:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: 15.0
+    sources:
+      - path: NotificationService
+        excludes: ["*.plist", "*.entitlements"]
+    info:
+      path: NotificationService/Info.plist
+    entitlements:
+      path: NotificationService/NotificationService.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.zombeatz.zomello]
+    settings:
+      base:
+        PRODUCT_NAME: ZomelloNotifications
+        PRODUCT_BUNDLE_IDENTIFIER: com.zombeatz.zomello.notifications
+        SWIFT_VERSION: "5.0"
+        ARCHS: [arm64]
+        INFOPLIST_FILE: NotificationService/Info.plist

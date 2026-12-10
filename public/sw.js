@@ -48,3 +48,42 @@ self.addEventListener("fetch", (e) => {
     ),
   );
 });
+
+// Notifications while Zomello is closed (server/src/push.rs). The server encrypts them for this browser.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try {
+    m = e.data ? e.data.json() : {};
+  } catch {
+    /* not one of ours */
+  }
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => {
+      // Zomello is in front: it shows a note itself (a test from Settings shows anyway).
+      if (m.g !== "test" && tabs.some((t) => t.focused && t.visibilityState === "visible")) return;
+      return self.registration.showNotification(m.t || "Zomello", {
+        body: m.b || "",
+        tag: m.g || undefined,
+        renotify: !!m.g,
+        icon: "/icon-192.png",
+        data: { link: m.l || "" },
+      });
+    }),
+  );
+});
+
+// A tap opens what it's about, in an open Zomello tab if there is one.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || "";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((tabs) => {
+      const tab = tabs[0];
+      if (tab) {
+        if (link) tab.postMessage({ type: "zomello-open", link });
+        return tab.focus();
+      }
+      return self.clients.openWindow(link ? "/?open=" + encodeURIComponent(link) : "/");
+    }),
+  );
+});

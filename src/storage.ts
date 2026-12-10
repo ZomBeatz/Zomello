@@ -378,6 +378,24 @@ export async function cleanupStoredFiles(referenced: Set<string>): Promise<numbe
 
 // ---- Notifications ----
 /** A notification from the system. `onClick` (in a browser) runs when it's clicked. See notifications.ts for when. */
+/** May Zomello show notifications here? "unsupported": not in this browser. */
+export function notifyPermission(): NotificationPermission | "unsupported" {
+  if (inTauri) return "granted";
+  return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+}
+
+/** Ask to show notifications: call it from a click. Returns the answer. */
+export async function askToNotify(): Promise<NotificationPermission | "unsupported"> {
+  if (inTauri) {
+    const n = await import("@tauri-apps/plugin-notification");
+    if (await n.isPermissionGranted()) return "granted";
+    return (await n.requestPermission()) === "granted" ? "granted" : "denied";
+  }
+  if (typeof Notification === "undefined") return "unsupported";
+  if (Notification.permission === "default") await Notification.requestPermission();
+  return Notification.permission;
+}
+
 export async function notify(title: string, body: string, onClick?: () => void): Promise<void> {
   if (isRemote) return; // reminders come from the computer
   if (inTauri) {
@@ -388,9 +406,9 @@ export async function notify(title: string, body: string, onClick?: () => void):
     if (ok) n.sendNotification({ title, body, ...(isMobileApp ? { icon: "ic_stat_zomello", iconColor: "#2580C3" } : {}) });
     return;
   }
-  if (!("Notification" in window)) return;
-  if (Notification.permission === "default") await Notification.requestPermission();
-  if (Notification.permission !== "granted") return;
+  // Browsers: only once allowed. Asking happens from a click (askToNotify): browsers ignore an ask out of the blue,
+  // or count it as a "no".
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
   const n = new Notification(title, { body });
   if (onClick)
     n.onclick = () => {

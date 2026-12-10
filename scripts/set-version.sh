@@ -24,7 +24,7 @@ sed -i.bak "0,/^version = \"$old\"/s//version = \"$new\"/" src-tauri/Cargo.toml 
 sed -i.bak "/^name = \"zomello\"$/{n;s/\"$old\"/\"$new\"/;}" src-tauri/Cargo.lock
 sed -i.bak "/^name = \"zomello-server\"$/{n;s/\"$old\"/\"$new\"/;}" server/Cargo.lock
 # iPhone and Mac App Store
-sed -i.bak "s/$old/$new/g" src-tauri/gen/apple/project.yml src-tauri/gen/apple/zomello_iOS/Info.plist
+sed -i.bak "s/$old/$new/g" src-tauri/gen/apple/project.yml src-tauri/gen/apple/zomello_iOS/Info.plist src-tauri/gen/apple/NotificationService/Info.plist
 find . -name '*.bak' -not -path './node_modules/*' -not -path '*/target/*' -delete
 
 echo "Zomello $old -> $new"

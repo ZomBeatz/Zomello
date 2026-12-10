@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification channel for news from a Zomello Server (Push.kt), shown in the system's settings. -->
+    <string name="push_channel">Messages and news</string>
+</resources>
