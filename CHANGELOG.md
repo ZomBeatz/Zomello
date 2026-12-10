@@ -64,6 +64,7 @@
 - Updated parts Zomello is built on that had security fixes: the one that cleans up notes and comments before they're shown, and the server's and desktop app's JSON and web address readers (a crafted request could crash the server).
 - Calendar links (Zomello Server): line breaks or odd card ids can't add anything to the calendar file anymore.
 - The key a server makes for its own HTTPS certificates is private to the server from the moment it's written.
+- Zomello Server: a card can't be saved in a bucket of another board anymore (an older or broken app could do it, and the card then vanished from the board). The app gets the card as the server has it instead.
 - The daily summary is all in your language now; "late" and "Open My Tasks to see them" were always in English.
 - Zomello starts faster: it loads about a quarter less before it shows your boards. Settings, Admin, the file viewer, Calendar, Charts and some dialogs load the first time you open them, and the card window and chat right after Zomello starts.
 - Zomello Server: the daily file check, **Admin > Storage** and calendar feeds no longer make everyone else wait while they read a big database, and the database gives back room from deleted things a few megabytes at a time instead of all at once. With 100,000 cards, the longest wait for others went from over a tenth of a second (about a second on a Raspberry Pi) to a few thousandths.

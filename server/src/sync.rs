@@ -295,8 +295,15 @@ pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<Sy
                     continue;
                 }
                 if kind == "card" {
-                    // A bucket can be kept for some people to move cards into (List.approvers).
+                    // A card's bucket is on the card's own board. (Buckets come before cards in a change, so a
+                    // new board's buckets are already here.) An app that sends something else gets what's kept.
                     let to = v["listId"].as_str().unwrap_or("").to_string();
+                    let bucket_board: Option<String> = tx.query_row("SELECT board_id FROM lists WHERE id = ?", [&to], |r| r.get(0)).optional().ok().flatten();
+                    if bucket_board.as_deref() != Some(board.as_str()) {
+                        reject(kind, &id, "its bucket isn't on its board");
+                        continue;
+                    }
+                    // A bucket can be kept for some people to move cards into (List.approvers).
                     let new_here = before.as_ref().is_none_or(|b| b["listId"] != v["listId"]);
                     if new_here && !a.owner && !approved(&tx, &to, &user.id) {
                         reject(kind, &id, "only some people can move cards there");

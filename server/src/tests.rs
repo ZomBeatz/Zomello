@@ -1230,6 +1230,42 @@ async fn phones_get_notifications_through_the_relay() {
 }
 
 #[tokio::test]
+async fn a_cards_bucket_is_on_its_board() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "a").await;
+    t.board(&pat, "b").await;
+    t.board(&sam, "s").await;
+    let (t, pat) = (&t, pat.as_str());
+    let save = |card: Value| async move { t.post("/api/sync", pat, json!({ "client": "t", "upserts": { "cards": [card] } })).await.json() };
+    let card = |id: &str, board: &str, list: &str| json!({ "id": id, "boardId": board, "listId": list, "title": "Paint fence", "attachments": [] });
+    let list_of = |id: &'static str| async move { t.get("/api/data", pat).await.json()["cards"][id]["listId"].as_str().map(str::to_string) };
+
+    // A card on board a in board b's bucket: not saved, and the app is told.
+    let r = save(card("a-c", "a", "b-l")).await;
+    assert_eq!(r["rejected"][0]["reason"], "its bucket isn't on its board");
+    assert_eq!(list_of("a-c").await.as_deref(), Some("a-l"));
+    // Nor a new one, nor one in a bucket that doesn't exist, nor one in someone else's bucket.
+    assert_eq!(save(card("a-new", "a", "b-l")).await["rejected"].as_array().map(Vec::len), Some(1));
+    assert_eq!(save(card("a-new", "a", "nowhere")).await["rejected"].as_array().map(Vec::len), Some(1));
+    assert_eq!(save(card("a-new", "a", "s-l")).await["rejected"].as_array().map(Vec::len), Some(1));
+    assert_eq!(list_of("a-new").await, None);
+    // Moving it to board b with board b's bucket is fine, and so is a new board with its bucket and cards at once.
+    assert_eq!(save(card("a-c", "b", "b-l")).await["rejected"].as_array().map(Vec::len), Some(0));
+    assert_eq!(list_of("a-c").await.as_deref(), Some("b-l"));
+    let r = t
+        .post("/api/sync", pat, json!({ "client": "t", "upserts": {
+            "boards": [{ "id": "n", "title": "New" }],
+            "lists": [{ "id": "n-l", "boardId": "n", "title": "To do" }],
+            "cards": [card("n-c", "n", "n-l")]
+        }}))
+        .await
+        .json();
+    assert_eq!(r["rejected"].as_array().map(Vec::len), Some(0));
+    assert_eq!(list_of("n-c").await.as_deref(), Some("n-l"));
+}
+
+#[tokio::test]
 async fn the_database_gives_room_back_in_steps() {
     let t = T::new();
     let pragma = |p: &str| t.app.db.lock().unwrap().query_row(&format!("PRAGMA {p}"), [], |r| r.get::<_, i64>(0)).unwrap();
