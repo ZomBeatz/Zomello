@@ -64,7 +64,7 @@ import { Avatar, InlineEdit, MenuItem, Modal, Popover } from "../ui";
 import { BADGES } from "../BoardCustomize";
 import { LabelPicker } from "../pickers";
 import { useFeature } from "../../features";
-import { copyText } from "../Markdown";
+import { copyText } from "../../clipboard";
 import { workOrder } from "../../ai";
 import { tr, trx } from "../../i18n";
 

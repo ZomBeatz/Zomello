@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { create } from "zustand";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileQuestion, FileText, Minus, Music, Plus, X } from "lucide-react";
 import type { Unzipped } from "fflate";
 import { colName, decodeText, extOf, guessDelimiter, kindOf, looksLikeText, parseCsv, readDocx, readOdp, readOds, readOdt, readPptx, readXlsx, unzipParts, zipEntries, type Block, type FileKind, type Run, type Sheet, type Slide } from "../fileKinds";
@@ -8,22 +7,8 @@ import { isPhoneOrTablet, openExternal, openStored, saveStoredFile, storedSrc } 
 import { fileSize } from "../utils";
 import { Markdown } from "./Markdown";
 import { tr } from "../i18n";
+import { useViewer, type ViewFile } from "./fileViewerState";
 
-/** A stored file to show: an attachment, a chat file, a form upload. */
-export interface ViewFile {
-  name: string;
-  url: string;
-  size?: number;
-  mime?: string;
-}
-
-const useViewer = create<{ files: ViewFile[]; index: number }>(() => ({ files: [], index: 0 }));
-
-/** Show a stored file inside Zomello (with the others, to page through with the arrow keys). */
-export function viewFile(file: ViewFile, all?: ViewFile[]) {
-  const files = all?.some((f) => f.url === file.url) ? all : [file];
-  useViewer.setState({ files, index: Math.max(0, files.findIndex((f) => f.url === file.url)) });
-}
 
 /** Files bigger than this aren't read into the page (they still open in another app). */
 const MAX_READ = 100 * 1024 * 1024;

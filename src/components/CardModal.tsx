@@ -54,7 +54,7 @@ import { Avatar, ColorPicker, CommitInput, InlineEdit, Modal, Popover, ProgressI
 import { Face } from "./Profile";
 import { CardPicker, LabelPicker } from "./pickers";
 import { Markdown, MarkdownEditor, MarkdownField } from "./Markdown";
-import { viewFile } from "./FileViewer";
+import { viewFile } from "./fileViewerState";
 import { ChecklistSection } from "./Checklist";
 import { useNow } from "./useNow";
 import { isServer } from "../server";

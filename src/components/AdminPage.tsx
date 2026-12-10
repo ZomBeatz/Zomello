@@ -6,7 +6,7 @@ import { CertHint } from "./ServerGate";
 import { JoinLink, SafetyPanel } from "./Social";
 import { useStore } from "../store";
 import { ask, Avatar, InlineEdit } from "./ui";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { plural, tr, trx, formatDistanceToNow } from "../i18n";
 
 const bytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 0 ? `${Math.max(1, Math.round(n / 1e3))} KB` : "0 KB");

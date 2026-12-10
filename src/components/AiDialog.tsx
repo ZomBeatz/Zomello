@@ -9,7 +9,7 @@ import {
   applyReply, DELEGATE_TASKS, parseReply, promptAddCards, promptDelegate, promptNewBoard, summarizeReply, type AiReply,
   type DelegateTask,
 } from "../ai";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { Modal } from "./ui";
 import { tr, trx, format } from "../i18n";
 

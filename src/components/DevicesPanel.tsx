@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Download, KeyRound, QrCode, RefreshCw, ShieldCheck, Smartphone, Unlink, X } from "lucide-react";
 import { useStore } from "../store";
 import { ask, CommitInput, InlineEdit, Modal } from "./ui";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { DeviceBackups } from "./DeviceBackups";
 import { tr, trx, format, formatDistanceToNow } from "../i18n";
 

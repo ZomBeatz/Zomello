@@ -47,6 +47,16 @@ export default defineConfig({
     __STORE_BUILD__: JSON.stringify(process.env.ZOMELLO_STORE === "1"),
   },
   clearScreen: false,
+  build: {
+    rolldownOptions: {
+      onLog(level, log, handler) {
+        // storage.ts, windows.ts and shareIn.ts reach the store with import() on purpose: the store imports them,
+        // so a plain import would be a loop. The store is always loaded anyway; nothing is meant to load later.
+        if (log.code === "INEFFECTIVE_DYNAMIC_IMPORT" && /src[\\/]store\.ts is dynamically imported/.test(log.message)) return;
+        handler(level, log);
+      },
+    },
+  },
   server: {
     port: 1420,
     strictPort: true,

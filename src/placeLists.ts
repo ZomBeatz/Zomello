@@ -145,14 +145,6 @@ export function installPlaceLists(): () => void {
   save();
   noteSettings(useStore.getState().data.settings);
   void linkWithComputer();
-  // Boards moved here from another place are waiting in the app.
-  let stopArrivals: (() => void) | undefined;
-  let stopped = false;
-  void import("./transfer").then(async (t) => {
-    if (!stopped) stopArrivals = t.installBoardArrivals();
-    await t.takeBoards();
-    await t.handleSendRequest();
-  });
   const unsub = useStore.subscribe((s, prev) => {
     // The look (theme, style…) belongs to the phone; keep the phone's copy current.
     if (s.data.settings !== prev.data.settings) noteSettings(s.data.settings);
@@ -161,8 +153,6 @@ export function installPlaceLists(): () => void {
     timer = setTimeout(save, 600);
   });
   return () => {
-    stopped = true;
-    stopArrivals?.();
     clearTimeout(timer);
     unsub();
   };

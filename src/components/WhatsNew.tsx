@@ -6,7 +6,7 @@ import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
 import { logLine } from "../logs";
 import { openExternal } from "../storage";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { Modal } from "./ui";
 import { tr, trx } from "../i18n";
 

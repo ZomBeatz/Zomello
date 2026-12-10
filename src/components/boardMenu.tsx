@@ -8,7 +8,7 @@ import { isDeviceWindow, openBoardWindow } from "../windows";
 import type { MenuEntry } from "./ContextMenu";
 import { isServer, leaveBoard, ownsBoard } from "../server";
 import { workOrder } from "../ai";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { openPeopleAccess } from "./PeopleAccess";
 import { isDemo } from "../demo";
 import { exportBoard } from "../boardFile";

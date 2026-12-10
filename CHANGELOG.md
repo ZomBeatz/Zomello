@@ -65,6 +65,7 @@
 - Calendar links (Zomello Server): line breaks or odd card ids can't add anything to the calendar file anymore.
 - The key a server makes for its own HTTPS certificates is private to the server from the moment it's written.
 - The daily summary is all in your language now; "late" and "Open My Tasks to see them" were always in English.
+- Zomello starts faster: it loads about a quarter less before it shows your boards. Settings, Admin, the file viewer, Calendar, Charts and some dialogs load the first time you open them, and the card window and chat right after Zomello starts.
 - Desktop app: clicking a notification brings Zomello to the front, also from the tray, and opens what it's about: the card of a reminder, My Tasks for the daily summary, the download page for a new version. Before, a click did nothing. (On Windows, while the notification is on screen.)
 
 **Safer sign-ins** (Zomello Server)

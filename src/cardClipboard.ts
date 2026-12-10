@@ -3,7 +3,7 @@ import { applyReply, exportMarkdown, parseReply, PROGRESS_EN, type AiCard } from
 import { PRIORITIES, PROGRESS } from "./utils";
 import { inTauri } from "./storage";
 import { useStore } from "./store";
-import { copyText } from "./components/Markdown";
+import { copyText } from "./clipboard";
 import { tr } from "./i18n";
 
 /**

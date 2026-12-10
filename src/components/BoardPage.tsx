@@ -47,19 +47,22 @@ import { BucketPicker, LabelPicker } from "./pickers";
 import { featureOn, useFeature, viewShown } from "../features";
 import { activeSprint } from "../sprints";
 import { isMine, useSocial } from "../social";
-import { ChatPanel } from "./ChatPanel";
 import { SprintBar } from "./SprintBar";
 import { ListView } from "./views/ListView";
-import { CalendarView } from "./views/CalendarView";
 import { TimelineView } from "./views/TimelineView";
-import { ChartsView } from "./views/ChartsView";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { workOrder } from "../ai";
 import { parsePastedCards } from "../cardClipboard";
 import { isBoardWindow, openBoardWindow } from "../windows";
 import { boardBackground } from "./BoardCustomize";
 import { okToComplete } from "../blocked";
 import { tr, trx, format } from "../i18n";
+import { Lazy, lazyPart } from "../lazyPart";
+
+// Loaded the first time they're opened.
+const CalendarView = lazyPart(() => import("./views/CalendarView"), "CalendarView");
+const ChartsView = lazyPart(() => import("./views/ChartsView"), "ChartsView");
+const ChatPanel = lazyPart(() => import("./ChatPanel"), "ChatPanel");
 
 const VIEWS: { id: ViewMode; name: string; icon: React.ReactNode }[] = [
   { id: "board", name: tr("Board"), icon: <Kanban size={15} /> },
@@ -162,12 +165,12 @@ export function BoardPage({ boardId }: { boardId: ID }) {
       >
         {view === "board" && <KanbanView board={board} lists={lists} cards={cards} groupBy={ui.groupBy} />}
         {view === "list" && <ListView board={board} lists={lists} cards={cards} />}
-        {view === "calendar" && <CalendarView board={board} lists={lists} cards={cards} />}
+        {view === "calendar" && <Lazy><CalendarView board={board} lists={lists} cards={cards} /></Lazy>}
         {view === "timeline" && <TimelineView lists={lists} cards={cards} />}
-        {view === "charts" && <ChartsView board={board} lists={lists} cards={cards} people={people} />}
+        {view === "charts" && <Lazy><ChartsView board={board} lists={lists} cards={cards} people={people} /></Lazy>}
       </div>
       </div>
-      {chatOpen && hasChat(board, features) && <ChatPanel key={board.id} board={board} />}
+      {chatOpen && hasChat(board, features) && <Lazy><ChatPanel key={board.id} board={board} /></Lazy>}
       </div>
       <SelectingHead />
       <SelectionBar boardId={boardId} />

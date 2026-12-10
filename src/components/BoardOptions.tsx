@@ -5,7 +5,7 @@ import { tryIt } from "../social";
 import { useStore } from "../store";
 import type { Board, BoardRole, RoleRules } from "../types";
 import { byOrder, PALETTE, uid } from "../utils";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { CustomRules, Tick } from "./PeopleAccess";
 import { ask, ColorPicker, Popover } from "./ui";
 import { plural, tr } from "../i18n";

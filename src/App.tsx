@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { DemoBanner } from "./components/DemoBanner";
-import { FileViewerHost } from "./components/FileViewer";
+import { useViewer } from "./components/fileViewerState";
 import { PasteCardsDialog } from "./components/PasteCardsDialog";
 import { isDemo } from "./demo";
 import { installOpenedFiles } from "./boardFile";
 import { goToPlace, missedPlace } from "./places";
 import { installPlaceLists } from "./placeLists";
+import { installTransfers } from "./transfer";
 import { Menu, MessageSquare, Plus, Search, Smartphone, X } from "lucide-react";
 import { sendFeedback } from "./feedback";
 import { useStore } from "./store";
@@ -17,8 +18,7 @@ import { MyDayPage } from "./components/MyDayPage";
 import { BoardTemplates } from "./components/BoardTemplates";
 import { PrivateRestore } from "./components/PrivateRestore";
 import { ArchivePage } from "./components/ArchivePage";
-import { ShortcutList, SettingsPage } from "./components/SettingsPage";
-import { CardModal } from "./components/CardModal";
+import { ShortcutList } from "./components/ShortcutList";
 import { SearchPalette } from "./components/SearchPalette";
 import { QuickAdd } from "./components/QuickAdd";
 import { BoardCustomize } from "./components/BoardCustomize";
@@ -46,8 +46,6 @@ import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
 import { startPush } from "./push";
 import { SocialHost } from "./components/Social";
-import { AdminPage } from "./components/AdminPage";
-import { ShareDialog } from "./components/ShareDialog";
 import { deviceWord, inTauri, isDesktopApp, isMobileApp, isPhoneOrTablet, openExternal, setAppIcon } from "./storage";
 
 /** The full guide (ZomBeatz Docs). */
@@ -55,11 +53,8 @@ const GUIDE_URL = "https://docs.zombeatzmedia.com/zomello/";
 import { installLongPressMenus, useIsPhone } from "./mobile";
 import { installFileDropPolicy } from "./fileDrop";
 import { installHistorySync } from "./routing";
-import { ImportDialog } from "./components/ImportDialog";
 import { DropOverlay } from "./components/DropOverlay";
-import { AiDialog } from "./components/AiDialog";
 import { ConnectionBanner, SecureBanner } from "./components/RemoteGate";
-import { WelcomeGuide } from "./components/WelcomeGuide";
 import { watchForBraaains } from "./undead";
 import { watchCards, watchChats } from "./hiddenStyles";
 import { watchUpdates } from "./updates";
@@ -68,6 +63,20 @@ import { CardDisplayHost } from "./components/CardDisplay";
 import { PeopleAccessHost } from "./components/PeopleAccess";
 import { AutoAssign } from "./components/AutoAssign";
 import { tr, trx } from "./i18n";
+import { Lazy, lazyPart, whenIdle } from "./lazyPart";
+
+// Loaded the first time they're opened, to keep Zomello's first load small.
+const SettingsPage = lazyPart(() => import("./components/SettingsPage"), "SettingsPage");
+const AdminPage = lazyPart(() => import("./components/AdminPage"), "AdminPage");
+const ShareDialog = lazyPart(() => import("./components/ShareDialog"), "ShareDialog");
+const ImportDialog = lazyPart(() => import("./components/ImportDialog"), "ImportDialog");
+const AiDialog = lazyPart(() => import("./components/AiDialog"), "AiDialog");
+const WelcomeGuide = lazyPart(() => import("./components/WelcomeGuide"), "WelcomeGuide");
+const FileViewerHost = lazyPart(() => import("./components/FileViewer"), "FileViewerHost");
+// Opened all the time: fetched as soon as Zomello has a quiet moment, so the first one opens right away.
+const loadCardModal = () => import("./components/CardModal");
+const CardModal = lazyPart(loadCardModal, "CardModal");
+const loadChat = () => import("./components/ChatPanel");
 
 const DENSITY = { compact: "13px", normal: "14px", comfortable: "15.5px" };
 
@@ -78,6 +87,7 @@ export default function App() {
   const saveError = useStore((s) => s.saveError);
   const route = useStore((s) => s.route);
   const openCardId = useStore((s) => s.openCardId);
+  const viewing = useViewer((s) => s.files.length > 0);
   const searchOpen = useStore((s) => s.searchOpen);
   const quickAddOpen = useStore((s) => s.quickAddOpen);
   const helpOpen = useStore((s) => s.helpOpen);
@@ -262,7 +272,18 @@ export default function App() {
     window.addEventListener("zomello-open-nav", open);
     return () => window.removeEventListener("zomello-open-nav", open);
   }, []);
-  useEffect(() => (loaded ? installPlaceLists() : undefined), [loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    return whenIdle(() => {
+      void loadCardModal().catch(() => {});
+      if (isServer) void loadChat().catch(() => {});
+    });
+  }, [loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    const stops = [installPlaceLists(), installTransfers()];
+    return () => stops.forEach((stop) => stop());
+  }, [loaded]);
 
 
   // Theme, accent color and density live on <html> so every component picks them up.
@@ -347,32 +368,34 @@ export default function App() {
           {route.page === "board" && boardExists && <BoardPage key={route.boardId} boardId={route.boardId} />}
           {route.page === "board" && !boardExists && <HomePage />}
           {route.page === "archive" && <ArchivePage />}
-          {route.page === "settings" && <SettingsPage />}
-          {route.page === "admin" && <AdminPage />}
+          {route.page === "settings" && <Lazy><SettingsPage /></Lazy>}
+          {route.page === "admin" && <Lazy><AdminPage /></Lazy>}
         </ErrorBoundary>
       </main>
       {openCardId && (
         <ErrorBoundary resetKey={openCardId} onHome={() => useStore.getState().openCard(null)}>
-          <CardModal cardId={openCardId} />
+          <Lazy>
+            <CardModal cardId={openCardId} />
+          </Lazy>
         </ErrorBoundary>
       )}
       {searchOpen && <SearchPalette />}
       {quickAddOpen && <QuickAdd />}
-      {importOpen && <ImportDialog />}
+      {importOpen && <Lazy><ImportDialog /></Lazy>}
       {templatesOpen && <BoardTemplates />}
-      {aiDialog && <AiDialog init={aiDialog} />}
+      {aiDialog && <Lazy><AiDialog init={aiDialog} /></Lazy>}
       {pasteCardsAt && <PasteCardsDialog {...pasteCardsAt} />}
       {customizeBoard && <BoardCustomize board={customizeBoard} />}
-      {shareBoard && <ShareDialog board={shareBoard} onClose={() => useStore.getState().setOverlay({ shareBoardId: null })} />}
+      {shareBoard && <Lazy><ShareDialog board={shareBoard} onClose={() => useStore.getState().setOverlay({ shareBoardId: null })} /></Lazy>}
       {helpOpen && <HelpWindow />}
       {(welcomeOpen || (!settings.onboarded && !isExtraWindow && !isRemote)) && (
-        <WelcomeGuide onClose={() => useStore.getState().setOverlay({ welcomeOpen: false })} />
+        <Lazy><WelcomeGuide onClose={() => useStore.getState().setOverlay({ welcomeOpen: false })} /></Lazy>
       )}
       {(whatsNewOpen || (loaded && settings.onboarded && !welcomeOpen && !isExtraWindow && !isRemote && whatsNewDue(settings.seenWhatsNew))) && <WhatsNew />}
       <DropOverlay />
       {isMobileApp && !isRemote && !isServer && <PrivateRestore />}
       <Toasts />
-      <FileViewerHost />
+      {viewing && <Lazy><FileViewerHost /></Lazy>}
       <ContextMenuHost />
       <LinkedSheetHost />
       <CardDisplayHost />

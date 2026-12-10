@@ -9,7 +9,7 @@ import type {
 import type { ImportedBoard } from "./importers";
 import { BASIC_START, BLANK_START, BOARD_TEMPLATES, boardAsTemplate, templateBoard } from "./boardTemplates";
 import { broadcastData, isDeviceWindow, isExtraWindow, windowBoardId } from "./windows";
-import { sendDeviceChanges, setDeviceBase } from "./deviceWindow";
+import { loadDeviceData, sendDeviceChanges, setDeviceBase } from "./deviceWindow";
 import { isRemote } from "./remote";
 import { isServer, mergeOps, pushChanges, rebaseSnapshot, setBase, type Ops } from "./server";
 import {
@@ -861,7 +861,8 @@ export const useStore = create<State>((set, get) => {
 
     async load() {
       try {
-        const raw = await loadRaw();
+        // A computer's window onto a phone's boards gets them from the phone.
+        const raw = isDeviceWindow ? await loadDeviceData() : await loadRaw();
         lastJson = raw;
         await loadDeviceLook();
         let data = raw ? normalize(JSON.parse(raw)) : isDemo ? demoData(sampleData(), { newBoard, newList, newCard }) : sampleData();

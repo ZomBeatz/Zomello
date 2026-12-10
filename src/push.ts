@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, isServer } from "./server";
 import { askToNotify, hasAppBridge, isApplePhoneOrTablet } from "./storage";
 import { tr } from "./i18n";
+import { useStore } from "./store";
+import { openChat, openInboxItem, useSocial } from "./social";
 
 /**
  * Notifications while Zomello is closed, on a Zomello Server (server/src/push.rs). This device signs up with:
@@ -197,7 +199,6 @@ const ASKED = "zomello-notify-offered";
 function offer(way: PushWay | null): () => void {
   if (typeof Notification === "undefined" || Notification.permission !== "default" || localStorage.getItem(ASKED) || pushChosen() === false) return () => {};
   const timer = setTimeout(async () => {
-    const { useStore } = await import("./store");
     const st = useStore.getState();
     if (!st.data.settings.reminders.enabled || Notification.permission !== "default") return;
     localStorage.setItem(ASKED, "1");
@@ -220,7 +221,6 @@ export const testPush = () => api("/api/me/push/test", { method: "POST", json: {
 
 /** Open what a tapped notification was about: "inbox:<id>" or "chat:<board>". */
 export async function openPushLink(link: string) {
-  const { useSocial, openChat, openInboxItem } = await import("./social");
   if (link.startsWith("chat:")) return openChat(link.slice(5));
   if (link.startsWith("inbox:")) {
     const id = Number(link.slice(6));

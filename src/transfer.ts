@@ -1,5 +1,6 @@
 import { buildBoardFile, openBoardFile } from "./boardFile";
-import { call, savePlaceList, type PlaceInfo } from "./placeLists";
+import { call, placesMode, savePlaceList, type PlaceInfo } from "./placeLists";
+import { isDeviceWindow } from "./windows";
 import { ensureLocalNetwork, goToPhone, goToPlace, LOCAL_NETWORK_HELP, reachable, sendParams, takeSendRequest } from "./places";
 import { ownsBoard } from "./server";
 import { deviceWord, isMobileApp } from "./storage";
@@ -69,8 +70,20 @@ export async function handleSendRequest(): Promise<void> {
   await sendBoard(req.boardId, { key: req.to, name: kind === "computer" ? tr("Computer") : name }, req.move);
 }
 
+/**
+ * In the phone app, or a place opened in it: take the boards moved here from another place, and those that
+ * arrive while it's open, and do a "send this board to …" it was opened with. (Next to installPlaceLists.)
+ */
+export function installTransfers(): () => void {
+  // Another device's boards, opened through the computer, aren't this place's boards.
+  if (!placesMode || isDeviceWindow) return () => {};
+  const stop = installBoardArrivals();
+  void takeBoards().then(handleSendRequest);
+  return stop;
+}
+
 /** The phone app's own page: boards your computer sends arrive while it's open. */
-export function installBoardArrivals(): () => void {
+function installBoardArrivals(): () => void {
   if (!isMobileApp) return () => {};
   let un: (() => void) | undefined;
   let gone = false;

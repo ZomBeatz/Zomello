@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CalendarPlus, Copy, KeyRound, LogOut, MonitorSmartphone, UserCog, X } from "lucide-react";
 import { useStore } from "../store";
 import { calendarLink, changePassword, loadData, logout, me, sessions, updateProfile, type Session } from "../server";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { BlockedPeople } from "./Social";
 import { ProfileEditor } from "./Profile";
 import { ask, InlineEdit } from "./ui";

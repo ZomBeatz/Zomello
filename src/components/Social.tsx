@@ -6,7 +6,7 @@ import { agreeToRules, inboxLine, inboxPreview, markSeen, openInboxItem, openNot
 import { useStore } from "../store";
 import { answerInvitation, useInvites } from "../invites";
 import { timeAgo } from "../utils";
-import { copyText } from "./Markdown";
+import { copyText } from "../clipboard";
 import { Avatar, Modal } from "./ui";
 import { tr, trx } from "../i18n";
 

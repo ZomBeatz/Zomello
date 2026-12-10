@@ -7,7 +7,7 @@ import { useStore } from "../store";
 import type { Board, ID } from "../types";
 import { byOrder, isImage, prettyDate, uid } from "../utils";
 import { isPhoneOrTablet, storedSrc } from "../storage";
-import { viewFile } from "./FileViewer";
+import { viewFile } from "./fileViewerState";
 import { toggleDone } from "../blocked";
 import { Markdown } from "./Markdown";
 import { CardPicker } from "./pickers";
