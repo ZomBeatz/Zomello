@@ -1,6 +1,7 @@
 import type { Board, Card, List } from "../../types";
 import { formatDuration, isLate, priorityList, PROGRESS, trackedMs } from "../../utils";
 import { tr, trx } from "../../i18n";
+import { useFeature } from "../../features";
 
 /** Stacked segments: not started / in progress / completed, with late split out. */
 const SEGMENTS = [
@@ -46,6 +47,8 @@ function Panel({ title, rows }: { title: string; rows: { label: string; cards: C
 }
 
 export function ChartsView({ board, lists, cards, people }: { board: Board; lists: List[]; cards: Card[]; people: string[] }) {
+  // Tracked time only shows with Time tracking on (Settings > Features).
+  const timeOn = useFeature("time");
   const count = (t: (c: Card) => boolean) => cards.filter(t).length;
   const done = count((c) => c.progress === "completed");
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
@@ -91,7 +94,7 @@ export function ChartsView({ board, lists, cards, people }: { board: Board; list
         </div>
       </section>
 
-      <TimePanel lists={lists} cards={cards} />
+      {timeOn && <TimePanel lists={lists} cards={cards} />}
 
       <div className="panel-grid">
         <Panel title={tr("By bucket")} rows={lists.map((l) => ({ label: l.title, cards: cards.filter((c) => c.listId === l.id) }))} />

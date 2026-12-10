@@ -16,7 +16,7 @@ import { tickItem } from "../blocked";
 import { tr, trx } from "../i18n";
 
 /** The checklist in the card window: drag to reorder, insert between items, labels per item. */
-export function ChecklistSection({ card }: { card: Card }) {
+export function ChecklistSection({ card, tools }: { card: Card; tools?: React.ReactNode }) {
   const updateCard = useStore((s) => s.updateCard);
   const cl = checklistStats(card);
   const [newItem, setNewItem] = useState("");
@@ -48,6 +48,7 @@ export function ChecklistSection({ card }: { card: Card }) {
         )}
         <span className="grow" />
         <ShowOnCard cardId={card.id} kind="checklist" />
+        {tools}
       </h4>
       {cl.total > 0 && (
         <div className="progress-bar">

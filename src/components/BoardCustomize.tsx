@@ -6,7 +6,7 @@ import { loadFeed } from "../calendarFeeds";
 import { boardCategories, plural, BOARD_EMOJIS, GRADIENTS, isImage, PALETTE, uid } from "../utils";
 import { storedSrc, storeFile, storeFromPath } from "../storage";
 import { registerDropZone } from "../fileDrop";
-import { useFeature } from "../features";
+import { sectionOffered, useFeature } from "../features";
 import { PrioritiesEditor } from "./PrioritiesEditor";
 import { ask, ColorPicker, Modal, Popover, useSaveOnUnmount } from "./ui";
 import { tr, trx } from "../i18n";
@@ -67,6 +67,7 @@ export function boardBackground(b: Board): string | undefined {
 export function BoardCustomize({ board }: { board: Board }) {
   const looks = useFeature("looks");
   const fields = useFeature("fields");
+  const features = useStore((s) => s.data.settings.features);
   const updateBoard = useStore((s) => s.updateBoard);
   const close = () => useStore.getState().setOverlay({ customizeBoardId: null });
   const set = (patch: Partial<Board>) => updateBoard(board.id, patch);
@@ -335,11 +336,11 @@ export function BoardCustomize({ board }: { board: Board }) {
 
         <PrioritiesEditor board={board} />
 
-        <section>
+        <section id="customize-card-parts">
           <h4>{tr("Card details window")}</h4>
           <p className="muted small">{tr("Hide parts of the card window you don't use on this board. Nothing is deleted; tick it again to bring it back.")}</p>
           <div className="badge-grid">
-            {SECTIONS.map((sct) => (
+            {SECTIONS.filter((sct) => sectionOffered({ features }, board.hiddenSections, sct.key)).map((sct) => (
               <label key={sct.key} className="check-row">
                 <input
                   type="checkbox"

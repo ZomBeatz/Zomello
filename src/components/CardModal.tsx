@@ -1,6 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { EFFORTS, boardPeople } from "../assign";
 import { ShowOnCard } from "./CardDisplay";
+import { HidePart, openCardParts, useCanShapeCards } from "./CardParts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { archiveCard, deleteCard as deleteCardAction } from "../actions";
 import {
@@ -11,6 +12,7 @@ import {
   CornerDownRight,
   ChevronRight,
   Download,
+  EyeOff,
   HardDrive,
   Archive,
   Ban,
@@ -121,6 +123,9 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
   const toggleIn = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   // Hidden by the board, or by a feature group the card doesn't use yet (Settings > Features).
   const show = (s: CardSection) => !board.hiddenSections.includes(s) && sectionShown({ features }, card, s);
+  // The eye on each part hides it on every card of the board (for people who can change the board).
+  const canShape = useCanShapeCards(board);
+  const hide = (s: CardSection) => (canShape ? <HidePart board={board} part={s} /> : null);
 
   return (
     <div className="card-detail">
@@ -168,6 +173,8 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             <section>
               <h4>
                 <Users size={15} />{" "}{tr("Assigned to")}
+                <span className="grow" />
+                {hide("assignees")}
               </h4>
                 <div className="row wrap gap-sm">
                   {card.assignees.map((a) => (
@@ -214,6 +221,8 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           <section>
             <h4>
               <Tag size={15} />{" "}{tr("Labels")}
+              <span className="grow" />
+              {hide("labels")}
             </h4>
             <div className="row wrap gap-sm">
               {board.labels
@@ -252,6 +261,8 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
             <section>
               <h4>
                 <SlidersHorizontal size={15} />{" "}{tr("Fields")}
+                <span className="grow" />
+                {hide("fields")}
               </h4>
               <CustomFields card={card} />
             </section>
@@ -264,6 +275,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               <AlignLeft size={15} />{" "}{tr("Description")}
               <span className="grow" />
               <ShowOnCard cardId={card.id} kind="description" />
+              {hide("description")}
             </h4>
             <MarkdownField
               value={card.description}
@@ -274,13 +286,15 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           )}
 
           {/* Checklist */}
-          {show("checklist") && <ChecklistSection card={card} />}
+          {show("checklist") && <ChecklistSection card={card} tools={hide("checklist")} />}
 
           {/* Linked tasks */}
           {show("links") && (
           <section>
             <h4>
               <Link2 size={15} />{" "}{tr("Linked tasks")}
+              <span className="grow" />
+              {hide("links")}
             </h4>
             <ul className="linked-list">
               {card.links.map((l) => {
@@ -387,7 +401,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           )}
 
           {/* Files & links */}
-          {show("files") && <AttachmentsSection card={card} onFiles={attachFiles} />}
+          {show("files") && <AttachmentsSection card={card} onFiles={attachFiles} tools={hide("files")} />}
 
           {/* Notes / comments */}
           {show("notes") && (
@@ -396,6 +410,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               <MessageSquare size={15} />{" "}{tr("Comments")}
               <span className="grow" />
               <ShowOnCard cardId={card.id} kind="notes" />
+              {hide("notes")}
             </h4>
             <MarkdownEditor
               placeholder={isPhoneOrTablet ? tr("Write a comment… (it's kept when you close the card)") : tr("Write a comment… (Ctrl+Enter to add; it's also kept if you close the card)")}
@@ -461,7 +476,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           </section>
           )}
 
-          {show("activity") && <ActivitySection card={card} />}
+          {show("activity") && <ActivitySection card={card} tools={hide("activity")} />}
         </div>
 
         <aside className="detail-side">
@@ -474,7 +489,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               ))}
             </select>
           </Field>
-          <Field label={tr("Progress")} hidden={!show("progress")}>
+          <Field label={tr("Progress")} hidden={!show("progress")} tools={hide("progress")}>
             <select value={card.progress} onChange={(e) => setProgress(card.id, e.target.value as Progress)}>
               {PROGRESS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -483,7 +498,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               ))}
             </select>
           </Field>
-          <Field label={tr("Priority")} hidden={!show("priority")}>
+          <Field label={tr("Priority")} hidden={!show("priority")} tools={hide("priority")}>
             <select value={card.priority} onChange={(e) => set({ priority: e.target.value as Priority })}>
               {priorityList(board).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -518,7 +533,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               </select>
             </Field>
           )}
-          <Field label={tr("Start date")} hidden={!show("startDate")}>
+          <Field label={tr("Start date")} hidden={!show("startDate")} tools={hide("startDate")}>
             <DateInput
               value={card.startDate}
               time={card.startTime ?? null}
@@ -526,7 +541,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               onTime={(startTime) => set({ startTime })}
             />
           </Field>
-          <Field label={tr("Due date")} hidden={!show("dueDate")}>
+          <Field label={tr("Due date")} hidden={!show("dueDate")} tools={hide("dueDate")}>
             <DateInput
               value={card.dueDate}
               time={card.dueTime ?? null}
@@ -534,7 +549,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               onTime={(dueTime) => set({ dueTime })}
             />
           </Field>
-          <Field label={tr("Reminder")} hidden={!show("reminder")}>
+          <Field label={tr("Reminder")} hidden={!show("reminder")} tools={hide("reminder")}>
             <div className="row gap-sm">
               <input
                 type="datetime-local"
@@ -548,13 +563,13 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               )}
             </div>
           </Field>
-          <Field label={tr("Repeat")} hidden={!show("repeat")}>
+          <Field label={tr("Repeat")} hidden={!show("repeat")} tools={hide("repeat")}>
             <RecurrenceEditor card={card} onChange={(recurrence) => set({ recurrence, ...(recurrence && !card.dueDate ? { dueDate: todayISO() } : {}) })} />
           </Field>
-          <Field label={tr("Time")} hidden={!show("time")}>
+          <Field label={tr("Time")} hidden={!show("time")} tools={hide("time")}>
             <TimeTracker card={card} />
           </Field>
-          <Field label={tr("Cover")} hidden={!show("cover")}>
+          <Field label={tr("Cover")} hidden={!show("cover")} tools={hide("cover")}>
             <CoverEditor card={card} />
           </Field>
           <Field label={tr("Bucket rules")} hidden={!featureOn({ features }, "automation") && !card.skipRules}>
@@ -565,7 +580,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               </label>
             </div>
           </Field>
-          <Field label={tr("Move to board")} hidden={!show("moveBoard")}>
+          <Field label={tr("Move to board")} hidden={!show("moveBoard")} tools={hide("moveBoard")}>
             <select
               value={card.boardId}
               onChange={(e) => {
@@ -586,6 +601,11 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                 ))}
             </select>
           </Field>
+          {canShape && (
+            <button className="btn sm ghost card-parts-link" onClick={() => openCardParts(board.id)}>
+              <EyeOff size={13} />{" "}{tr("Show or hide parts of cards")}
+            </button>
+          )}
 
           <div className="side-actions">
             {isServer && <FollowButton on={watching} onClick={() => void toggleWatch(card.id)} />}
@@ -652,11 +672,12 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
   );
 }
 
-function Field({ label, children, hidden }: { label: string; children: React.ReactNode; hidden?: boolean }) {
+function Field({ label, children, hidden, tools }: { label: string; children: React.ReactNode; hidden?: boolean; tools?: React.ReactNode }) {
   if (hidden) return null;
   return (
     <div className="field">
       <label>{label}</label>
+      {tools}
       {children}
     </div>
   );
@@ -758,7 +779,7 @@ function RecurrenceEditor({ card, onChange }: { card: Card; onChange: (r: Recurr
   );
 }
 
-function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileList) => Promise<unknown> }) {
+function AttachmentsSection({ card, onFiles, tools }: { card: Card; onFiles: (f: FileList) => Promise<unknown>; tools?: React.ReactNode }) {
   const updateCard = useStore((s) => s.updateCard);
   const [link, setLink] = useState({ name: "", url: "" });
   const [busy, setBusy] = useState(false);
@@ -786,6 +807,7 @@ function AttachmentsSection({ card, onFiles }: { card: Card; onFiles: (f: FileLi
         <button className="btn sm ghost" disabled={busy} onClick={() => fileRef.current?.click()}>
           <Upload size={13} /> {busy ? tr("Attaching…") : tr("Attach files")}
         </button>
+        {tools}
         <input
           ref={fileRef}
           type="file"
@@ -956,7 +978,7 @@ function Lightbox({
   );
 }
 
-function ActivitySection({ card }: { card: Card }) {
+function ActivitySection({ card, tools }: { card: Card; tools?: React.ReactNode }) {
   const lists = useStore((s) => s.data.lists);
   const boards = useStore((s) => s.data.boards);
   const me = useStore((s) => s.data.settings.me);
@@ -988,6 +1010,8 @@ function ActivitySection({ card }: { card: Card }) {
     <section>
       <h4>
         <ActivityIcon size={15} />{" "}{tr("Activity")}
+        <span className="grow" />
+        {tools}
       </h4>
       {items.length === 0 ? (
         <p className="muted small">{tr("Changes to this task will be recorded here.")}</p>

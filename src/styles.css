@@ -326,6 +326,18 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .cropper-view img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .cropper-view::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / .5); pointer-events: none; }
 .cropper-zoom { justify-content: center; }
+/* The eye on each part of the card window: hides it on the board's cards. Shown on hover (and keyboard focus);
+   on touch screens the "Show or hide parts" link does it. */
+.hide-part { color: var(--muted); }
+.field > .hide-part { position: absolute; top: -4px; right: 0; }
+@media (hover: hover) {
+  .hide-part { opacity: 0; transition: opacity .12s; }
+  .card-detail section:hover > h4 .hide-part, .card-detail .field:hover > .hide-part, .hide-part:focus-visible { opacity: 1; }
+}
+@media (hover: none) {
+  .hide-part { display: none; }
+}
+.card-parts-link { align-self: flex-start; color: var(--muted); }
 /* Admin > Storage: what takes how much room. */
 .storage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 10px; }
 .storage-list > div { padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; }
@@ -565,7 +577,7 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .detail-grid { display: grid; grid-template-columns: 1fr 250px; gap: 24px; padding: 8px 24px 0; }
 .detail-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .detail-side { display: flex; flex-direction: column; gap: 12px; }
-.field { display: flex; flex-direction: column; gap: 4px; }
+.field { display: flex; flex-direction: column; gap: 4px; position: relative; }
 .field > label, .field-row > label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .field select, .field input[type="date"] { width: 100%; }
 .field-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }

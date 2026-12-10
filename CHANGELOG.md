@@ -41,6 +41,11 @@
 - **The same file sent twice is kept once** (Zomello Server).
 - **Smaller backups** (Zomello Server): daily backups but the newest are packed. `zomello-server restore <backup>` puts one back, packed or not, and keeps the database it replaces. The database also gives back the room deleted things left, by itself.
 
+**Parts of cards**
+- **Hide a part from the card itself:** point at a part of the card window (Labels, Due date, Comments and so on) and click the eye by its name to hide it on every card of the board. **Undo** is right there, and **Customize > Card details window** brings it back. **Show or hide parts of cards**, under Move to board, opens that list (it's the way on phones). Only people who can change the board see these.
+- **Time tracking off means off:** with it off in **Settings > Features**, a card's Time part, the time on cards and in My Tasks, and the Time tracked chart are hidden, even for cards that already have tracked time. The time is kept and comes back when it's turned on. A timer that's still running stays visible, so it can be stopped.
+- **Customize > Card details window** no longer lists parts of features that are turned off.
+
 **Safer sign-ins** (Zomello Server)
 - **Sign-in links:** when an admin adds someone, they get a link to send instead of a password. The person picks their own password with it. Forgot a password? An admin makes a new link (the key button on the Admin page). Links work once, for a week. Setting a password yourself is still there.
 - **Where you're signed in:** **Settings > Account** lists your devices. Sign out one you don't recognise, or everywhere else at once.

@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import type { BadgeKey, BadgeMode, Board, Card, ID } from "../types";
 import { useStore } from "../store";
+import { useFeature } from "../features";
 import { refText } from "../refs";
 import { queuePlace } from "../assign";
 import {
@@ -108,6 +109,8 @@ export const CardTile = memo(function CardTile({
   const done = card.progress === "completed";
   const running = card.time.some((t) => t.end === null);
   const tracked = trackedMs(card);
+  // With Time tracking off, tracked time stays out of sight (a running timer still shows, so it can be stopped).
+  const timeOn = useFeature("time") || running;
   const coverImg = card.coverImage ? card.attachments.find((a) => a.id === card.coverImage) : undefined;
   const full = card.coverSize === "full" && (card.cover || coverImg);
   const age = board.display.aging ? agingLevel(card) : 0;
@@ -325,7 +328,7 @@ export const CardTile = memo(function CardTile({
             {mode.dates === "full" && describeRecurrence(card.recurrence)}
           </span>
         )}
-        {mode.time !== "off" && (tracked > 0 || running || (mode.time === "full" && card.estimate)) && (
+        {timeOn && mode.time !== "off" && (tracked > 0 || running || (mode.time === "full" && card.estimate)) && (
           <span className={`badge ${running ? "timer-running" : ""}`} title={tr("Time tracked")}>
             <Timer size={12} />
             {formatDuration(tracked)}

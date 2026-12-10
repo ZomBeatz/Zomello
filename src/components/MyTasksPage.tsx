@@ -3,6 +3,7 @@ import { addDays } from "date-fns";
 import { CheckSquare, Plus, Timer, UserCheck } from "lucide-react";
 import type { Card, ID } from "../types";
 import { useStore } from "../store";
+import { useFeature } from "../features";
 import {
   byOrder, checklistStats, dueStatus, formatDuration, isLate, prettyDate, priorityList, priorityMeta, priorityRank, PROGRESS, toISO, todayISO, trackedMs,
 } from "../utils";
@@ -185,7 +186,7 @@ export function TaskRow({ card: c, time, extra }: { card: Card; time?: string; e
   const { openCard, navigate } = useStore.getState();
   const b = data.boards[c.boardId];
   const cl = checklistStats(c);
-  const tracked = trackedMs(c);
+  const tracked = useFeature("time") ? trackedMs(c) : 0;
   return (
     <li onClick={() => openCard(c.id)} onContextMenu={(e) => openCardMenu(e, c.id)}>
       <button

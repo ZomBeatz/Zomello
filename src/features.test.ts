@@ -45,7 +45,9 @@ describe("feature groups", () => {
   it("hides card parts of groups that are off, unless the card already uses them", () => {
     const simple = { features: F.presetFeatures("simple") };
     expect(F.sectionShown(simple, card(), "time")).toBe(false);
-    expect(F.sectionShown(simple, card({ estimate: 30 }), "time")).toBe(true);
+    // Tracked time is only information: it hides with Time tracking off, even on a card that has some.
+    expect(F.sectionShown(simple, card({ estimate: 30 }), "time")).toBe(false);
+    expect(F.sectionShown({ features: { time: true } }, card({ estimate: 30 }), "time")).toBe(true);
     expect(F.sectionShown(simple, card(), "startDate")).toBe(false);
     expect(F.sectionShown(simple, card({ startDate: "2026-11-02" }), "startDate")).toBe(true);
     expect(F.sectionShown(simple, card({ fields: { f1: "" } }), "fields")).toBe(false);
@@ -54,5 +56,15 @@ describe("feature groups", () => {
     expect(F.sectionShown(simple, card(), "checklist")).toBe(true);
     expect(F.sectionShown(simple, card(), "dueDate")).toBe(true);
     expect(F.sectionShown(simple, card(), "reminder")).toBe(true);
+  });
+
+  it("lists card parts in Customize only for groups that are on, or parts hidden on the board", () => {
+    const simple = { features: F.presetFeatures("simple") };
+    expect(F.sectionOffered(simple, [], "time")).toBe(false);
+    expect(F.sectionOffered(simple, [], "repeat")).toBe(false);
+    expect(F.sectionOffered(simple, [], "checklist")).toBe(true);
+    // Hidden with the eye while its group was off: still listed, so it can be ticked again.
+    expect(F.sectionOffered(simple, ["repeat"], "repeat")).toBe(true);
+    expect(F.sectionOffered({}, [], "time")).toBe(true);
   });
 });

@@ -4,9 +4,10 @@ import { tr } from "./i18n";
 
 /**
  * Feature groups people can turn off in Settings > Features, so Zomello can start simple and grow.
- * Turning a group off only hides the buttons and menu items that start it. Nothing is deleted: a card
- * that already uses a hidden feature still shows it (see `sectionShown`), and turning the group back on
- * brings everything back.
+ * Turning a group off hides the buttons and menu items that start it. Nothing is deleted: a card that
+ * already uses a hidden feature still shows that part (see `sectionShown`), so a repeat or a link can
+ * still be taken off, except tracked time, which is only information and hides too. Turning the group
+ * back on brings everything back.
  */
 export type Feature = "planning" | "linking" | "time" | "fields" | "views" | "automation" | "looks" | "ai" | "chat" | "sprints";
 
@@ -82,8 +83,21 @@ function sectionInUse(card: Card, s: CardSection): boolean {
   }
 }
 
-/** A part of the card window shows when its group is on, or when this card already uses it. */
+/**
+ * A part of the card window shows when its group is on, or when this card already uses it (so it can be
+ * changed or taken off). Tracked time is the exception: with Time tracking off it's hidden on every card,
+ * and kept for when it's turned on again.
+ */
 export function sectionShown(settings: Pick<Settings, "features">, card: Card, s: CardSection): boolean {
   const f = SECTION_FEATURE[s];
-  return !f || featureOn(settings, f) || sectionInUse(card, s);
+  return !f || featureOn(settings, f) || (s !== "time" && sectionInUse(card, s));
+}
+
+/**
+ * Whether Customize board lists a part of the card window: not while its group is off, unless it's hidden
+ * on this board (it can always be brought back there).
+ */
+export function sectionOffered(settings: Pick<Settings, "features">, hidden: CardSection[], s: CardSection): boolean {
+  const f = SECTION_FEATURE[s];
+  return !f || featureOn(settings, f) || hidden.includes(s);
 }

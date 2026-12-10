@@ -2475,6 +2475,9 @@
     "files": "file",
     "folder (last 14; all but the newest are packed to take less room).": "(ultime 14; tutte tranne la più recente sono compresse per occupare meno spazio).",
     "{files} nothing uses any more (from deleted cards and the like). Unused files are removed {days} days after their last use, so a daily backup can still bring them back. The same file sent twice is kept once.": "{files} che non usa più nessuno (da schede eliminate e simili). I file non usati vengono rimossi {days} giorni dopo l'ultimo uso, così un backup giornaliero può ancora riportarli. Lo stesso file inviato due volte viene tenuto una volta sola.",
-    "Remove {files} nothing uses ({size}) now? If you later put back an older backup, its cards will be missing what's removed.": "Rimuovere adesso {files} non usati ({size})? Se in seguito rimetti un backup più vecchio, alle sue schede mancherà ciò che viene rimosso."
+    "Remove {files} nothing uses ({size}) now? If you later put back an older backup, its cards will be missing what's removed.": "Rimuovere adesso {files} non usati ({size})? Se in seguito rimetti un backup più vecchio, alle sue schede mancherà ciò che viene rimosso.",
+    "Hide “{part}” on this board's cards": "Nascondi “{part}” nelle schede di questa bacheca",
+    "Show or hide parts of cards": "Mostra o nascondi parti delle schede",
+    "“{part}” is hidden on this board's cards. Bring it back in Customize.": "“{part}” è nascosto nelle schede di questa bacheca. Puoi rimetterlo in Personalizza."
   }
 }
