@@ -117,8 +117,16 @@ targets:
     sources:
       - path: NotificationService
         excludes: ["*.plist", "*.entitlements"]
+    # xcodegen rewrites Info.plist from these properties, so everything the extension needs is listed here.
     info:
       path: NotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Zomello
+        CFBundleShortVersionString: 0.7.1
+        CFBundleVersion: "0.7.1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     entitlements:
       path: NotificationService/NotificationService.entitlements
       properties:
