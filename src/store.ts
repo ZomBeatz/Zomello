@@ -196,6 +196,22 @@ function checklistPatch(d: AppData, cards: Record<ID, Card>, c: Card): Partial<C
   return patch;
 }
 
+/**
+ * A bucket's "when a card here is marked complete" rule: it moves on, and with "instead of completing" it stays
+ * open. Only when the change completes the card and doesn't move it somewhere itself.
+ */
+function donePatch(d: AppData, c: Card | undefined, patch: Partial<Card>): Partial<Card> {
+  if (!c || c.skipRules || patch.progress !== "completed" || c.progress === "completed") return patch;
+  if (patch.listId && patch.listId !== c.listId) return patch;
+  const list = d.lists[c.listId];
+  const move = moveInto(d, d.cards, c, list?.doneMoveTo);
+  if (!list || !move.listId) return patch;
+  tagRule(c.id, list.id, "moved");
+  if (!list.doneStaysOpen) return { ...patch, ...move };
+  const { progress: _, ...rest } = patch;
+  return { ...rest, ...move };
+}
+
 /** A bucket's "past its due date" rule for an open, late card: move it on and/or change its priority. */
 function latePatch(d: AppData, cards: Record<ID, Card>, c: Card): Partial<Card> {
   const list = d.lists[c.listId];
@@ -1080,6 +1096,7 @@ export const useStore = create<State>((set, get) => {
       for (const l of lists) {
         if (l.checkedMoveTo) l.checkedMoveTo = listMap.get(l.checkedMoveTo) ?? null;
         if (l.lateMoveTo) l.lateMoveTo = listMap.get(l.lateMoveTo) ?? null;
+        if (l.doneMoveTo) l.doneMoveTo = listMap.get(l.doneMoveTo) ?? null;
       }
       const srcCards = Object.values(d.cards).filter((c) => opts?.withCards !== false && c.boardId === id && listMap.has(c.listId));
       const cardMap = new Map(srcCards.map((c) => [c.id, uid()]));
@@ -1157,7 +1174,10 @@ export const useStore = create<State>((set, get) => {
       // Changing who has a card by hand: it's no longer Auto-assign's choice (Rebalance leaves it alone).
       if (patch.assignees && !("autoAssigned" in patch) && get().data.cards[id]?.autoAssigned) patch = { ...patch, autoAssigned: null };
       const before = get().data.cards;
-      mut((d) => ({ ...d, cards: checklistRules(d, d.cards, patchCard(d.cards, id, arrive(d, id, patch))) }));
+      mut((d) => {
+        const p = donePatch(d, d.cards[id], patch);
+        return { ...d, cards: checklistRules(d, d.cards, patchCard(d.cards, id, arrive(d, id, p))) };
+      });
       // Finishing a card that others wait on: say which ones can start now.
       const after = get().data.cards;
       if (before[id]?.progress !== "completed" && after[id]?.progress === "completed") {

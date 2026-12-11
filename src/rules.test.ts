@@ -87,6 +87,30 @@ describe("more bucket rules", () => {
     expect(card(c).progress).toBe("completed");
   });
 
+  it("moves a card marked complete, completed or instead of completing", () => {
+    const b = board();
+    st().createList(b.id, "Review");
+    const review = Object.values(st().data.lists).find((l) => l.boardId === b.id && l.title === "Review")!.id;
+    st().updateList(b.doing, { doneMoveTo: b.done });
+    const c = st().createCard(b.doing, "Card");
+    st().updateCard(c, { progress: "completed" });
+    expect(card(c).listId).toBe(b.done);
+    expect(card(c).progress).toBe("completed");
+    expect(card(c).activity.find((a) => a.kind === "moved")?.rule).toBe(b.doing);
+
+    st().updateList(b.doing, { doneMoveTo: review, doneStaysOpen: true });
+    const d = st().createCard(b.doing, "Needs a check");
+    const before = card(d).progress;
+    st().updateCard(d, { progress: "completed" });
+    expect(card(d).listId).toBe(review);
+    expect(card(d).progress).toBe(before);
+    expect(card(d).completedAt).toBeNull();
+    // Completing it in Review (no rule there) completes it.
+    st().updateCard(d, { progress: "completed" });
+    expect(card(d).progress).toBe("completed");
+    expect(card(d).listId).toBe(review);
+  });
+
   it("runs the checklist rule on a parent when its last sub-task is completed", () => {
     const b = board();
     st().updateList(b.todo, { checkedMoveTo: b.done });

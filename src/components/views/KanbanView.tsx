@@ -1057,7 +1057,7 @@ const hasRules = (l: List) =>
   !!(
     l.autoProgress || l.newPriority || l.newLabelIds?.length || l.arriveLabelIds?.length || l.newTemplateId || l.arriveDueDays != null ||
     l.arriveAssignees?.length || l.arriveMyDay || l.checkedComplete || l.checkedMoveTo || l.archiveAfterDays != null ||
-    l.lateMoveTo || l.latePriority || l.autoAssign
+    l.lateMoveTo || l.latePriority || l.autoAssign || l.doneMoveTo
   );
 
 /** Rules that can act on cards already in a bucket ("Apply to the cards already here"). */
@@ -1081,6 +1081,8 @@ function rulesSummary(l: List, lists: Record<ID, List>, templates: { id: ID; nam
     l.arriveMyDay && tr("Cards here go on My Day"),
     (l.checkedComplete || l.checkedMoveTo) &&
       tr("A finished checklist {filter}", { filter: [l.checkedComplete && tr("completes the card"), l.checkedMoveTo && tr("moves it to {to}", { to: to(l.checkedMoveTo) })].filter(Boolean).join(tr(" and ")) }),
+    l.doneMoveTo &&
+      (l.doneStaysOpen ? tr("Marking a card complete moves it to {to} instead", { to: to(l.doneMoveTo) }) : tr("Completed cards move to {to}", { to: to(l.doneMoveTo) })),
     (l.lateMoveTo || l.latePriority) &&
       tr("Late cards {filter}", { filter: [l.lateMoveTo && tr("move to {to}", { to: to(l.lateMoveTo) }), l.latePriority && tr("get {name} priority", { name: priorityMeta(l.latePriority, board).name })].filter(Boolean).join(tr(" and ")) }),
     l.archiveAfterDays != null && tr("Completed cards are archived after {n}", { n: l.archiveAfterDays === 1 ? tr("a day") : `${l.archiveAfterDays} days` }),
@@ -1092,7 +1094,7 @@ function rulesSummary(l: List, lists: Record<ID, List>, templates: { id: ID; nam
 const NO_RULES: Partial<List> = {
   autoProgress: null, newPriority: null, newLabelIds: undefined, arriveLabelIds: undefined, newTemplateId: null, arriveDueDays: null,
   arriveAssignees: undefined, arriveMyDay: undefined, checkedComplete: undefined, checkedMoveTo: null, archiveAfterDays: null,
-  lateMoveTo: null, latePriority: null, autoAssign: undefined,
+  lateMoveTo: null, latePriority: null, autoAssign: undefined, doneMoveTo: null, doneStaysOpen: undefined,
 };
 
 const DUE_CHOICES = [0, 1, 2, 3, 7, 14];
@@ -1259,6 +1261,27 @@ function BucketRulesDialog({ list, board, onClose }: { list: List; board: Board;
               ))}
             </select>
           </label>
+        </section>
+        <section>
+          <h4>{tr("When a card here is marked complete")}</h4>
+          <label className="rule-row">
+            <span>{tr("Move it to")}</span>
+            <select value={list.doneMoveTo ?? ""} onChange={(e) => updateList(list.id, { doneMoveTo: e.target.value || null })}>
+              <option value="">{tr("(stays here)")}</option>
+              {otherLists.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {list.doneMoveTo && (
+            <label className="rule-row">
+              <span>{tr("Instead of completing")}</span>
+              <input type="checkbox" checked={!!list.doneStaysOpen} onChange={(e) => updateList(list.id, { doneStaysOpen: e.target.checked || undefined })} />
+              <span className="muted small">{tr("It stays open, for example to wait in a Review bucket")}</span>
+            </label>
+          )}
         </section>
         <section>
           <h4>{tr("When a card here is past its due date")}</h4>

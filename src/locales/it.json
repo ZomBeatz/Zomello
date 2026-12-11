@@ -2551,6 +2551,11 @@
     "Quick add (N still opens it)": "Aggiunta rapida (N la apre comunque)",
     "Created by": "Creata da",
     "Created by {name}": "Creata da {name}",
-    "Face and name of who made the card": "Viso e nome di chi ha creato la scheda"
+    "Face and name of who made the card": "Viso e nome di chi ha creato la scheda",
+    "Completed cards move to {to}": "Le schede completate vanno in {to}",
+    "Instead of completing": "Invece di completarla",
+    "It stays open, for example to wait in a Review bucket": "Resta aperta, per esempio in attesa in una colonna Da controllare",
+    "Marking a card complete moves it to {to} instead": "Segnare una scheda come completata la sposta invece in {to}",
+    "When a card here is marked complete": "Quando una scheda qui viene segnata come completata"
   }
 }

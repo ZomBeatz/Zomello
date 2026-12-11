@@ -203,6 +203,10 @@ export interface List {
   checkedComplete?: boolean;
   /** ...and/or moved to this bucket (same board). */
   checkedMoveTo?: ID | null;
+  /** When a card in this bucket is marked complete, it moves to this bucket (same board)... */
+  doneMoveTo?: ID | null;
+  /** ...instead of being completed: it stays open (the bucket it moves to may still complete it). */
+  doneStaysOpen?: boolean;
   /** Completed cards in this bucket are archived once they've been completed this many days. */
   archiveAfterDays?: number | null;
   /** Open cards here that are past their due date move to this bucket (same board)... */
