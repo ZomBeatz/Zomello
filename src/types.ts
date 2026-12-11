@@ -225,7 +225,7 @@ export type BoardBackground =
   | { type: "image"; value: string };
 
 export type BadgeKey =
-  | "dates" | "checklist" | "assignees" | "priority" | "description" | "notes" | "links" | "time" | "attachments" | "images";
+  | "dates" | "checklist" | "assignees" | "priority" | "description" | "notes" | "links" | "time" | "attachments" | "images" | "creator";
 /** off = hidden, icon = compact badge, full = the actual information. */
 export type BadgeMode = "off" | "icon" | "full";
 

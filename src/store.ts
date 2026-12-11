@@ -42,6 +42,7 @@ export const defaultDisplay = (): BoardDisplay => ({
     time: "icon",
     attachments: "icon",
     images: "off",
+    creator: "off",
   },
   aging: false,
 });

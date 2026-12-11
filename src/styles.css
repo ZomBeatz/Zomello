@@ -939,6 +939,7 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 /* quick add */
 .quick-add form { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .quick-title { display: flex; align-items: center; gap: 10px; color: var(--accent); }
+.badge.creator { gap: 4px; }
 .quick-title .icon-btn { color: var(--text-2, var(--muted)); }
 .quick-title input { flex: 1; font-size: 18px; border: none; background: transparent; box-shadow: none; padding: 4px 0; }
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

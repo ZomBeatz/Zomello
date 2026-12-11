@@ -2548,6 +2548,9 @@
     "Starting the camera…": "Avvio della fotocamera…",
     "Zomello couldn't find a camera on this {deviceWord}. Type the address instead.": "Zomello non ha trovato una fotocamera su questo {deviceWord}. Scrivi invece l'indirizzo.",
     "Zomello couldn't start the camera. Type the address instead.": "Zomello non è riuscito ad avviare la fotocamera. Scrivi invece l'indirizzo.",
-    "Quick add (N still opens it)": "Aggiunta rapida (N la apre comunque)"
+    "Quick add (N still opens it)": "Aggiunta rapida (N la apre comunque)",
+    "Created by": "Creata da",
+    "Created by {name}": "Creata da {name}",
+    "Face and name of who made the card": "Viso e nome di chi ha creato la scheda"
   }
 }

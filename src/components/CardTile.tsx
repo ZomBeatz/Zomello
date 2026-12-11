@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { differenceInCalendarDays } from "date-fns";
 import {
-  AlignLeft, Ban, Calendar, CheckSquare, CornerDownRight, Flag, Hourglass, Image as ImageIcon, Link2, ListTree, MessageSquare, Octagon, Paperclip, Repeat, Timer, ZapOff,
+  AlignLeft, Ban, PenLine, Calendar, CheckSquare, CornerDownRight, Flag, Hourglass, Image as ImageIcon, Link2, ListTree, MessageSquare, Octagon, Paperclip, Repeat, Timer, ZapOff,
 } from "lucide-react";
 import type { BadgeKey, BadgeMode, Board, Card, ID } from "../types";
 import { useStore } from "../store";
@@ -29,8 +29,8 @@ const REL_LABEL = {
   related: tr("Related"),
 } as const;
 
-/** Boards made before "Pictures" was an option don't have it: off. */
-const PICTURES_OFF: Partial<Record<BadgeKey, BadgeMode>> = { images: "off" };
+/** Boards made before "Pictures" and "Created by" were options don't have them: off. */
+const PICTURES_OFF: Partial<Record<BadgeKey, BadgeMode>> = { images: "off", creator: "off" };
 
 /** The card under the mouse, for hover keyboard shortcuts (see shortcuts.ts). */
 export let hoveredCardId: ID | null = null;
@@ -93,6 +93,8 @@ export const CardTile = memo(function CardTile({
   // The bucket can override the board's "Show on cards" settings, and the card can override both.
   const listBadges = useStore((s) => s.data.lists[card.listId]?.badges);
   const mode: Record<BadgeKey, BadgeMode> = { ...PICTURES_OFF, ...board.display.badges, ...listBadges, ...card.badges };
+  // Who made it: the card's "created" entry names them on boards more than one person works on.
+  const creator = mode.creator === "off" ? undefined : card.activity.find((a) => a.kind === "created")?.by;
   const pictures = mode.images === "off" ? [] : card.attachments.filter((a) => a.stored && isImage(a.name, a.mime) && a.id !== card.coverImage);
   const labels = board.labels.filter((l) => card.labelIds.includes(l.id));
   const pri = priorityMeta(card.priority, board);
@@ -386,6 +388,18 @@ export const CardTile = memo(function CardTile({
           <span className="badge">
             <Paperclip size={12} />
             {card.attachments.length}
+          </span>
+        )}
+        {mode.creator !== "off" && creator && (
+          <span className={`badge creator ${mode.creator === "full" ? "named" : ""}`} title={tr("Created by {name}", { name: creator })}>
+            <PenLine size={12} />
+            {mode.creator === "full" ? (
+              <>
+                <Avatar name={creator} size={16} /> {creator}
+              </>
+            ) : (
+              <Avatar name={creator} size={16} />
+            )}
           </span>
         )}
         {mode.assignees !== "off" && card.assignees.length > 0 && (

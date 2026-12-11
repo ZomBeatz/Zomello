@@ -22,6 +22,7 @@ export const BADGES: { key: BadgeKey; name: string; icon: string; full: string }
   { key: "attachments", name: tr("Files & links"), icon: "Count", full: tr("File names") },
   { key: "images", name: tr("Pictures"), icon: "Count", full: tr("Small previews of the card's pictures") },
   { key: "time", name: tr("Time tracked"), icon: "Total", full: tr("Total / estimate") },
+  { key: "creator", name: tr("Created by"), icon: "Face", full: tr("Face and name of who made the card") },
 ];
 
 export const SECTIONS: { key: CardSection; name: string }[] = [
