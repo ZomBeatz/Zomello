@@ -2574,7 +2574,11 @@ html[data-reducemotion][data-style="nicelist"] :is(body, .board-header)::after {
 .board-faces .avatar:first-child { margin-left: 0; }
 .board-faces:hover .avatar, .board-faces:focus-visible .avatar { box-shadow: 0 0 0 2px var(--accent); }
 .board-faces-more { margin-left: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
-@container board-header (max-width: 560px) { .board-people { display: none; } }
+/* Narrow (phones): one face and the Share button as an icon, so sharing is one tap away (it was only in the menu). */
+@container board-header (max-width: 560px) {
+  .board-faces .avatar:not(:first-child), .board-faces-more { display: none; }
+  .board-people .btn.sm { padding: 5px 7px; }
+}
 
 /* ---------- working together: chat, inbox, roles, sprints ---------- */
 .unread { margin-left: auto; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; flex: none; }
