@@ -257,6 +257,17 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
          CREATE INDEX IF NOT EXISTS push_devices_by_user ON push_devices(user_id);
          CREATE INDEX IF NOT EXISTS push_devices_by_session ON push_devices(session_hash);",
     )?;
+    // 0.7.2: whoever makes a card follows it. Once, for cards made before: the maker named in the card's
+    // "created" entry, when they're on its board.
+    if db.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('makersFollow', '1')", [])? > 0 {
+        db.execute(
+            "INSERT OR IGNORE INTO watching (user_id, card_id)
+             SELECT m.user_id, c.id FROM cards c, json_each(c.data, '$.activity') a
+             JOIN members m ON m.board_id = c.board_id JOIN users u ON u.id = m.user_id
+             WHERE json_extract(a.value, '$.kind') = 'created' AND json_extract(a.value, '$.by') = u.display_name",
+            [],
+        )?;
+    }
     Ok(())
 }
 

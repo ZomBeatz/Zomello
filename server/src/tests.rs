@@ -1378,3 +1378,30 @@ async fn big_jobs_dont_hold_up_the_server() {
     let after = std::fs::metadata(t.app.config.data_dir.join("zomello.db")).map(|m| m.len()).unwrap_or(0);
     println!("daily check after deleting half: {took:?}; a simple request waited up to {worst:?}; database {} MB", after >> 20);
 }
+
+#[tokio::test]
+async fn card_makers_hear_about_comments_and_changes() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b1").await;
+    t.post("/api/boards/b1/invite", &pat, json!({ "username": "sam", "role": "member" })).await;
+    let id = t.get("/api/invites", &sam).await.json()[0]["id"].as_str().unwrap().to_string();
+    assert!(t.post(&format!("/api/invites/{id}/accept"), &sam, json!({})).await.ok());
+    let card = |comments: Value, list: &str| {
+        json!({ "client": "t", "upserts": { "cards": [{ "id": "sams", "boardId": "b1", "listId": list, "title": "Order paper",
+            "attachments": [], "assignees": [], "progress": "notStarted", "comments": comments }] } })
+    };
+    t.post("/api/sync", &sam, card(json!([]), "b1-l")).await;
+    let s = t.get("/api/social", &sam).await.json();
+    assert!(s["watching"].as_array().unwrap().iter().any(|c| c == "sams"), "whoever makes a card follows it");
+    t.post("/api/sync", &pat, card(json!([{ "id": "n1", "text": "Which size?" }]), "b1-l")).await;
+    let inbox = t.get("/api/social", &sam).await.json()["inbox"].clone();
+    assert!(inbox.as_array().unwrap().iter().any(|i| i["kind"] == "comment" && i["cardId"] == "sams"), "{inbox}");
+    // Their own changes aren't news to them.
+    t.post("/api/sync", &sam, card(json!([{ "id": "n1", "text": "Which size?" }, { "id": "n2", "text": "A4" }]), "b1-l")).await;
+    assert_eq!(t.get("/api/social", &sam).await.json()["inbox"].as_array().unwrap().len(), inbox.as_array().unwrap().len());
+    // Unfollowing stops it.
+    t.post("/api/cards/sams/watch", &sam, json!({})).await;
+    t.post("/api/sync", &pat, card(json!([{ "id": "n1", "text": "Which size?" }, { "id": "n2", "text": "A4" }, { "id": "n3", "text": "OK" }]), "b1-l")).await;
+    assert_eq!(t.get("/api/social", &sam).await.json()["inbox"].as_array().unwrap().len(), inbox.as_array().unwrap().len());
+}

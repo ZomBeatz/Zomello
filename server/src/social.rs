@@ -151,8 +151,10 @@ pub fn is_blocked(db: &Connection, user: &str, other: &str) -> bool {
 }
 
 /// What a card change means for people: newly assigned, mentioned in a comment, or following the card.
-pub fn card_changed(app: &App, db: &Connection, old: Option<&Value>, new: &Value, by: &db::User) {
-    let (Some(id), Some(board)) = (new["id"].as_str(), new["boardId"].as_str()) else { return };
+/// Whoever makes a card follows it, so they hear about comments and changes (Follow on the card stops it);
+/// answers true when that happened.
+pub fn card_changed(app: &App, db: &Connection, old: Option<&Value>, new: &Value, by: &db::User) -> bool {
+    let (Some(id), Some(board)) = (new["id"].as_str(), new["boardId"].as_str()) else { return false };
     let members = db::members(db, board).unwrap_or_default();
     let sees = |u: &str| access::of(db, board, u).is_some_and(|a| a.sees(new["listId"].as_str()));
     let none = Value::Null;
@@ -166,7 +168,8 @@ pub fn card_changed(app: &App, db: &Connection, old: Option<&Value>, new: &Value
         }
     }
     if old.is_none() {
-        return; // a new card: nobody follows it yet, and copied comments aren't news
+        // A new card: its maker follows it; copied comments aren't news.
+        return db.execute("INSERT OR IGNORE INTO watching (user_id, card_id) VALUES (?, ?)", params![by.id, id]).unwrap_or(0) > 0;
     }
     let mut st = db.prepare("SELECT user_id FROM watching WHERE card_id = ?").unwrap();
     let mut followers: BTreeSet<String> = st.query_map([id], |r| r.get(0)).unwrap().flatten().collect();
@@ -189,11 +192,12 @@ pub fn card_changed(app: &App, db: &Connection, old: Option<&Value>, new: &Value
     } else if new["dueDate"] != was["dueDate"] {
         "due"
     } else {
-        return;
+        return false;
     };
     for u in followers.iter().filter(|u| !told.contains(*u) && sees(u)) {
         notify(app, db, u, kind, board, Some(id), by, "");
     }
+    false
 }
 
 /// New comments are always signed by the person sending them; nobody can change someone else's words.

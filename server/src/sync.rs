@@ -379,8 +379,13 @@ pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<Sy
         tx.commit().map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()))?;
 
         send_ops(&app, &db, &req.client, &up_boards, &up_lists, &up_cards, &out_del, &audience.into_iter().collect::<Vec<_>>());
+        let mut followed = false;
         for (old, new) in &news {
-            social::card_changed(&app, &db, old.as_ref(), new, &user);
+            followed |= social::card_changed(&app, &db, old.as_ref(), new, &user);
+        }
+        // New cards they now follow: their app picks up its Follow buttons (once, however many cards).
+        if followed {
+            app.send(Event { users: vec![user.id.clone()], kind: "inbox", from: String::new(), json: "{}".into() });
         }
     }
     if let Some(doc) = req.user {
