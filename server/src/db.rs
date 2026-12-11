@@ -223,6 +223,11 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
     if !has("members", "via")? {
         db.execute("ALTER TABLE members ADD COLUMN via TEXT", [])?;
     }
+    // A read-only link anyone can open without an account (/p/<token>). Nothing: no link.
+    if !has("board_opts", "public")? {
+        db.execute("ALTER TABLE board_opts ADD COLUMN public TEXT", [])?;
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS board_opts_public ON board_opts(public)", [])?;
+    }
     // A board everyone on the server can join, and the role they get. Nothing: not open.
     if !has("board_opts", "open")? {
         db.execute("ALTER TABLE board_opts ADD COLUMN open TEXT", [])?;

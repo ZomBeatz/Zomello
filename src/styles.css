@@ -940,6 +940,7 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 .quick-add form { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .quick-title { display: flex; align-items: center; gap: 10px; color: var(--accent); }
 .badge.creator { gap: 4px; }
+.public-link-row input { flex: 1; min-width: 0; }
 .import-link { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); }
 .import-link input { flex: 1; min-width: 0; }
 .save-template form { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -2761,3 +2762,28 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
   position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); left: 50%; transform: translateX(-50%);
   background: #ffffff26; border-color: #ffffff40; color: #fff; padding: 10px 20px;
 }
+
+/* A board's public link (PublicBoard.tsx). */
+.public-board { min-height: 100vh; padding: 18px 20px 30px; display: flex; flex-direction: column; gap: 10px; }
+.public-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.public-head h1 { margin: 0; font-size: 20px; }
+.public-dot { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.public-tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-2, rgba(127,127,127,.15)); }
+.public-brand { display: inline-flex; align-items: center; gap: 6px; }
+.public-about { margin: 0; }
+.public-lists { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto; padding-bottom: 8px; }
+.public-list { flex: 0 0 272px; background: var(--surface, var(--bg-2)); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.public-list h2 { margin: 0 2px 2px; font-size: 14px; display: flex; gap: 6px; align-items: baseline; }
+.public-card { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card, var(--bg)); color: inherit; font: inherit; cursor: pointer; }
+.public-card.done .public-title { text-decoration: line-through; opacity: .65; }
+.public-title { font-size: 14px; }
+.public-labels, .public-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.public-badges:empty { display: none; }
+.public-label { font-size: 11px; font-weight: 600; color: #fff; padding: 1px 7px; border-radius: 999px; }
+.public-detail { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.public-detail h3 { margin: 0; }
+.public-desc { white-space: pre-wrap; margin: 0; }
+.public-checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.public-checklist li.done { opacity: .65; text-decoration: line-through; }
+.public-empty { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+@media (max-width: 600px) { .public-lists { flex-direction: column; align-items: stretch; } .public-list { flex: none; } }

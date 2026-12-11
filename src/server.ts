@@ -133,7 +133,15 @@ export const sharing = (boardId: ID) =>
     teams: BoardTeam[];
     /** Open to everyone on the server, with this role. */
     open: MemberRole | null;
+    /** The token of the board's read-only public link (/p/<token>), if it has one. */
+    public?: string | null;
   }>(`/api/boards/${boardId}/sharing`);
+
+/** A board's read-only link for anyone, no account (the owner turns it on or off). */
+export const publicLink = {
+  set: (boardId: ID, on: boolean) => api<{ public: string | null }>(`/api/boards/${boardId}/public`, { method: "POST", json: { on } }),
+  url: (token: string) => `${location.origin}/p/${token}`,
+};
 export const invite = (boardId: ID, username: string, role: MemberRole = "member") => api(`/api/boards/${boardId}/invite`, { method: "POST", json: { username, role } });
 export const setMemberRole = (boardId: ID, userId: ID, role: MemberRole) => api(`/api/boards/${boardId}/members/${userId}`, { method: "POST", json: { role } });
 /** What you may do on a shared server board (undefined when it isn't a server board). "custom": a role. */

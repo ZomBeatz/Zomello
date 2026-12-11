@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Ban, Crown, Flag, Globe, LogOut, MoreHorizontal, Send, UserMinus, UsersRound, X } from "lucide-react";
+import { Ban, Copy, Crown, Flag, Globe, Link2, LogOut, MoreHorizontal, Send, UserMinus, UsersRound, X } from "lucide-react";
 import type { Board, MemberRole } from "../types";
 import { useStore } from "../store";
 import {
-  cancelInvite, directory, invite, leaveBoard, me, openBoards, removeMember, setMemberRole, sharing, teams, transferBoard, type DirectoryUser, type Member, type Team,
+  cancelInvite, directory, invite, leaveBoard, me, openBoards, publicLink, removeMember, setMemberRole, sharing, teams, transferBoard, type DirectoryUser, type Member, type Team,
 } from "../server";
 import { openTeams, toggleBlock, useSocial } from "../social";
 import { BoardOptions } from "./BoardOptions";
+import { copyText } from "../clipboard";
 import { openReport } from "./Social";
 import { Face } from "./Profile";
 import { ask, Avatar, MenuItem, Modal, Popover } from "./ui";
@@ -230,6 +231,7 @@ export function ShareDialog({ board, onClose }: { board: Board; onClose: () => v
           <TeamsOnBoard board={board} info={info} choices={choices} canManage={canManage} full={full} run={run} />
         )}
         {info && full && <OpenToEveryone board={board} info={info} run={run} />}
+        {info && full && <PublicLink board={board} info={info} run={run} />}
 
         {full && <BoardOptions board={board} onChanged={() => void refresh()} />}
 
@@ -355,6 +357,40 @@ function TeamsOnBoard({ board, info, choices, canManage, full, run }: { board: B
             )}
           </p>
         ))}
+    </>
+  );
+}
+
+/** The owner makes a read-only link anyone can open, no account needed. */
+function PublicLink({ board, info, run }: { board: Board; info: Sharing; run: Run }) {
+  const url = info.public ? publicLink.url(info.public) : "";
+  return (
+    <>
+      <h4>
+        <Link2 size={13} />{" "}{tr("Public link")}
+      </h4>
+      <label className="check-row">
+        <input
+          type="checkbox"
+          checked={!!info.public}
+          onChange={(e) =>
+            void run(
+              () => publicLink.set(board.id, e.target.checked),
+              e.target.checked ? tr("Anyone with the link can see “{title}” now", { title: board.title }) : tr("The public link is off. The old link no longer works."),
+            )
+          }
+        />
+        <span>{tr("Anyone with the link can see this board, without an account")}</span>
+      </label>
+      {url && (
+        <div className="row gap public-link-row">
+          <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={tr("Public link")} />
+          <button type="button" className="btn" onClick={() => void copyText(url)}>
+            <Copy size={14} />{" "}{tr("Copy")}
+          </button>
+        </div>
+      )}
+      <p className="muted small">{tr("View only: the buckets and open cards, with labels, dates and checklists. People, comments and files aren't shown. Turning it off stops the link; turning it on again makes a new one.")}</p>
     </>
   );
 }

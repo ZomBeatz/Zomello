@@ -63,6 +63,7 @@ pub async fn sharing(State(app): State<App>, headers: HeaderMap, Path(board): Pa
         "pending": pending,
         "teams": teams::board_teams(&db, &board),
         "open": open_role(&db, &board),
+        "public": public_token(&db, &board),
     }))
     .into_response())
 }
@@ -400,4 +401,78 @@ pub async fn join(State(app): State<App>, headers: HeaderMap, Path(board): Path<
     }
     reload(&app, &board, &[]);
     Ok("ok".into_response())
+}
+
+// ---- A read-only link for anyone ----
+
+/// The board's public link token, if it has one.
+pub fn public_token(db: &rusqlite::Connection, board: &str) -> Option<String> {
+    db.query_row("SELECT public FROM board_opts WHERE board_id = ?", [board], |r| r.get::<_, Option<String>>(0)).optional().ok().flatten().flatten()
+}
+
+#[derive(Deserialize)]
+pub struct PublicReq {
+    on: bool,
+}
+
+/// POST /api/boards/{id}/public: the owner (or an admin) makes a read-only link anyone can open, or turns it
+/// off. Turning it on again makes a new link, so an old one that went too far stops working.
+pub async fn set_public(State(app): State<App>, headers: HeaderMap, Path(board): Path<String>, Json(req): Json<PublicReq>) -> ApiResult {
+    let user = auth::require(&app, &headers)?;
+    let db = app.db.lock().unwrap();
+    let owner = db::board_owner(&db, &board).ok().flatten().ok_or_else(|| err(StatusCode::NOT_FOUND, "No such board"))?;
+    if owner != user.id && !user.is_admin {
+        return Err(err(StatusCode::FORBIDDEN, "Only the board's owner can make a public link."));
+    }
+    let token = req.on.then(|| public_token(&db, &board).unwrap_or_else(|| random_hex(16)));
+    db.execute("INSERT OR IGNORE INTO board_opts (board_id) VALUES (?)", [&board]).ok();
+    db.execute("UPDATE board_opts SET public = ? WHERE board_id = ?", params![token, board]).ok();
+    Ok(Json(json!({ "public": token })).into_response())
+}
+
+/// What a public link shows: the board's name, look, buckets and open cards, with their labels, dates, status
+/// and checklists. Never people, comments, files, history or archived things.
+fn public_view(db: &rusqlite::Connection, token: &str) -> Option<Value> {
+    let board: String = db.query_row("SELECT board_id FROM board_opts WHERE public = ?", [token], |r| r.get(0)).ok()?;
+    let rows = |sql: &str| -> Vec<Value> {
+        db.prepare(sql)
+            .and_then(|mut st| st.query_map([&board], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>())
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|d| serde_json::from_str::<Value>(d).ok())
+            .filter(|v| v["archived"] != true)
+            .collect()
+    };
+    let b: Value = db.query_row("SELECT data FROM boards WHERE id = ?", [&board], |r| r.get::<_, String>(0)).ok().and_then(|d| serde_json::from_str(&d).ok())?;
+    let pick = |v: &Value, keys: &[&str]| -> Value {
+        Value::Object(keys.iter().filter_map(|k| v.get(*k).map(|x| (k.to_string(), x.clone()))).collect())
+    };
+    let mut board_out = pick(&b, &["title", "description", "color", "icon", "labels", "priorities"]);
+    // A picture background is a file only members may fetch; colors travel.
+    if matches!(b["background"]["type"].as_str(), Some("color" | "gradient")) {
+        board_out["background"] = b["background"].clone();
+    }
+    let lists: Vec<Value> = rows("SELECT data FROM lists WHERE board_id = ?").iter().map(|l| pick(l, &["id", "title", "order", "color"])).collect();
+    let cards: Vec<Value> = rows("SELECT data FROM cards WHERE board_id = ?")
+        .iter()
+        .filter(|c| lists.iter().any(|l| l["id"] == c["listId"]))
+        .map(|c| {
+            let mut out = pick(c, &["id", "listId", "title", "description", "labelIds", "priority", "progress", "startDate", "dueDate", "order"]);
+            out["checklist"] = Value::Array(c["checklist"].as_array().into_iter().flatten().map(|i| pick(i, &["text", "done"])).collect());
+            out
+        })
+        .collect();
+    Some(json!({ "board": board_out, "lists": lists, "cards": cards }))
+}
+
+/// GET /api/public/{token}: a board's public link, for anyone (no account).
+pub async fn public(State(app): State<App>, Path(token): Path<String>) -> axum::response::Response {
+    let view = {
+        let db = app.db.lock().unwrap();
+        (token.len() == 32 && token.chars().all(|c| c.is_ascii_hexdigit())).then(|| public_view(&db, &token)).flatten()
+    };
+    match view {
+        Some(v) => ([(axum::http::header::CACHE_CONTROL, "no-store"), (axum::http::HeaderName::from_static("x-robots-tag"), "noindex")], Json(v)).into_response(),
+        None => err(StatusCode::NOT_FOUND, "This link doesn't work any more. Ask whoever shared it for a new one.").into_response(),
+    }
 }

@@ -1405,3 +1405,32 @@ async fn card_makers_hear_about_comments_and_changes() {
     t.post("/api/sync", &pat, card(json!([{ "id": "n1", "text": "Which size?" }, { "id": "n2", "text": "A4" }, { "id": "n3", "text": "OK" }]), "b1-l")).await;
     assert_eq!(t.get("/api/social", &sam).await.json()["inbox"].as_array().unwrap().len(), inbox.as_array().unwrap().len());
 }
+
+#[tokio::test]
+async fn public_links_show_a_board_read_only() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b1").await;
+    t.post("/api/sync", &pat, json!({ "client": "t", "upserts": { "cards": [{ "id": "b1-c", "boardId": "b1", "listId": "b1-l", "title": "Paint fence",
+        "attachments": [{ "id": "f", "name": "secret.pdf" }], "assignees": ["Pat"], "comments": [{ "id": "n", "text": "private" }],
+        "checklist": [{ "id": "i", "text": "Buy paint", "done": true }] }] } })).await;
+    assert!(!t.post("/api/boards/b1/public", &sam, json!({ "on": true })).await.ok(), "only the owner makes a link");
+    let token = t.post("/api/boards/b1/public", &pat, json!({ "on": true })).await.json()["public"].as_str().unwrap().to_string();
+    assert_eq!(t.get("/api/boards/b1/sharing", &pat).await.json()["public"], token.as_str());
+
+    let r = t.req("GET", &format!("/api/public/{token}"), None, None, None).await;
+    assert!(r.ok(), "{} {}", r.status, r.text);
+    let v = r.json();
+    assert_eq!(v["board"]["title"], "Board b1");
+    assert_eq!(v["cards"][0]["title"], "Paint fence");
+    assert_eq!(v["cards"][0]["checklist"][0], json!({ "text": "Buy paint", "done": true }));
+    for private in ["secret.pdf", "private", "\"Pat\"", "assignees", "ownerId"] {
+        assert!(!r.text.contains(private), "{private} leaked: {}", r.text);
+    }
+
+    t.post("/api/boards/b1/public", &pat, json!({ "on": false })).await;
+    assert_eq!(t.req("GET", &format!("/api/public/{token}"), None, None, None).await.status, 404, "turned off, the link stops");
+    let again = t.post("/api/boards/b1/public", &pat, json!({ "on": true })).await.json()["public"].as_str().unwrap().to_string();
+    assert_ne!(again, token, "turning it on again makes a new link");
+    assert_eq!(t.req("GET", "/api/public/not-a-token", None, None, None).await.status, 404);
+}

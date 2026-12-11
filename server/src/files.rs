@@ -317,6 +317,8 @@ pub async fn web(uri: Uri) -> Response {
                     (header::CONTENT_SECURITY_POLICY, WEB_CSP),
                     (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
                     (header::REFERRER_POLICY, "no-referrer"),
+                    // Public board links (/p/…) aren't for search engines.
+                    (header::HeaderName::from_static("x-robots-tag"), if path.starts_with("p/") { "noindex" } else { "all" }),
                 ],
                 html,
             )

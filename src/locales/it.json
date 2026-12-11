@@ -2567,6 +2567,13 @@
     "Importing from a link works in the Zomello app and on a Zomello Server. Here, export the board as JSON in Trello and choose the file.": "L'importazione da un link funziona nell'app Zomello e su uno Zomello Server. Qui, esporta la bacheca come JSON da Trello e scegli il file.",
     "Or paste a public Trello board link": "Oppure incolla il link di una bacheca Trello pubblica",
     "Paste a Trello board link, like https://trello.com/b/AbC123xy/my-board.": "Incolla il link di una bacheca Trello, come https://trello.com/b/AbC123xy/my-board.",
-    "Public Trello board link": "Link della bacheca Trello pubblica"
+    "Public Trello board link": "Link della bacheca Trello pubblica",
+    "Anyone with the link can see this board, without an account": "Chiunque abbia il link può vedere questa bacheca, senza un account",
+    "Anyone with the link can see “{title}” now": "Ora chiunque abbia il link può vedere “{title}”",
+    "Made with Zomello": "Fatto con Zomello",
+    "Public link": "Link pubblico",
+    "The public link is off. The old link no longer works.": "Il link pubblico è disattivato. Il vecchio link non funziona più.",
+    "This link doesn't work any more.": "Questo link non funziona più.",
+    "View only: the buckets and open cards, with labels, dates and checklists. People, comments and files aren't shown. Turning it off stops the link; turning it on again makes a new one.": "Solo visualizzazione: le colonne e le schede aperte, con etichette, date e checklist. Persone, commenti e file non vengono mostrati. Disattivarlo ferma il link; riattivarlo ne crea uno nuovo."
   }
 }

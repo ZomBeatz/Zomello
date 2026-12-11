@@ -247,6 +247,8 @@ fn router(app: App) -> Router {
         .route("/api/boards/{id}/teams", post(teams::share))
         .route("/api/boards/{id}/teams/{team}", delete(teams::unshare))
         .route("/api/open-boards", get(sharing::open_boards))
+        .route("/api/boards/{id}/public", post(sharing::set_public))
+        .route("/api/public/{token}", get(sharing::public))
         .route("/api/teams", get(teams::list).post(teams::create))
         .route("/api/teams/{id}", patch(teams::rename).delete(teams::remove))
         .route("/api/teams/{id}/people", post(teams::add_person))
