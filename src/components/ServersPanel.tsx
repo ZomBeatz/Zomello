@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AlertTriangle, Check, ExternalLink, KeyRound, Monitor, Plus, Radar, ScanQrCode, Server, Trash2 } from "lucide-react";
 import { useStore } from "../store";
 import { canFindServers, checkServer, findServers, nameFromUrl, NO_SERVERS, openServer, type FoundServer, type ServerCheck } from "../servers";
@@ -7,6 +7,9 @@ import { ask, InlineEdit } from "./ui";
 import { deviceWord, isApplePhoneOrTablet, isMobileApp, openExternal } from "../storage";
 import { ensureLocalNetwork, goToPlace, LOCAL_NETWORK_HELP, placeFromInput, reachable } from "../places";
 import { tr, trx } from "../i18n";
+
+// Android scans in the page (no Google Play Services needed); loaded when the camera is first used.
+const QrScanner = lazy(() => import("./QrScanner").then((m) => ({ default: m.QrScanner })));
 
 /** Settings → Zomello Servers: add the servers you use (yours or other people's) and open them. */
 export function ServersPanel() {
@@ -228,18 +231,27 @@ function ComputerConnect() {
     }
   };
 
+  const cameraHelp = () =>
+    isApplePhoneOrTablet
+      ? tr("Zomello needs the camera to scan the code. Allow it in the {deviceWord}'s Settings → Zomello → Camera, or type the address instead.", { deviceWord })
+      : tr("Zomello needs the camera to scan the code. Allow it in the {deviceWord}'s Settings → Apps → Zomello → Permissions, or type the address instead.", { deviceWord });
+  const [scanning, setScanning] = useState(false);
+  const scanned = (content: string) => {
+    setScanning(false);
+    setText(content);
+    void connect(content);
+  };
+
   /** The camera reads the QR code from Settings → Phones & tablets → Pair a device, then connects. */
   const scanQr = async () => {
     setError("");
+    // Android: in the page. iPhone and iPad: Apple's scanner, through the plugin.
+    if (!isApplePhoneOrTablet) return setScanning(true);
     try {
       const qr = await import("@tauri-apps/plugin-barcode-scanner");
       let perm = await qr.checkPermissions();
       if (perm !== "granted") perm = await qr.requestPermissions();
-      if (perm !== "granted") return setError(
-          isApplePhoneOrTablet
-            ? tr("Zomello needs the camera to scan the code. Allow it in the {deviceWord}'s Settings → Zomello → Camera, or type the address instead.", { deviceWord })
-            : tr("Zomello needs the camera to scan the code. Allow it in the {deviceWord}'s Settings → Apps → Zomello → Permissions, or type the address instead.", { deviceWord }),
-        );
+      if (perm !== "granted") return setError(cameraHelp());
       const { content } = await qr.scan({ windowed: false, formats: [qr.Format.QRCode] });
       if (!content) return;
       setText(content);
@@ -295,6 +307,24 @@ function ComputerConnect() {
       <button className="btn sm" disabled={busy} onClick={() => void scanQr()}>
         <ScanQrCode size={14} />{" "}{tr("Scan the QR code on your computer")}
       </button>
+      {scanning && (
+        <Suspense fallback={null}>
+          <QrScanner
+            onResult={scanned}
+            onClose={() => setScanning(false)}
+            onError={(why) => {
+              setScanning(false);
+              setError(
+                why === "denied"
+                  ? cameraHelp()
+                  : why === "none"
+                    ? tr("Zomello couldn't find a camera on this {deviceWord}. Type the address instead.", { deviceWord })
+                    : tr("Zomello couldn't start the camera. Type the address instead."),
+              );
+            }}
+          />
+        </Suspense>
+      )}
       {error && <p className="danger-text small">{error}</p>}
       {setupPage && (
         <button className="btn sm primary" onClick={() => void openExternal(setupPage)}>

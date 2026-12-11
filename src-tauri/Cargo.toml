@@ -57,9 +57,8 @@ strip = true
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString"] }
 objc2-ui-kit = { version = "0.3", features = ["UIApplication", "UIResponder", "block2"] }
-
-# Phones and tablets only: scanning your computer's pairing QR code.
-[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+# iPhone and iPad: scanning your computer's pairing QR code with Apple's camera code. Android scans in the page
+# instead (QrScanner.tsx): this plugin's Android side needs Google Play Services, which F-Droid doesn't allow.
 tauri-plugin-barcode-scanner = "2"
 
 # Linux only: turn on WebKitGTK's spell checker (Windows' WebView2 has it built in).

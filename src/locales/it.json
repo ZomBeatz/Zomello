@@ -2543,6 +2543,10 @@
     "Your browser blocks notifications from this site. Allow them in the site's settings (the icon left of the address), then try again.": "Il browser blocca le notifiche di questo sito. Consentile nelle impostazioni del sito (l'icona a sinistra dell'indirizzo), poi riprova.",
     "{today} due today, {late} late. Open My Tasks to see them.": "{today} in scadenza oggi, {late} in ritardo. Apri Le mie attività per vederle.",
     "{today} due today. Open My Tasks to see them.": "{today} in scadenza oggi. Apri Le mie attività per vederle.",
-    "{late} late. Open My Tasks to see them.": "{late} in ritardo. Apri Le mie attività per vederle."
+    "{late} late. Open My Tasks to see them.": "{late} in ritardo. Apri Le mie attività per vederle.",
+    "Point the camera at the QR code on your computer.": "Inquadra con la fotocamera il codice QR sul tuo computer.",
+    "Starting the camera…": "Avvio della fotocamera…",
+    "Zomello couldn't find a camera on this {deviceWord}. Type the address instead.": "Zomello non ha trovato una fotocamera su questo {deviceWord}. Scrivi invece l'indirizzo.",
+    "Zomello couldn't start the camera. Type the address instead.": "Zomello non è riuscito ad avviare la fotocamera. Scrivi invece l'indirizzo."
   }
 }

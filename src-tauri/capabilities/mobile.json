@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Phones and tablets: Back on the Home page closes the app, and the camera can scan your computer's pairing QR code",
+  "description": "Phones and tablets: Back on the Home page closes the app",
   "platforms": [
     "android",
     "iOS"
@@ -10,11 +10,6 @@
     "main"
   ],
   "permissions": [
-    "core:app:allow-exit",
-    "barcode-scanner:allow-scan",
-    "barcode-scanner:allow-cancel",
-    "barcode-scanner:allow-check-permissions",
-    "barcode-scanner:allow-request-permissions",
-    "barcode-scanner:allow-open-app-settings"
+    "core:app:allow-exit"
   ]
 }

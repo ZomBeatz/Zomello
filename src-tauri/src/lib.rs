@@ -523,8 +523,8 @@ pub fn run() {
 
     logs::catch_panics();
     let builder = tauri::Builder::default();
-    // Phones and tablets: scan the QR code your computer shows to connect to it.
-    #[cfg(mobile)]
+    // iPhone and iPad: scan the QR code your computer shows to connect to it (Android does it in the page).
+    #[cfg(target_os = "ios")]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     // Desktop: one running copy, start at login, and the tray (closing the window can keep it running).
     #[cfg(desktop)]

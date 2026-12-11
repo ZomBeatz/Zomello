@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+**Phones**
+- Android: **Scan the QR code on your computer** now uses the camera inside Zomello, without Google Play Services, so it also works on phones without Google. It reads codes on dark screens too, and Back closes it. iPhone and iPad keep Apple's scanner.
+
 ## 0.7.1
 
 **Teams, profiles, and files you can read in place.** Also security fixes for Zomello Server: if you run one, please update.

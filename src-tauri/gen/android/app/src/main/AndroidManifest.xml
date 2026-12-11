@@ -6,6 +6,10 @@
     <!-- Android 17+: reach your computer and find Zomello Servers on the home network. Asked for when you connect. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
+    <!-- Scanning a computer's pairing QR code, in the page (QrScanner.tsx). Phones without a camera still install it. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
