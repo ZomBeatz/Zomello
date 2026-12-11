@@ -1,6 +1,8 @@
 import { isMobileApp, waitForAppBridge } from "./storage";
 import { inZomelloApp } from "./places";
 import { useStore } from "./store";
+import { useSocial } from "./social";
+import { backStep } from "./backStep";
 import type { ID, Route } from "./types";
 
 /**
@@ -60,9 +62,12 @@ function installBackButton(): () => void {
   let backing = false;
 
   const modalOpen = () => !!document.querySelector(".modal-backdrop, .ctx-menu, .popover, .nav-backdrop");
+  // A board's chat (full screen on a phone) closes before Back leaves the board; otherwise it stayed open
+  // and showed the previous board's chat.
+  const chatOpen = () => useSocial.getState().chatOpen && !!document.querySelector(".chat-panel");
   const needed = () => {
     const s = useStore.getState();
-    return modalOpen() || !!s.openCardId || s.route.page !== "home";
+    return modalOpen() || chatOpen() || !!s.openCardId || s.route.page !== "home";
   };
   // On a computer, Esc already closes windows and cards itself, and also fires the close watcher:
   // don't step back a second time for the same key press.
@@ -76,11 +81,13 @@ function installBackButton(): () => void {
     const s = useStore.getState();
     backing = true;
     try {
-      if (modalOpen()) {
+      const step = backStep({ modal: modalOpen(), chat: chatOpen(), card: !!s.openCardId });
+      if (step === "modal") {
         // Windows, menus and the phone drawer all close on Esc.
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         document.querySelector<HTMLElement>(".nav-backdrop")?.click();
-      } else if (s.openCardId) s.openCard(null);
+      } else if (step === "chat") useSocial.setState({ chatOpen: false });
+      else if (step === "card") s.openCard(null);
       else s.navigate(trail.pop() ?? { page: "home" });
     } finally {
       backing = false;

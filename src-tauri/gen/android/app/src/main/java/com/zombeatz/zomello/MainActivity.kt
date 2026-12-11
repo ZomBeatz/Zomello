@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Base64
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
@@ -163,8 +164,19 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(LocalNetwork(), "ZomelloAndroid")
     ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
       val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      // Edge to edge, Android no longer makes the app smaller for the keyboard, so it covered the text box being
+      // typed in (the chat's, a comment's). The page ends above the keyboard instead; then the navigation bar is
+      // under the keyboard, so no room is kept for it.
+      val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+        if (lp.bottomMargin != keyboard) {
+          lp.bottomMargin = keyboard
+          v.layoutParams = lp
+        }
+      }
+      val bottom = if (keyboard > 0) 0 else i.bottom
       val d = v.resources.displayMetrics.density
-      insetsJson = "{\"top\":${i.top / d},\"right\":${i.right / d},\"bottom\":${i.bottom / d},\"left\":${i.left / d}}"
+      insetsJson = "{\"top\":${i.top / d},\"right\":${i.right / d},\"bottom\":${bottom / d},\"left\":${i.left / d}}"
       v.post { webView.evaluateJavascript("window.dispatchEvent(new Event('zomello-insets'))", null) }
       insets
     }

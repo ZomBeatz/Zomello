@@ -156,7 +156,7 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 /* The logo (top) and Settings, Help and the rest (bottom) stay put; the boards in between scroll. */
 .sidebar-scroll, .sidebar-foot { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-scroll {
-  flex: 1; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 0 10px;
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 0 -10px; padding: 0 10px;
   /* Still scrolls (wheel, trackpad, keyboard), just without a bar that would squeeze the menu. */
   scrollbar-width: none;
 }
@@ -574,9 +574,11 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .progress-bar > span { display: block; height: 100%; background: var(--ok); border-radius: 4px; transition: width .2s; }
 
 /* ---------- modal ---------- */
+/* Windows sit above the phone's full-screen chat, drawer and selection bars (60): a card opened from the chat, or
+   "Delete this message?", used to open hidden behind the chat. Menus (100+) and toasts stay above windows. */
 .modal-backdrop {
   position: fixed; inset: 0; background: #0008; display: flex; align-items: flex-start; justify-content: center;
-  padding: 6vh 20px; z-index: 50; overflow-y: auto; animation: fade .12s;
+  padding: 6vh 20px; z-index: 70; overflow-y: auto; animation: fade .12s;
 }
 .modal { position: relative; width: 100%; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg); animation: pop .14s; }
 .modal.confirm { padding: 20px; }
@@ -1979,7 +1981,9 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 
 /* Phones and tablets: the menu's boards, OneNote style. Each place is a big heading that folds;
    inside are its sections (categories) and boards, then + Board / + Section. */
-.place-sections { display: grid; gap: 6px; margin-top: 12px; }
+/* minmax(0, 1fr): a long server or computer name is cut off with "…" instead of widening the menu. */
+.place-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 12px; }
+.place-section { min-width: 0; }
 .place-head {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 10px 8px; border: none; border-radius: 10px;
   background: transparent; color: var(--text-2, var(--muted)); text-align: left;
@@ -2727,7 +2731,7 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 @media (max-width: 760px) { .sprint-bar { padding: 5px 12px; } .sprint-bar progress { display: none; } }
 
 /* QR scanner inside the page (Android): the camera fills the screen, a frame shows where the code goes. */
-.modal-backdrop.qr-scanner { background: #000; padding: 0; align-items: center; justify-content: center; overflow: hidden; z-index: 60; animation: none; }
+.modal-backdrop.qr-scanner { background: #000; padding: 0; align-items: center; justify-content: center; overflow: hidden; z-index: 80; animation: none; }
 .qr-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .qr-frame {
   position: relative; width: min(70vw, 70vh, 320px); aspect-ratio: 1; border-radius: 18px;

@@ -1,7 +1,8 @@
 /**
  * Android app: the sizes of the status bar, notch and navigation bar, from MainActivity (its WebView
  * often reports 0 for env(safe-area-inset-*), which left the menu's bottom under the navigation buttons).
- * They become the --safe-* values in styles.css; other platforms keep env().
+ * They become the --safe-* values in styles.css; other platforms keep env(). While the keyboard is open the page
+ * ends above it (MainActivity), and the bottom one is 0.
  */
 type Sides = { top: number; right: number; bottom: number; left: number };
 
@@ -20,8 +21,15 @@ function apply() {
   }
 }
 
+/** The keyboard opened (the page got shorter): keep the box being typed in where it can be seen. */
+function keepTypingInView() {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el || !(el.matches("input, textarea, [contenteditable='true']"))) return;
+  requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
+}
+
 export function watchAndroidInsets(): void {
   if (!android()?.insets) return;
   apply();
-  window.addEventListener("zomello-insets", apply);
+  window.addEventListener("zomello-insets", () => (apply(), keepTypingInView()));
 }

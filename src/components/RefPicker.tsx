@@ -144,7 +144,8 @@ function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: strin
   latest.current = picks;
   const ranges = on ? pickedRanges(value, picks) : [];
 
-  // Over the text box, the same size, scrolled the same.
+  // Over the text box, the same size, scrolled the same. This measures and copies styles, so it runs when the box
+  // appears or changes size, not on every key press (that made typing lag on phones).
   const place = () => {
     const el = box.current;
     const lay = layer.current;
@@ -167,7 +168,12 @@ function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: strin
   };
   const placeNow = useRef(place);
   placeNow.current = place;
-  useLayoutEffect(place);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(place, [on]);
+  // Each key press: only keep the bubbles scrolled with the text.
+  useLayoutEffect(() => {
+    if (layer.current && box.current) layer.current.scrollTop = box.current.scrollTop;
+  });
 
   useEffect(() => {
     const el = box.current;
@@ -179,9 +185,14 @@ function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: strin
     let dir = 0;
     const key = (e: KeyboardEvent) => void (dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0);
     const point = () => void (dir = 0);
+    // While a phone keyboard is in the middle of a word, leave the cursor alone (moving it then makes Android
+    // keyboards stutter or lose letters).
+    let composing = false;
+    const compStart = () => void (composing = true);
+    const compEnd = () => void (composing = false);
     // The cursor landed inside a bubble: to the end it was heading for (a click: the nearer end).
     const snap = () => {
-      if (document.activeElement !== el || el.selectionStart !== el.selectionEnd) return;
+      if (composing || document.activeElement !== el || el.selectionStart !== el.selectionEnd) return;
       const p = el.selectionStart;
       const r = pickedRanges(el.value, latest.current).find((x) => x.start < p && p < x.end);
       if (!r) return;
@@ -192,7 +203,7 @@ function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: strin
     const before = (e: InputEvent) => {
       const back = e.inputType === "deleteContentBackward" || e.inputType === "deleteWordBackward";
       const forward = e.inputType === "deleteContentForward" || e.inputType === "deleteWordForward";
-      if ((!back && !forward) || el.selectionStart !== el.selectionEnd) return;
+      if ((!back && !forward) || e.isComposing || composing || el.selectionStart !== el.selectionEnd) return;
       const p = el.selectionStart;
       const r = pickedRanges(el.value, latest.current).find((x) => (back ? x.end === p : x.start === p));
       if (!r) return;
@@ -211,7 +222,11 @@ function usePills(box: React.RefObject<HTMLTextAreaElement | null>, value: strin
     el.addEventListener("selectionchange", snap);
     document.addEventListener("selectionchange", snap);
     el.addEventListener("beforeinput", before);
+    el.addEventListener("compositionstart", compStart);
+    el.addEventListener("compositionend", compEnd);
     return () => {
+      el.removeEventListener("compositionstart", compStart);
+      el.removeEventListener("compositionend", compEnd);
       seen.disconnect();
       el.removeEventListener("scroll", sync);
       el.removeEventListener("keydown", key);

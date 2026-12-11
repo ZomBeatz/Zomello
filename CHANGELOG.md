@@ -3,6 +3,11 @@
 ## Unreleased
 
 **Phones**
+- **Back in a board's chat** closes the chat. Before, it went back to the board you were on earlier and showed that board's chat.
+- **Deleting a chat message on a phone:** "Delete this message for everyone?" opened hidden behind the chat, so it only showed after leaving it. Cards opened from the chat, reporting and blocking had the same problem.
+- **Typing is smooth again** in the chat and comments: the box no longer measures itself on every key press, and leaves the cursor alone while the keyboard is in the middle of a word.
+- **Android: the keyboard no longer covers the box you're typing in.**
+- A long server or computer name in the menu ends with "…" instead of making the menu scroll sideways.
 - Android: **Scan the QR code on your computer** now uses the camera inside Zomello, without Google Play Services, so it also works on phones without Google. It reads codes on dark screens too, and Back closes it. iPhone and iPad keep Apple's scanner.
 
 ## 0.7.1
