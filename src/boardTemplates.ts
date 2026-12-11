@@ -248,7 +248,7 @@ export function boardAsTemplate(data: AppData, boardId: ID, name: string, parts:
   // A picture background is a file on this device; colors and gradients travel.
   const background = b.background?.type === "color" || b.background?.type === "gradient" ? b.background : undefined;
   return {
-    id: `mine-${Date.now().toString(36)}`,
+    id: `mine-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     name,
     icon: b.icon ?? "📋",
     color: b.color,
