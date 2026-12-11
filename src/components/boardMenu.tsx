@@ -10,6 +10,7 @@ import { isServer, leaveBoard, ownsBoard } from "../server";
 import { workOrder } from "../ai";
 import { copyText } from "../clipboard";
 import { openPeopleAccess } from "./PeopleAccess";
+import { openSaveTemplate } from "./SaveTemplateDialog";
 import { isDemo } from "../demo";
 import { exportBoard } from "../boardFile";
 import { exportCalendarFile } from "../icsExport";
@@ -124,12 +125,9 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
       onClick: () => void exportBoard(board.id),
     },
     {
-      label: tr("Save as template"),
+      label: tr("Save as template…"),
       icon: <LayoutTemplate size={14} />,
-      onClick: () => {
-        st.saveBoardTemplate(board.id, board.title);
-        st.toast(tr("Saved “{title}” as a template: + Board > Start from a template. Dates, people and finished cards aren't in it.", { title: board.title }), { undo: true });
-      },
+      onClick: () => openSaveTemplate(board.id),
     },
     {
       label: tr("Save dates as a calendar file…"),

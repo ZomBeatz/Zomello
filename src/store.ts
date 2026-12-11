@@ -7,7 +7,7 @@ import type {
   Activity, ActivityKind, AppData, BadgeMode, Board, BoardDisplay, BoardUi, Card, CardTemplate, Filter, FocusTimer, ID, LinkType, List, Route, Settings,
 } from "./types";
 import type { ImportedBoard } from "./importers";
-import { BASIC_START, BLANK_START, BOARD_TEMPLATES, boardAsTemplate, templateBoard } from "./boardTemplates";
+import { BASIC_START, BLANK_START, BOARD_TEMPLATES, boardAsTemplate, rulesFrom, templateBoard, type TemplateParts } from "./boardTemplates";
 import { broadcastData, isDeviceWindow, isExtraWindow, windowBoardId } from "./windows";
 import { loadDeviceData, sendDeviceChanges, setDeviceBase } from "./deviceWindow";
 import { isRemote } from "./remote";
@@ -555,7 +555,7 @@ interface State {
   updateTemplate(id: ID, patch: Partial<CardTemplate>): void;
   deleteTemplate(id: ID): void;
   /** Board menu > Save as template: the board's buckets, labels and open cards, for new boards. */
-  saveBoardTemplate(boardId: ID, name: string): void;
+  saveBoardTemplate(boardId: ID, name: string, parts?: TemplateParts): void;
   renameBoardTemplate(id: string, name: string): void;
   deleteBoardTemplate(id: string): void;
   createFromTemplate(templateId: ID, listId: ID, extra?: Partial<Card>): ID;
@@ -1025,8 +1025,23 @@ export const useStore = create<State>((set, get) => {
         const id = get().importBoard({ ...templateBoard(template), title, color: color ?? template.color }, { addPeople: false });
         mut((d) => {
           const b = d.boards[id];
-          const display = { ...b.display, badges: { ...b.display.badges, ...template.badges } };
-          return { ...d, boards: { ...d.boards, [id]: { ...b, icon: template.icon, display } }, ui: { ...d.ui, [id]: defaultUi(d.settings.defaultView) } };
+          const look = template.look ?? {};
+          const display = { ...b.display, ...look.display, badges: { ...b.display.badges, ...look.display?.badges, ...template.badges } };
+          const board: Board = {
+            ...b,
+            icon: template.icon,
+            display,
+            ...(look.background ? { background: look.background, backgroundFx: look.backgroundFx ?? b.backgroundFx } : {}),
+            ...(look.hiddenSections ? { hiddenSections: look.hiddenSections } : {}),
+            ...(look.priorities ? { priorities: look.priorities } : {}),
+          };
+          // The buckets' rules, now that the buckets and labels exist.
+          const made = Object.values(d.lists).filter((l) => l.boardId === id).sort(byOrder);
+          const lists = { ...d.lists };
+          template.lists.forEach((t, i) => {
+            if (t.rules && made[i]) lists[made[i].id] = { ...made[i], ...rulesFrom(t.rules, made, board) };
+          });
+          return { ...d, lists, boards: { ...d.boards, [id]: board }, ui: { ...d.ui, [id]: defaultUi(d.settings.defaultView) } };
         });
         return id;
       }
@@ -1564,8 +1579,8 @@ export const useStore = create<State>((set, get) => {
     deleteTemplate(id) {
       mut((d) => ({ ...d, templates: d.templates.filter((t) => t.id !== id) }));
     },
-    saveBoardTemplate(boardId, name) {
-      const t = boardAsTemplate(get().data, boardId, name);
+    saveBoardTemplate(boardId, name, parts) {
+      const t = boardAsTemplate(get().data, boardId, name, parts);
       mut((d) => ({ ...d, boardTemplates: [...d.boardTemplates, t] }));
     },
     renameBoardTemplate(id, name) {

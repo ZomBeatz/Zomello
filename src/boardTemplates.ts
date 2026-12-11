@@ -1,5 +1,5 @@
 import type { ImportedBoard } from "./importers";
-import type { AppData, BoardTemplate, ID } from "./types";
+import type { AppData, Board, BoardTemplate, ID, List, TemplateRules } from "./types";
 import { byOrder } from "./utils";
 import { tr } from "./i18n";
 
@@ -184,16 +184,69 @@ export function templateBoard(t: BoardTemplate): ImportedBoard {
   };
 }
 
+/** What Save as template takes besides the buckets and labels (all of it unless said otherwise). */
+export interface TemplateParts {
+  cards?: boolean;
+  rules?: boolean;
+  look?: boolean;
+}
+
+/** A bucket's rules as a template keeps them: buckets by place, labels by name; people and approvers stay behind. */
+function rulesOf(l: List, lists: List[], labelName: (id: ID) => string | undefined): TemplateRules | undefined {
+  const place = (id?: ID | null) => {
+    const i = id ? lists.findIndex((x) => x.id === id) : -1;
+    return i >= 0 ? i : undefined;
+  };
+  const names = (ids?: ID[]) => {
+    const out = (ids ?? []).map(labelName).filter((n): n is string => !!n);
+    return out.length ? out : undefined;
+  };
+  const r: TemplateRules = {
+    autoProgress: l.autoProgress ?? undefined,
+    newPriority: l.newPriority ?? undefined,
+    arriveDueDays: l.arriveDueDays ?? undefined,
+    arriveMyDay: l.arriveMyDay || undefined,
+    checkedComplete: l.checkedComplete || undefined,
+    doneStaysOpen: l.doneStaysOpen || undefined,
+    latePriority: l.latePriority ?? undefined,
+    archiveAfterDays: l.archiveAfterDays ?? undefined,
+    autoAssign: l.autoAssign || undefined,
+    wipLimit: l.wipLimit ?? undefined,
+    arriveLabels: names(l.arriveLabelIds),
+    newLabels: names(l.newLabelIds),
+    checkedMoveTo: place(l.checkedMoveTo),
+    lateMoveTo: place(l.lateMoveTo),
+    doneMoveTo: place(l.doneMoveTo),
+  };
+  const kept = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as TemplateRules;
+  return Object.keys(kept).length ? kept : undefined;
+}
+
+/** A template bucket's rules on a new board's bucket: places back to buckets, names back to labels. */
+export function rulesFrom(r: TemplateRules, lists: List[], board: Board): Partial<List> {
+  const { arriveLabels, newLabels, checkedMoveTo, lateMoveTo, doneMoveTo, ...rest } = r;
+  const at = (i?: number) => (i === undefined ? null : lists[i]?.id ?? null);
+  const ids = (names?: string[]) => {
+    const out = (names ?? []).map((n) => board.labels.find((l) => l.name === n)?.id).filter((x): x is ID => !!x);
+    return out.length ? out : undefined;
+  };
+  return { ...rest, arriveLabelIds: ids(arriveLabels), newLabelIds: ids(newLabels), checkedMoveTo: at(checkedMoveTo), lateMoveTo: at(lateMoveTo), doneMoveTo: at(doneMoveTo) };
+}
+
 /**
- * One of your boards as a template: its buckets, labels and open cards (titles, descriptions, labels,
- * priority and checklist items, unticked). Dates, people, comments, files and finished cards stay behind.
+ * One of your boards as a template: its buckets and labels, and (unless left out) its open cards (titles,
+ * descriptions, labels, priority and checklist items, unticked), its bucket rules and its look. Dates, people,
+ * comments, files and finished cards stay behind.
  */
-export function boardAsTemplate(data: AppData, boardId: ID, name: string): BoardTemplate {
+export function boardAsTemplate(data: AppData, boardId: ID, name: string, parts: TemplateParts = {}): BoardTemplate {
+  const { cards = true, rules = true, look = true } = parts;
   const b = data.boards[boardId];
   const lists = Object.values(data.lists)
     .filter((l) => l.boardId === boardId && !l.archived)
     .sort(byOrder);
   const labelName = (id: ID) => b.labels.find((l) => l.id === id)?.name;
+  // A picture background is a file on this device; colors and gradients travel.
+  const background = b.background?.type === "color" || b.background?.type === "gradient" ? b.background : undefined;
   return {
     id: `mine-${Date.now().toString(36)}`,
     name,
@@ -201,11 +254,22 @@ export function boardAsTemplate(data: AppData, boardId: ID, name: string): Board
     color: b.color,
     about: b.description.split("\n")[0].slice(0, 120),
     labels: b.labels.filter((l) => l.name).map(({ name, color }) => ({ name, color })),
-    badges: b.display?.badges,
+    ...(look
+      ? {
+          badges: b.display?.badges,
+          look: {
+            ...(background ? { background, backgroundFx: b.backgroundFx } : {}),
+            display: b.display,
+            ...(b.hiddenSections?.length ? { hiddenSections: b.hiddenSections } : {}),
+            ...(b.priorities ? { priorities: b.priorities } : {}),
+          },
+        }
+      : {}),
     lists: lists.map((l) => ({
       name: l.title,
+      ...(rules && rulesOf(l, lists, labelName) ? { rules: rulesOf(l, lists, labelName) } : {}),
       cards: Object.values(data.cards)
-        .filter((c) => c.listId === l.id && !c.archived && c.progress !== "completed")
+        .filter((c) => cards && c.listId === l.id && !c.archived && c.progress !== "completed")
         .sort(byOrder)
         .map((c) => ({
           title: c.title,

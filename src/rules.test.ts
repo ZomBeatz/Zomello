@@ -298,3 +298,34 @@ describe("filters", () => {
     expect(utils.filterChoiceCount(old)).toBe(1);
   });
 });
+
+describe("board templates", () => {
+  it("keep what was chosen: cards, bucket rules and look", () => {
+    const b = board("Source");
+    st().updateList(b.doing, { doneMoveTo: b.done, doneStaysOpen: true, arriveLabelIds: [b.red], arriveAssignees: ["Sam"] });
+    st().updateBoard(b.id, { background: { type: "color", value: "#123456" }, hiddenSections: ["time"] });
+    st().createCard(b.todo, "Write plan");
+
+    st().saveBoardTemplate(b.id, "Everything");
+    st().saveBoardTemplate(b.id, "Bare", { cards: false, rules: false, look: false });
+    const [all, bare] = st().data.boardTemplates.slice(-2);
+
+    const made = st().createBoard("From all", undefined, all.id);
+    const lists = Object.values(st().data.lists).filter((l) => l.boardId === made).sort((a, c) => a.order - c.order);
+    expect(Object.values(st().data.cards).some((c) => c.boardId === made && c.title === "Write plan")).toBe(true);
+    expect(lists[1].doneMoveTo).toBe(lists[2].id);
+    expect(lists[1].doneStaysOpen).toBe(true);
+    expect(lists[1].arriveLabelIds).toEqual([st().data.boards[made].labels.find((l) => l.name === "Red")!.id]);
+    expect(lists[1].arriveAssignees).toBeUndefined();
+    expect(st().data.boards[made].background).toEqual({ type: "color", value: "#123456" });
+    expect(st().data.boards[made].hiddenSections).toEqual(["time"]);
+
+    const plain = st().createBoard("From bare", undefined, bare.id);
+    const plainLists = Object.values(st().data.lists).filter((l) => l.boardId === plain).sort((a, c) => a.order - c.order);
+    expect(plainLists.map((l) => l.title)).toEqual(lists.map((l) => l.title));
+    expect(Object.values(st().data.cards).some((c) => c.boardId === plain)).toBe(false);
+    expect(plainLists[1].doneMoveTo ?? null).toBeNull();
+    expect(st().data.boards[plain].background.type).not.toBe("color");
+    expect(st().data.boards[plain].labels.map((l) => l.name)).toContain("Red");
+  });
+});

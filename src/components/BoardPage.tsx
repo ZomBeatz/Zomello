@@ -5,6 +5,7 @@ import { exportBoard } from "../boardFile";
 import { isMobileApp } from "../storage";
 import { archiveBoard, deleteBoard as deleteBoardAction } from "../actions";
 import { isServer, leaveBoard, myLevel, ownsBoard } from "../server";
+import { openSaveTemplate } from "./SaveTemplateDialog";
 import { openPeopleAccess } from "./PeopleAccess";
 import {
   Archive,
@@ -317,6 +318,15 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
               }}
             >
               {tr("New board with this layout")}
+            </MenuItem>
+            <MenuItem
+              icon={<LayoutTemplate size={14} />}
+              onClick={() => {
+                close();
+                openSaveTemplate(board.id);
+              }}
+            >
+              {tr("Save as template…")}
             </MenuItem>
             <MenuItem
               icon={<FileDown size={14} />}

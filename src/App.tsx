@@ -61,6 +61,7 @@ import { watchUpdates } from "./updates";
 import { useWhatsNew, WhatsNew, whatsNewDue } from "./components/WhatsNew";
 import { CardDisplayHost } from "./components/CardDisplay";
 import { PeopleAccessHost } from "./components/PeopleAccess";
+import { SaveTemplateHost } from "./components/SaveTemplateDialog";
 import { AutoAssign } from "./components/AutoAssign";
 import { tr, trx } from "./i18n";
 import { Lazy, lazyPart, whenIdle } from "./lazyPart";
@@ -400,6 +401,7 @@ export default function App() {
       <LinkedSheetHost />
       <CardDisplayHost />
       <PeopleAccessHost />
+      <SaveTemplateHost />
       <AutoAssign />
       {isServer && <SocialHost />}
       {isServer && <ProfileHost />}

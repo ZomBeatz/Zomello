@@ -1569,7 +1569,6 @@
     "Copy to…": "Copia in…",
     "“{title}” shows on your other devices again": "“{title}” è di nuovo visibile sugli altri tuoi dispositivi",
     "“{title}” is private: it stays on this device": "“{title}” è privata: resta su questo dispositivo",
-    "Saved “{title}” as a template: + Board > Start from a template. Dates, people and finished cards aren't in it.": "“{title}” salvata come modello: + Bacheca > Parti da un modello. Date, persone e schede finite non sono incluse.",
     "Save dates as a calendar file…": "Salva le date come file calendario…",
     "“{title}” to": "“{title}” in",
     "Loading…": "Caricamento…",
@@ -2556,6 +2555,13 @@
     "Instead of completing": "Invece di completarla",
     "It stays open, for example to wait in a Review bucket": "Resta aperta, per esempio in attesa in una colonna Da controllare",
     "Marking a card complete moves it to {to} instead": "Segnare una scheda come completata la sposta invece in {to}",
-    "When a card here is marked complete": "Quando una scheda qui viene segnata come completata"
+    "When a card here is marked complete": "Quando una scheda qui viene segnata come completata",
+    "Background color, what cards show, hidden card sections and priorities": "Colore di sfondo, cosa mostrano le schede, sezioni nascoste delle schede e priorità",
+    "Include": "Includi",
+    "Save as template…": "Salva come modello…",
+    "Saved “{title}” as a template: + Board > Start from a template.": "“{title}” salvata come modello: + Bacheca > Parti da un modello.",
+    "The buckets and labels always come along. Dates, people, comments, files and finished cards stay behind.": "Colonne ed etichette vengono sempre incluse. Date, persone, commenti, file e schede completate restano fuori.",
+    "The open cards: titles, descriptions, labels, priority and checklists (unticked)": "Le schede aperte: titoli, descrizioni, etichette, priorità e checklist (non spuntate)",
+    "What each bucket does to cards (automations), except who they're assigned to": "Cosa fa ogni colonna alle schede (automazioni), tranne a chi vengono assegnate"
   }
 }

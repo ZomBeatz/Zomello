@@ -528,12 +528,36 @@ export interface BoardTemplate {
   color: string;
   about: string;
   labels: { name: string; color: string }[];
-  lists: { name: string; cards: { title: string; labels?: string[]; checklist?: string[]; description?: string; priority?: Priority }[] }[];
+  lists: {
+    name: string;
+    cards: { title: string; labels?: string[]; checklist?: string[]; description?: string; priority?: Priority }[];
+    /** The bucket's rules (Save as template > Bucket rules): other buckets by their place (0, 1…), labels by name. */
+    rules?: TemplateRules;
+  }[];
   /** What cards on a board made from it show (e.g. checklists ticked right on the card), over the usual. */
   badges?: Partial<Record<BadgeKey, BadgeMode>>;
+  /** The board's look (Save as template > Look): background, card layout, hidden card sections, priorities. */
+  look?: {
+    background?: BoardBackground;
+    backgroundFx?: { blur: number; dim: number };
+    display?: Partial<BoardDisplay>;
+    hiddenSections?: CardSection[];
+    priorities?: PriorityDef[];
+  };
   /** Saved by you (can be renamed and deleted). */
   createdAt?: number;
 }
+
+/** A bucket's rules in a template: the same as List's, with buckets as places and labels as names. */
+export type TemplateRules = Partial<
+  Pick<List, "autoProgress" | "newPriority" | "arriveDueDays" | "arriveMyDay" | "checkedComplete" | "doneStaysOpen" | "latePriority" | "archiveAfterDays" | "autoAssign" | "wipLimit">
+> & {
+  arriveLabels?: string[];
+  newLabels?: string[];
+  checkedMoveTo?: number;
+  lateMoveTo?: number;
+  doneMoveTo?: number;
+};
 
 export type ShareLevel = "view" | "check" | "edit" | "custom";
 /** A bucket as one person sees it (Custom permissions). "lead" = in charge: also adds, removes and re-assigns. */
