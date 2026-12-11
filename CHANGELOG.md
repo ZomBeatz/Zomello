@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
+
+**Teams, profiles, and files you can read in place.** Also security fixes for Zomello Server: if you run one, please update.
 
 **Read files without downloading them**
 - Attached files open right inside Zomello: PDFs, Word, Excel and PowerPoint files, OpenDocument files, text, CSV, Markdown and JSON, zip files (to see what's in them), pictures, music and video. The arrow keys go through a card's files. **Open in app** and **Download** are at the top.
@@ -49,7 +51,7 @@
 - The gear at the top of the inbox opens these settings. Jumping to a part of Settings no longer hides its title under the buttons at the top on phones.
 
 **Notifications while Zomello is closed** (Zomello Server)
-- Messages, mentions, cards given to you and the rest now arrive even while Zomello is closed: in Chrome, Edge, Firefox and Safari, and in the Android, iPhone and iPad apps. They follow your choices in **Settings > Notifications**, quiet hours included, and come in your language. Tapping one opens the card or chat.
+- Messages, mentions, cards given to you and the rest now arrive even while Zomello is closed, in Chrome, Edge, Firefox and Safari. The Android, iPhone and iPad apps get them in a coming update (until then, they say they can't yet). They follow your choices in **Settings > Notifications**, quiet hours included, and come in your language. Tapping one opens the card or chat.
 - Turn it on or off for each device with **Also while Zomello is closed** in **Settings > Notifications**. Phones and tablets turn it on by themselves; a browser asks once, a little after you open Zomello, with a **Turn on** button.
 - **Send a test notification** goes through the server too, so it shows whether everything works.
 - Browsers get them straight from the server. Android, iPhone and iPad only take notifications signed by the app's maker, so those go through a small relay run by ZomBeatz Media: each notification is locked with that phone's own key, so the relay can't read it, and it keeps nothing. Admins can turn this off in **Admin > Notifications while Zomello is closed** (or with `ZOMELLO_PUSH_RELAY=off`).
