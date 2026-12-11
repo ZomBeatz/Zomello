@@ -206,6 +206,13 @@ export function markSeen(id?: number) {
   void post("/api/inbox/seen", { id }).catch(() => {});
 }
 
+// Opening a card, from anywhere (the board, search, My Tasks, a link), reads what the inbox said about it.
+useStore.subscribe((s, prev) => {
+  const id = s.openCardId;
+  if (!id || id === prev.openCardId) return;
+  for (const i of useSocial.getState().inbox) if (!i.seen && i.cardId === id) markSeen(i.id);
+});
+
 /** One line for the inbox, e.g. "Sam mentioned you on “Buy paint”". */
 export function inboxLine(i: InboxItem): string {
   const { data } = useStore.getState();
