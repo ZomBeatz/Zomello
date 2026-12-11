@@ -1,8 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.7.2
+
+**Bug fixes for phones, plus things you asked for:** public board links, Trello links, templates that keep your rules and look.
+
+**New**
+- **Public link for a board** (Zomello Server): Share > Public link gives a read-only page anyone can open without an account. It shows the buckets and open cards, with labels, dates and checklists. People, comments and files are never shown, and search engines are asked to stay away. Turning it off stops the link; turning it on again makes a new one.
+- **Import a public Trello board from its link:** paste the link in Import a board. Works in the Zomello app and on a Zomello Server.
+- **Save as template… lets you choose what goes in:** the name, the cards, the bucket rules (automations) and the look (background color, what cards show, hidden card sections, priorities). It's now in the board's own menu too.
+- **New bucket rule: "When a card here is marked complete, move it to…"**, with "Instead of completing", so a finished card can wait in a Review bucket.
+- **Show on cards: Created by** (Customize > Show on cards; off until you turn it on).
+- **Hear about cards you made** (Zomello Server): whoever makes a card follows it, so comments and changes on it reach their inbox. This includes cards made before this update. Follow on the card turns it off.
+- **Opening a card marks its inbox news as read**, wherever you open it from.
+- **Quick add** has a close button and Cancel. Settings > Appearance > Side menu can hide its button (N still opens it).
 
 **Phones**
+- **Share is one tap away** on a board: the button stays in the header as an icon, next to one face.
 - **Back in a board's chat** closes the chat. Before, it went back to the board you were on earlier and showed that board's chat.
 - **Deleting a chat message on a phone:** "Delete this message for everyone?" opened hidden behind the chat, so it only showed after leaving it. Cards opened from the chat, reporting and blocking had the same problem.
 - **Typing is smooth again** in the chat and comments: the box no longer measures itself on every key press, and leaves the cursor alone while the keyboard is in the middle of a word.
