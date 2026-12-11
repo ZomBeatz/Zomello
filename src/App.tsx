@@ -412,6 +412,8 @@ export default function App() {
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const { setSearchOpen, setOverlay } = useStore.getState();
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
+  // Settings > Appearance > Side menu can hide Quick add, here too.
+  const hideQuickAdd = useStore((s) => !!s.data.settings.sideHidden?.includes("quickadd"));
   return (
     <header className="phone-bar">
       <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
@@ -430,9 +432,11 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
       <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label={tr("Search")}>
         <Search size={19} />
       </button>
-      <button className="icon-btn" onClick={() => setOverlay({ quickAddOpen: true })} aria-label={tr("Quick add")}>
-        <Plus size={20} />
-      </button>
+      {!hideQuickAdd && (
+        <button className="icon-btn" onClick={() => setOverlay({ quickAddOpen: true })} aria-label={tr("Quick add")}>
+          <Plus size={20} />
+        </button>
+      )}
     </header>
   );
 }

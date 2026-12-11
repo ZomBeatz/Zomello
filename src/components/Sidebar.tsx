@@ -77,6 +77,7 @@ export function Sidebar() {
   const [renaming, setRenaming] = useState<ID | null>(null);
   const [dancing, setDancing] = useState(false);
   const style = useStore((s) => s.data.settings.style);
+  const hideQuickAdd = useStore((s) => !!s.data.settings.sideHidden?.includes("quickadd"));
   const hideFocus = useStore((s) => !!s.data.settings.sideHidden?.includes("focus"));
   const hideArchive = useStore((s) => !!s.data.settings.sideHidden?.includes("archive"));
   const focusRunning = useStore((s) => !!s.focus);
@@ -140,11 +141,13 @@ export function Sidebar() {
             <ChevronUp size={14} />
           </button>
         </div>
-        <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title={tr("Quick add (N)")}>
-          <Zap size={16} />
-          <span className="label">{tr("Quick add")}</span>
-          <kbd className="label">N</kbd>
-        </button>
+        {!hideQuickAdd && (
+          <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title={tr("Quick add (N)")}>
+            <Zap size={16} />
+            <span className="label">{tr("Quick add")}</span>
+            <kbd className="label">N</kbd>
+          </button>
+        )}
         <NavItem icon={<Search size={16} />} label={tr("Search")} kbd="Ctrl K" onClick={() => setOverlay({ searchOpen: true })} />
         <NavItem icon={<Home size={16} />} label={tr("Home")} on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
         <NavItem icon={<Sun size={16} />} label={tr("My Day")} on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />

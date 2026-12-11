@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Zap } from "lucide-react";
+import { X, Zap } from "lucide-react";
 import type { ID, Priority } from "../types";
 import { useStore } from "../store";
 import { byOrder, priorityList } from "../utils";
@@ -66,6 +66,9 @@ export function QuickAdd() {
         <div className="quick-title">
           <Zap size={18} />
           <input autoFocus placeholder={tr("What needs doing? (try “Dentist tomorrow 3pm”)")} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <button type="button" className="icon-btn" onClick={close} title={tr("Close (Esc)")} aria-label={tr("Close")}>
+            <X size={18} />
+          </button>
         </div>
         {chip && <div className="quick-when">{chip}</div>}
         {description && <p className="quick-shared muted small">{tr("Adds what you shared as the card's description:")}{" "}{description.length > 140 ? `${description.slice(0, 140)}…` : description}</p>}
@@ -126,6 +129,9 @@ export function QuickAdd() {
             </label>
           )}
           <span className="grow" />
+          <button type="button" className="btn ghost" onClick={close}>
+            {tr("Cancel")}
+          </button>
           <button type="button" className="btn" disabled={!effectiveList} onClick={() => submit(true)}>
             {tr("Add & open")}
           </button>

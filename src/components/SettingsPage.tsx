@@ -297,6 +297,7 @@ export function SettingsPage() {
           <div className="col">
             {(
               [
+                ["quickadd", tr("Quick add (N still opens it)")],
                 ["focus", tr("Focus timer")],
                 ["archive", tr("Archive (also in Settings > Data)")],
               ] as const

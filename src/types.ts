@@ -454,7 +454,7 @@ export interface Settings {
   /** When the welcome guide was finished (ms), so Home can offer more features after a while. */
   onboardedAt?: number;
   /** Side menu items turned off in Settings > Appearance, to make room. Archive is still in Settings > Data. */
-  sideHidden?: ("focus" | "archive")[];
+  sideHidden?: ("quickadd" | "focus" | "archive")[];
   /** Page intros put away with "dismiss" (e.g. "myday", "mytasks"). */
   hiddenIntros?: string[];
   /** The welcome guide has been seen (or skipped). */
