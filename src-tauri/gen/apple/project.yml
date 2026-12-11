@@ -7,6 +7,11 @@ fileGroups: [../../src]
 configs:
   debug: debug
   release: release
+settings:
+  base:
+    # Every target, the NotificationService extension included, signs with ZomBeatz Media's team.
+    DEVELOPMENT_TEAM: QYN992WB7T
+    CODE_SIGN_STYLE: Automatic
 settingGroups:
   app:
     base:
