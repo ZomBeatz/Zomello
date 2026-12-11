@@ -34,7 +34,7 @@ where
     });
     let req = Request::get(path)
         .header(header::HOST, host)
-        .header(header::USER_AGENT, "Zomello (calendar feed)")
+        .header(header::USER_AGENT, "Zomello")
         .header(header::ACCEPT, "text/calendar, */*")
         .body(Empty::<Bytes>::new())
         .map_err(|e| e.to_string())?;
@@ -44,7 +44,7 @@ where
     let body = Limited::new(res.into_body(), MAX_BYTES)
         .collect()
         .await
-        .map_err(|_| "The calendar is too large (over 15 MB)".to_string())?
+        .map_err(|_| "That file is too large (over 15 MB)".to_string())?
         .to_bytes();
     Ok((status, location, body))
 }
@@ -95,6 +95,50 @@ pub async fn fetch_text(address: &str) -> Result<String, String> {
 #[tauri::command]
 pub async fn fetch_calendar(url: String) -> Result<String, String> {
     fetch_text(&url).await
+}
+
+#[tauri::command]
+pub async fn fetch_trello_board(id: String) -> Result<String, String> {
+    fetch_trello(&id).await
+}
+
+/// Is this a Trello board's short id (the part after trello.com/b/)?
+pub fn trello_id_ok(id: &str) -> bool {
+    (6..=24).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+/// A public Trello board as JSON, for Import > From a link. Only ever from trello.com, so it can't be used to
+/// fetch anything else; the app reads it like an exported board file.
+pub async fn fetch_trello(id: &str) -> Result<String, String> {
+    if !trello_id_ok(id) {
+        return Err("That isn't a Trello board link".into());
+    }
+    let mut path = format!("/b/{id}.json");
+    for _ in 0..4 {
+        let attempt = async {
+            let tcp = tokio::net::TcpStream::connect(("trello.com", 443)).await.map_err(|e| format!("Couldn't reach Trello: {e}"))?;
+            let name = rustls::pki_types::ServerName::try_from("trello.com".to_string()).map_err(|e| e.to_string())?;
+            let stream = tokio_rustls::TlsConnector::from(tls()).connect(name, tcp).await.map_err(|e| format!("Secure connection to Trello failed: {e}"))?;
+            get(stream, "trello.com", &path).await
+        };
+        let (status, location, body) = tokio::time::timeout(TIMEOUT, attempt).await.map_err(|_| "Trello took too long to answer".to_string())??;
+        match status {
+            200..=299 if body.first() == Some(&b'{') => return Ok(String::from_utf8_lossy(&body).into_owned()),
+            301 | 302 | 303 | 307 | 308 => {
+                let loc = location.ok_or("Trello redirected nowhere")?;
+                path = match loc.strip_prefix("https://trello.com") {
+                    Some(p) if p.starts_with('/') => p.to_string(),
+                    _ if loc.starts_with('/') && !loc.starts_with("//") => loc,
+                    _ => return Err("Trello sent the board somewhere else".into()),
+                };
+            }
+            200..=299 | 401 | 403 | 404 => {
+                return Err("Trello didn't share that board. It has to be public (in Trello: Share > Visibility > Public), or export it as JSON in Trello and choose that file above.".into())
+            }
+            s => return Err(format!("Trello answered with an error ({s})")),
+        }
+    }
+    Err("Too many redirects".into())
 }
 
 #[cfg(test)]

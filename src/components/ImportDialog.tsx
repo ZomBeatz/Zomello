@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, FileUp, X } from "lucide-react";
+import { AlertTriangle, FileUp, Link2, X } from "lucide-react";
 import { useStore } from "../store";
-import { importStats, parseImportFile, type ImportedBoard } from "../importers";
+import { importStats, importTrelloLink, parseImportFile, type ImportedBoard } from "../importers";
 import { Modal } from "./ui";
 import { registerDropZone } from "../fileDrop";
 import { fileFromPath, inTauri } from "../storage";
@@ -17,6 +17,7 @@ export function ImportDialog() {
   const [title, setTitle] = useState("");
   const [addPeople, setAddPeople] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [link, setLink] = useState("");
   const people = useStore((s) => s.data.settings.people);
 
   const load = async (f: File) => {
@@ -29,6 +30,21 @@ export function ImportDialog() {
     }
     try {
       const b = await parseImportFile(f);
+      setBoard(b);
+      setTitle(b.title);
+    } catch (e) {
+      setBoard(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fromLink = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const b = await importTrelloLink(link);
       setBoard(b);
       setTitle(b.title);
     } catch (e) {
@@ -88,6 +104,20 @@ export function ImportDialog() {
             }}
           />
         </div>
+
+        <form
+          className="import-link"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (link.trim() && !busy) void fromLink();
+          }}
+        >
+          <Link2 size={16} />
+          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={tr("Or paste a public Trello board link")} aria-label={tr("Public Trello board link")} />
+          <button type="submit" className="btn" disabled={!link.trim() || busy}>
+            {tr("Get board")}
+          </button>
+        </form>
 
         {error && (
           <p className="danger-text small">

@@ -940,6 +940,8 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 .quick-add form { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
 .quick-title { display: flex; align-items: center; gap: 10px; color: var(--accent); }
 .badge.creator { gap: 4px; }
+.import-link { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); }
+.import-link input { flex: 1; min-width: 0; }
 .save-template form { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
 .save-template h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .save-template .st-field, .save-template .st-parts { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }

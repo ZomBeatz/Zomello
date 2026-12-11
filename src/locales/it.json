@@ -2562,6 +2562,11 @@
     "Saved “{title}” as a template: + Board > Start from a template.": "“{title}” salvata come modello: + Bacheca > Parti da un modello.",
     "The buckets and labels always come along. Dates, people, comments, files and finished cards stay behind.": "Colonne ed etichette vengono sempre incluse. Date, persone, commenti, file e schede completate restano fuori.",
     "The open cards: titles, descriptions, labels, priority and checklists (unticked)": "Le schede aperte: titoli, descrizioni, etichette, priorità e checklist (non spuntate)",
-    "What each bucket does to cards (automations), except who they're assigned to": "Cosa fa ogni colonna alle schede (automazioni), tranne a chi vengono assegnate"
+    "What each bucket does to cards (automations), except who they're assigned to": "Cosa fa ogni colonna alle schede (automazioni), tranne a chi vengono assegnate",
+    "Get board": "Prendi la bacheca",
+    "Importing from a link works in the Zomello app and on a Zomello Server. Here, export the board as JSON in Trello and choose the file.": "L'importazione da un link funziona nell'app Zomello e su uno Zomello Server. Qui, esporta la bacheca come JSON da Trello e scegli il file.",
+    "Or paste a public Trello board link": "Oppure incolla il link di una bacheca Trello pubblica",
+    "Paste a Trello board link, like https://trello.com/b/AbC123xy/my-board.": "Incolla il link di una bacheca Trello, come https://trello.com/b/AbC123xy/my-board.",
+    "Public Trello board link": "Link della bacheca Trello pubblica"
   }
 }

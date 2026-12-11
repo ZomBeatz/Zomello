@@ -286,6 +286,7 @@ fn router(app: App) -> Router {
         .route("/api/attachment", post(files::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/file/{*rel}", get(files::file))
         .route("/api/calendar/{board}/{feed}", get(files::calendar))
+        .route("/api/import/trello/{id}", get(files::trello))
         .route("/zomello-ca.crt", get(tls::ca_cert))
         .fallback(get(files::web))
         .layer(middleware::from_fn(same_origin))

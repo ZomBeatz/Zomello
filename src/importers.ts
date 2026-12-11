@@ -39,6 +39,35 @@ export const importStats = (b: ImportedBoard) => ({
   people: b.people.length,
 });
 
+/** The board id in a Trello link ("https://trello.com/b/AbC123xy/my-board"), or nothing. */
+export function trelloIdFrom(link: string): string | null {
+  const m = link.trim().match(/^(?:https?:\/\/)?(?:www\.)?trello\.com\/b\/([A-Za-z0-9]{6,24})(?:[/?#.]|$)/i);
+  return m ? m[1] : null;
+}
+
+/**
+ * A public Trello board from its link, read like an exported board file. The page can't fetch trello.com
+ * itself, so the app (or the Zomello Server) downloads it.
+ */
+export async function importTrelloLink(link: string): Promise<ImportedBoard> {
+  const id = trelloIdFrom(link);
+  if (!id) throw new Error(tr("Paste a Trello board link, like https://trello.com/b/AbC123xy/my-board."));
+  const { inTauri } = await import("./storage");
+  const { isServer } = await import("./server");
+  let text: string;
+  if (inTauri) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    text = await invoke<string>("fetch_trello_board", { id });
+  } else if (isServer) {
+    const res = await fetch(`/api/import/trello/${encodeURIComponent(id)}`, { credentials: "same-origin" });
+    text = await res.text();
+    if (!res.ok) throw new Error(text.startsWith("{") ? (JSON.parse(text).error ?? `${res.status}`) : text || `${res.status}`);
+  } else {
+    throw new Error(tr("Importing from a link works in the Zomello app and on a Zomello Server. Here, export the board as JSON in Trello and choose the file."));
+  }
+  return parseTrello(JSON.parse(text));
+}
+
 /** Read whatever file the user picked. */
 export async function parseImportFile(file: File): Promise<ImportedBoard> {
   const name = file.name.toLowerCase();

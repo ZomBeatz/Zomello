@@ -268,6 +268,18 @@ pub async fn calendar(State(app): State<App>, headers: HeaderMap, UrlPath((board
     }
 }
 
+/// GET /api/import/trello/{id}: a public Trello board's JSON (Import > From a link), fetched from trello.com only.
+pub async fn trello(State(app): State<App>, headers: HeaderMap, UrlPath(id): UrlPath<String>) -> ApiResult {
+    auth::require(&app, &headers)?;
+    if !crate::calendar::trello_id_ok(&id) {
+        return Err(err(StatusCode::BAD_REQUEST, "That isn't a Trello board link"));
+    }
+    match crate::calendar::fetch_trello(&id).await {
+        Ok(json) => Ok(([(header::CONTENT_TYPE, "application/json")], json).into_response()),
+        Err(e) => Err(err(StatusCode::BAD_GATEWAY, &e)),
+    }
+}
+
 /// The web app, built in. index.html is marked so the page knows it's talking to a Zomello Server.
 #[derive(rust_embed::Embed)]
 #[folder = "../dist"]
