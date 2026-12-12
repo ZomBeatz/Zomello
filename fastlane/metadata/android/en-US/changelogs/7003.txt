@@ -1,0 +1,1 @@
+Zomello for F-Droid: this version leaves out Google Firebase, so it can't show notifications from a Zomello Server while the app is closed. Everything else is the same.

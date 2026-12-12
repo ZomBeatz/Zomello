@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3
+
+**Zomello for F-Droid.** Each release now includes `Zomello-fdroid-arm64.apk`: the Android app without Google's Firebase, for F-Droid and IzzyOnDroid. It can't show notifications from a Zomello Server while the app is closed; everything else is the same. Nothing else changed in this update.
+
 ## 0.7.2
 
 **Bug fixes for phones, plus things you asked for:** public board links, Trello links, templates that keep your rules and look.
