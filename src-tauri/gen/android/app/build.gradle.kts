@@ -7,6 +7,10 @@ plugins {
     id("rust")
 }
 
+// The F-Droid build (ZOMELLO_FOSS=1 or -Pfoss): no Firebase, the only part that isn't free software. It can't get
+// notifications while Zomello is closed; everything else is the same. See docs/fdroid.md.
+val foss = (System.getenv("ZOMELLO_FOSS") ?: (project.findProperty("foss") as String?))?.let { it != "0" && it != "false" } ?: false
+
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
     if (propFile.exists()) {
@@ -92,6 +96,17 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    sourceSets.getByName("main") {
+        java.srcDir(if (foss) "src/foss/java" else "src/gms/java")
+        if (foss) {
+            // The same manifest without the Firebase service (between the gms markers).
+            val main = file("src/main/AndroidManifest.xml").readText()
+            val out = layout.buildDirectory.file("foss/AndroidManifest.xml").get().asFile
+            out.parentFile.mkdirs()
+            out.writeText(main.replace(Regex("""\s*<!-- gms -->[\s\S]*?<!-- /gms -->"""), ""))
+            manifest.srcFile(out)
+        }
+    }
 }
 
 kotlin {
@@ -111,7 +126,7 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
     // Notifications from a Zomello Server while Zomello is closed (Push.kt).
-    implementation("com.google.firebase:firebase-messaging:26.0.3")
+    if (!foss) implementation("com.google.firebase:firebase-messaging:26.0.3")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
@@ -122,6 +137,6 @@ apply(from = file("tauri.build.gradle.kts"))
 // Firebase (notifications from a server while Zomello is closed) needs this app's google-services.json from the
 // Firebase console, next to this file. It isn't in the repository: without it the app builds and runs, it just
 // can't get those notifications (Push.available).
-if (file("google-services.json").exists()) {
+if (!foss && file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }

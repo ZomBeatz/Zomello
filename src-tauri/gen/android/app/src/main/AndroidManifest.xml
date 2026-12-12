@@ -44,7 +44,8 @@
             
             <!-- tauri-file-associations. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
-        <!-- Notifications from a Zomello Server while Zomello is closed (Push.kt). -->
+        <!-- Notifications from a Zomello Server while Zomello is closed (Push.kt). Left out of the F-Droid build. -->
+        <!-- gms -->
         <service
             android:name=".PushService"
             android:exported="false">
@@ -52,6 +53,7 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- /gms -->
         <!-- The My Day home-screen widget. -->
         <receiver
             android:name=".MyDayWidget"

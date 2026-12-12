@@ -1,0 +1,2 @@
+Phones: Back closes the chat, the keyboard no longer covers what you type, typing is smoother, and windows no longer open behind the chat.
+New: public board links (Zomello Server), import a public Trello board from its link, choose what goes into a board template, a bucket rule that moves completed cards, "Created by" on cards, and Quick add can be hidden.

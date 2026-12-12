@@ -1,0 +1,23 @@
+Zomello is a free, open source planner from ZomBeatz Media. Your boards live on your phone: no account, no cloud, and it works offline.
+
+<b>Plan the way you like</b>
+<ul>
+<li>Boards with buckets and cards: checklists, due dates, labels, priorities, notes, files and pictures</li>
+<li>Board, list, calendar and timeline views, plus charts</li>
+<li>My Day and My Tasks across every board, and quick search</li>
+<li>Bucket rules that complete, move or label cards for you</li>
+<li>Repeating tasks, reminders and a My Day home-screen widget</li>
+<li>Templates for whole boards and single cards</li>
+<li>Import from Trello and Microsoft Planner</li>
+</ul>
+
+<b>Use it with your computer</b>
+Pair the phone with Zomello on your computer by scanning a QR code, then open and edit the computer's boards over your own Wi-Fi. Nothing goes through the internet.
+
+<b>Work together</b>
+Sign in to a Zomello Server you or your team runs (it's free and runs with Docker) for shared boards, chat, mentions, an inbox, teams and permissions.
+
+<b>About this version</b>
+This version leaves out Google's Firebase, so it can't show notifications from a Zomello Server while the app is closed. Everything else is the same.
+
+Guide: https://docs.zombeatzmedia.com/zomello/

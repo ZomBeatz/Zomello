@@ -12,10 +12,6 @@ import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.google.firebase.FirebaseApp
-import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.FirebaseMessagingService
-import com.google.firebase.messaging.RemoteMessage
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -26,7 +22,7 @@ import org.json.JSONObject
  *
  * The server locks each one with a key this phone made (AES-GCM), and ZomBeatz Media's relay passes it on through
  * Firebase. Only this phone can read it: here it's unlocked and shown. A tap opens Zomello at what it's about.
- * Builds without Firebase (no google-services.json) simply never get a token.
+ * Builds without Firebase (no google-services.json, or the F-Droid build) simply never get a token.
  */
 object Push {
   private const val PREFS = "zomello-push"
@@ -38,12 +34,8 @@ object Push {
 
   private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  /** Firebase is set up in this build. */
-  fun available(c: Context): Boolean = try {
-    FirebaseApp.getApps(c).isNotEmpty() || FirebaseApp.initializeApp(c) != null
-  } catch (e: Exception) {
-    false
-  }
+  /** Firebase is set up in this build (never in the F-Droid build: see Messaging.kt in src/gms and src/foss). */
+  fun available(c: Context): Boolean = Messaging.available(c)
 
   /** The token, "" while it's being fetched, "none" if this build can't get one. */
   fun token(c: Context): String = prefs(c).getString("token", null) ?: ""
@@ -58,15 +50,9 @@ object Push {
       saveToken(c, "none")
       return done("none")
     }
-    try {
-      FirebaseMessaging.getInstance().token.addOnCompleteListener { t ->
-        val token = if (t.isSuccessful) t.result ?: "none" else "none"
-        saveToken(c, token)
-        done(token)
-      }
-    } catch (e: Exception) {
-      saveToken(c, "none")
-      done("none")
+    Messaging.fetch(c) { token ->
+      saveToken(c, token)
+      done(token)
     }
   }
 
@@ -121,21 +107,5 @@ object Push {
       .setContentIntent(tap)
       .build()
     NotificationManagerCompat.from(c).notify(tag, 0, n)
-  }
-}
-
-class PushService : FirebaseMessagingService() {
-  override fun onNewToken(token: String) {
-    // The page signs up again with it the next time Zomello opens.
-    Push.saveToken(this, token)
-  }
-
-  override fun onMessageReceived(message: RemoteMessage) {
-    val id = message.data["d"] ?: return
-    val sealed = message.data["z"] ?: return
-    val m = Push.open(this, id, sealed) ?: return
-    // Zomello is in front: it shows a note itself (a test from Settings shows anyway).
-    if (Push.inFront && m.optString("g") != "test") return
-    Push.show(this, m)
   }
 }

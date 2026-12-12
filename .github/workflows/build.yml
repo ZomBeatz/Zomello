@@ -228,7 +228,18 @@ jobs:
           fi
 
       - name: Build the APK
-        run: npx tauri android build --apk --ci
+        run: |
+          npx tauri android build --apk --ci
+          mkdir -p built && cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk built/Zomello.apk
+
+      # The same app without Firebase (the only part that isn't free software), for F-Droid and IzzyOnDroid.
+      # It can't get notifications while Zomello is closed; everything else is the same. 64-bit ARM only
+      # (nearly every phone from the last several years), which keeps it about 13 MB, under IzzyOnDroid's limit.
+      - name: Build the F-Droid APK
+        run: |
+          rm -f src-tauri/gen/android/app/google-services.json
+          ZOMELLO_FOSS=1 npx tauri android build --apk --target aarch64 --ci
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk built/Zomello-fdroid-arm64.apk
 
       - name: Sign the APK
         env:
@@ -236,7 +247,6 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          APK=$(ls src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk | head -1)
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           if [ -n "$ANDROID_KEYSTORE" ]; then
             echo "$ANDROID_KEYSTORE" | base64 -d > release.jks
@@ -249,19 +259,21 @@ jobs:
             keytool -genkeypair -keystore release.jks -storepass $PASS -keypass $PASS -alias $ALIAS \
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Zomello test"
           fi
-          "$BT/zipalign" -f 4 "$APK" aligned.apk
           mkdir -p out
-          "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out out/Zomello.apk aligned.apk
-          rm -f release.jks
+          for name in Zomello Zomello-fdroid-arm64; do
+            "$BT/zipalign" -f 4 "built/$name.apk" aligned.apk
+            "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out "out/$name.apk" aligned.apk
+          done
+          rm -f release.jks aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: zomello-android
-          path: out/Zomello.apk
+          path: out/*.apk
           if-no-files-found: error
 
       - name: Add to the draft release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" out/Zomello.apk --clobber || echo "No release yet; the APK is in the run's artifacts."
+        run: gh release upload "${{ github.ref_name }}" out/Zomello.apk out/Zomello-fdroid-arm64.apk --clobber || echo "No release yet; the APK is in the run's artifacts."
