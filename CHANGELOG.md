@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4
+
+**Getting ready for F-Droid.** `Zomello-fdroid-arm64.apk` is now built exactly the way F-Droid builds it, so F-Droid will be able to offer the same app with the same signature, and you can switch between the copy from F-Droid and the one from GitHub without reinstalling. Nothing else changed in this update.
+
 ## 0.7.3
 
 **Zomello for F-Droid.** Each release now includes `Zomello-fdroid-arm64.apk`: the Android app without Google's Firebase, for F-Droid and IzzyOnDroid. It can't show notifications from a Zomello Server while the app is closed; everything else is the same. Nothing else changed in this update.

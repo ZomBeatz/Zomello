@@ -262,9 +262,9 @@ jobs:
           mkdir -p out
           "$BT/zipalign" -f 4 built/Zomello.apk aligned.apk
           "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out out/Zomello.apk aligned.apk
-          # Signed exactly as built (no zipalign; Gradle already aligned it): F-Droid copies this signature onto
+          # Signed exactly as built (no zipalign or realigning; Gradle already aligned it): F-Droid copies this signature onto
           # its own build, which only works if nothing else in the file changed.
-          "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" \
+          "$BT/apksigner" sign --alignment-preserved --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" \
             --out out/Zomello-fdroid-arm64.apk built/Zomello-fdroid-arm64.apk
           rm -f release.jks aligned.apk
 

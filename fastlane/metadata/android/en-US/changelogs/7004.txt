@@ -1,0 +1,1 @@
+Built the same way F-Droid builds it, so the copy from F-Droid and the one from GitHub are identical. Nothing else changed.
