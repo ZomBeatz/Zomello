@@ -30,8 +30,11 @@ android {
     compileSdk = 37
     // The NDK the Rust build used (scripts/android-env.sh, or GitHub's). Gradle needs it to strip the
     // app's native code and to save its debug symbols for Play Console.
+    // (Not when local.properties already names one, as F-Droid's build server does: Gradle won't take both, and
+    // then skips stripping.)
+    val ndkInLocalProperties = rootProject.file("local.properties").let { it.exists() && it.readText().contains("ndk.dir") }
     System.getenv("NDK_HOME")?.let { home ->
-        ndkPath = home
+        if (!ndkInLocalProperties) ndkPath = home
         val props = file("$home/source.properties")
         if (props.exists()) {
             ndkVersion = Properties().apply { props.inputStream().use { load(it) } }.getProperty("Pkg.Revision")

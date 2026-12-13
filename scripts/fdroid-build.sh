@@ -36,6 +36,10 @@ export ANDROID_HOME=/opt/android-sdk
 # The NDK F-Droid's recipe names, from F-Droid's verified copy of Google's downloads.
 sdkmanager "ndk;$NDK" >/dev/null
 ndk_dir=$(ls -d $ANDROID_HOME/ndk/* | head -1)
+# fdroid build writes these, naming the SDK and NDK
+for d in "$B" "$B/src-tauri" "$B/src-tauri/gen" "$B/src-tauri/gen/android"; do
+  printf 'sdk.dir=%s\nndk.dir=%s\n' "$ANDROID_HOME" "$ndk_dir" > "$d/local.properties"
+done
 cd "$B/src-tauri/gen/android"
 # The recipe's rm: and prebuild: steps
 rm -rf app/firebase.gradle.kts app/src/gms gradle/wrapper/gradle-wrapper.jar

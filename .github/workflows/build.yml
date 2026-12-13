@@ -232,14 +232,14 @@ jobs:
           npx tauri android build --apk --ci
           mkdir -p built && cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk built/Zomello.apk
 
-      # The same app without Firebase (the only part that isn't free software), for F-Droid and IzzyOnDroid.
-      # It can't get notifications while Zomello is closed; everything else is the same. 64-bit ARM only
-      # (nearly every phone from the last several years), which keeps it about 13 MB, under IzzyOnDroid's limit.
+      # The same app without Firebase (the only part that isn't free software), for F-Droid. It can't get
+      # notifications while Zomello is closed; everything else is the same. 64-bit ARM only (nearly every phone
+      # from the last several years). Built in F-Droid's own build image with F-Droid's recipe steps, so F-Droid's
+      # build of the release comes out identical and F-Droid ships it with our signature (docs/fdroid.md).
       - name: Build the F-Droid APK
         run: |
-          rm -f src-tauri/gen/android/app/google-services.json
-          ZOMELLO_FOSS=1 npx tauri android build --apk --target aarch64 --ci
-          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk built/Zomello-fdroid-arm64.apk
+          scripts/fdroid-build.sh
+          mv built/Zomello-fdroid-arm64-unsigned.apk built/Zomello-fdroid-arm64.apk
 
       - name: Sign the APK
         env:
@@ -260,10 +260,12 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Zomello test"
           fi
           mkdir -p out
-          for name in Zomello Zomello-fdroid-arm64; do
-            "$BT/zipalign" -f 4 "built/$name.apk" aligned.apk
-            "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out "out/$name.apk" aligned.apk
-          done
+          "$BT/zipalign" -f 4 built/Zomello.apk aligned.apk
+          "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out out/Zomello.apk aligned.apk
+          # Signed exactly as built (no zipalign; Gradle already aligned it): F-Droid copies this signature onto
+          # its own build, which only works if nothing else in the file changed.
+          "$BT/apksigner" sign --ks release.jks --ks-pass "pass:$PASS" --ks-key-alias "$ALIAS" \
+            --out out/Zomello-fdroid-arm64.apk built/Zomello-fdroid-arm64.apk
           rm -f release.jks aligned.apk
 
       - uses: actions/upload-artifact@v4
