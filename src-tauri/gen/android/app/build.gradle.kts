@@ -96,6 +96,10 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // No Google-only "dependency info" block in the APK: F-Droid rejects it and it isn't needed outside Play.
+    dependenciesInfo {
+        includeInApk = false
+    }
     sourceSets.getByName("main") {
         java.srcDir(if (foss) "src/foss/java" else "src/gms/java")
         if (foss) {
@@ -125,8 +129,6 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")
-    // Notifications from a Zomello Server while Zomello is closed (Push.kt).
-    if (!foss) implementation("com.google.firebase:firebase-messaging:26.0.3")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
@@ -134,9 +136,8 @@ dependencies {
 
 apply(from = file("tauri.build.gradle.kts"))
 
-// Firebase (notifications from a server while Zomello is closed) needs this app's google-services.json from the
-// Firebase console, next to this file. It isn't in the repository: without it the app builds and runs, it just
-// can't get those notifications (Push.available).
-if (!foss && file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
+// Notifications from a Zomello Server while Zomello is closed: everything Firebase is in firebase.gradle.kts,
+// which the F-Droid build leaves out (and F-Droid's recipe deletes).
+if (!foss && file("firebase.gradle.kts").exists()) {
+    apply(from = file("firebase.gradle.kts"))
 }

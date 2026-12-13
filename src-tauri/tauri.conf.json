@@ -35,6 +35,9 @@
     "active": true,
     "targets": ["nsis", "deb", "rpm", "appimage"],
     "category": "Productivity",
+    "android": {
+      "versionCode": 7003
+    },
     "shortDescription": "Zomello: local-first kanban & planner",
     "icon": [
       "icons/32x32.png",
