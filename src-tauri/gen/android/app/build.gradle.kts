@@ -75,6 +75,8 @@ android {
         }
         getByName("release") {
             signingConfigs.findByName("release")?.let { signingConfig = it }
+            // No git details in the APK: they depend on where it's built, and F-Droid's build must match ours.
+            vcsInfo.include = false
             // Puts the Rust code's symbols in the .aab (BUNDLE-METADATA/.../native-debug-symbols), so
             // Play Console can show readable crash reports. The app itself still ships stripped.
             ndk.debugSymbolLevel = "FULL"

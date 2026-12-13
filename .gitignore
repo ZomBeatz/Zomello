@@ -17,3 +17,7 @@ src-tauri/embedded.provisionprofile
 firebase.json
 deploy/push-relay/keys/
 deploy/push-relay/.env
+
+# F-Droid build (scripts/fdroid-build.sh)
+/built/
+/.fdroid-src/
