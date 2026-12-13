@@ -1,0 +1,54 @@
+AntiFeatures:
+  NonFreeNet:
+    en-US: Can optionally import a public board from Trello, a non-free service.
+Categories:
+  - Calendar & Agenda
+  - Task
+License: MIT
+AuthorName: ZomBeatz Media
+AuthorEmail: info@zombeatzmedia.com
+SourceCode: https://github.com/ZomBeatz/Zomello
+IssueTracker: https://github.com/ZomBeatz/Zomello/issues
+Changelog: https://github.com/ZomBeatz/Zomello/blob/HEAD/CHANGELOG.md
+
+AutoName: Zomello
+
+RepoType: git
+Repo: https://github.com/ZomBeatz/Zomello.git
+Binaries: 
+  https://github.com/ZomBeatz/Zomello/releases/download/v%v/Zomello-fdroid-arm64.apk
+
+Builds:
+  - versionName: 0.7.4
+    versionCode: 7004
+    commit: bde549e1ed3234d40df4f3e9fa218e7b57c733a4
+    subdir: src-tauri/gen/android
+    sudo:
+      - apt-get update
+      - apt-get install -y nodejs npm rustup build-essential
+    output: app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+    rm:
+      - src-tauri/gen/android/app/firebase.gradle.kts
+      - src-tauri/gen/android/app/src/gms
+      - src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar
+    prebuild: sed -i -e '/google-services/d' build.gradle.kts
+    build:
+      - rustup default 1.99.0
+      - rustup target add aarch64-linux-android
+      - export NDK_HOME=$$NDK$$ ZOMELLO_FOSS=1
+      - export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$(realpath
+        ../../..)=/build"
+      - printf '#!/bin/sh\nexec gradlew-fdroid "$@"\n' > gradlew
+      - chmod +x gradlew
+      - cd ../../..
+      - npm ci --no-audit --no-fund
+      - npx tauri android build --apk --target aarch64 --ci
+    ndk: r30
+
+AllowedAPKSigningKeys: c9eb991af0de4b6a7971c92a64fa3ff96eb24cd5ad6ac62d84220cadb7e2ffcd
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: src-tauri/tauri.conf.json|"versionCode":\s*(\d+)|.|"version":\s*"([^"]+)"
+CurrentVersion: 0.7.4
+CurrentVersionCode: 7004
