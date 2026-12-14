@@ -33,6 +33,12 @@ jobs:
         env:
           VITE_DEMO: "1"
           ZOMELLO_BASE: /${{ github.event.repository.name }}/
+      # Search engines should send people to the app's page on zombeatzmedia.com, not straight into the demo.
+      - name: Keep the demo out of search results
+        run: |
+          sed -i "s|<title>Zomello</title>|<title>Zomello live demo</title>|" demo-site/index.html
+          sed -i 's|</head>|<meta name="robots" content="noindex"></head>|' demo-site/index.html
+          grep -q 'content="noindex"' demo-site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: demo-site
