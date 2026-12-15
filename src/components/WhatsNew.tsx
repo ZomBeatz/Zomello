@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { ArrowRightLeft, Bot, BellRing, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Bot, BellRing, LayoutTemplate, Sparkles } from "lucide-react";
+import { DiscordMark } from "./DiscordCard";
+import { openDiscord } from "../feedback";
 import { canCheckUpdates } from "../updates";
 import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
@@ -34,6 +36,17 @@ export const WHATS_NEW: {
       title: tr("Ask AI, made simple"),
       text: tr("One window in three steps: pick what you want, copy it into any AI, paste the answer back. You see every change and can untick any before applying. It can add cards, tidy up, or reorganize a whole board. Find Ask AI at the top of every board."),
       show: () => featureOn(useStore.getState().data.settings, "ai"),
+    },
+    {
+      icon: <LayoutTemplate size={18} />,
+      title: tr("Plan a board with AI"),
+      text: tr("In All templates, or Start with on Home: say what the board is for, answer a few simple questions, and any AI drafts it for you to check."),
+    },
+    {
+      icon: <DiscordMark size={18} />,
+      title: tr("Bugs and ideas on Discord"),
+      text: tr("Report a bug or request a feature from Help, and see what's planned. Your Zomello version and device are copied for you."),
+      action: { label: tr("Join the Discord"), run: openDiscord },
     },
     {
       icon: <ArrowRightLeft size={18} />,

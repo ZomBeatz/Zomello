@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.6
+
+**Plan a board with AI, report bugs on Discord, and fixes from your feedback.**
+
+- **Plan it with AI** is the first choice in **All templates** and in **Start with** on Home, and the Home button is now **Make it with AI**. Pick an idea or say what the board is for, answer a few optional questions (buckets, detail, who it's for, when, labels), and Zomello writes the text for the AI.
+- **The ZomBeatz Discord in Help and Settings > About:** Join the Discord, Report a bug and Request a feature (your Zomello version and device are copied for you). Email and GitHub are still there underneath.
+- **Request form…** in the board menu (Zomello Server) opens Share right at the board's form.
+- **Server boards update live** when the server sits behind a proxy (like Railway): the connection checks itself and catches up if it goes quiet.
+- **Opening the inbox clears its badge.** Invitations waiting for an answer stay marked.
+- **New setting:** Settings > Accessibility > **Mouse wheel scrolls boards sideways**, to turn that off.
+- **Dragging a board sideways** no longer jumps when the mouse leaves the board.
+- **Show completed** makes room in a tall bucket, and its cards scroll.
+- **Someone else's chat never switches your style.** A hidden style someone else sets off is only unlocked for you to try.
+- AI text uses your own date, not UTC's.
+
 ## 0.7.5
 
 **Ask AI, rebuilt, and moving cards between boards.**

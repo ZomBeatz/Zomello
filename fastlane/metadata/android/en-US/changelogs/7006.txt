@@ -1,0 +1,1 @@
+Plan a board with AI from the templates, with a few simple questions. Report bugs and ideas on the ZomBeatz Discord from Help. Server boards update live behind proxies, opening the inbox clears its badge, a setting to stop sideways wheel scrolling, and fixes for dragging boards and Show completed.
