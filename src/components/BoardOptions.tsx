@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ClipboardList, Copy, MessagesSquare, Plus, Shield, SlidersHorizontal, Trash2 } from "lucide-react";
 import { boardForm, setBoardOptions, type BoardForm } from "../server";
+import { takeFormFocus } from "../requestFormFocus";
 import { tryIt } from "../social";
 import { useStore } from "../store";
 import type { Board, BoardRole, RoleRules } from "../types";
@@ -141,9 +142,18 @@ function RequestForm({ board }: { board: Board }) {
     return tryIt(boardForm.set(board.id, formToSave(board, f, extra)).then((r) => setForm(normalForm(r))));
   };
   const url = form?.path && location.origin + form.path;
+  const head = useRef<HTMLHeadingElement>(null);
+  // Opened from the board menu's Request form…: scroll here and show where it is.
+  useEffect(() => {
+    if (!takeFormFocus(board.id)) return;
+    requestAnimationFrame(() => {
+      head.current?.scrollIntoView({ block: "start" });
+      head.current?.classList.add("flash-here");
+    });
+  }, [board.id]);
   return (
     <>
-      <h4>
+      <h4 ref={head} id="request-form">
         <ClipboardList size={15} /> {tr("Request form")}
       </h4>
       <Tick

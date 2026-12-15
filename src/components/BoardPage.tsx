@@ -7,35 +7,7 @@ import { archiveBoard, deleteBoard as deleteBoardAction } from "../actions";
 import { isServer, leaveBoard, myLevel, ownsBoard } from "../server";
 import { openSaveTemplate } from "./SaveTemplateDialog";
 import { openPeopleAccess } from "./PeopleAccess";
-import {
-  Archive,
-  BarChart3,
-  Bookmark,
-  CalendarDays,
-  Copy,
-  Filter as FilterIcon,
-  GitFork,
-  GanttChart,
-  Kanban,
-  MoreHorizontal,
-  AppWindow,
-  Bot,
-  ClipboardCopy,
-  LayoutTemplate,
-  Palette,
-  Plus,
-  Rows3,
-  Search,
-  Star,
-  Tag,
-  Trash2,
-  Users,
-  LogOut,
-  ArrowRightLeft,
-  CircleDot,
-  Flag,
-  Sun,
-  X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock, MessagesSquare } from "lucide-react";
+import { Archive, BarChart3, Bookmark, CalendarDays, Copy, Filter as FilterIcon, GitFork, GanttChart, Kanban, MoreHorizontal, AppWindow, Bot, ClipboardCopy, LayoutTemplate, Palette, Plus, Rows3, Search, Star, Tag, Trash2, Users, LogOut, ArrowRightLeft, CircleDot, Flag, Sun, X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock, MessagesSquare, ClipboardList } from "lucide-react";
 import type { Board, Card, DueFilter, FieldDef, FieldValue, Filter, GroupBy, ID, Settings, ViewMode } from "../types";
 import { useBoardUi, useStore } from "../store";
 import { addDays, nextMonday, parseISO } from "date-fns";
@@ -57,6 +29,7 @@ import { copyCardsTo, moveCardsTo, parsePastedCards, pasteHeld } from "../cardCl
 import { isBoardWindow, openBoardWindow } from "../windows";
 import { boardBackground } from "./BoardCustomize";
 import { okToComplete } from "../blocked";
+import { openRequestForm } from "../requestFormFocus";
 import { tr, trx, format } from "../i18n";
 import { Lazy, lazyPart } from "../lazyPart";
 
@@ -295,6 +268,17 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                 }}
               >
                 {ownsBoard(board) ? tr("Share…") : tr("People on this board…")}
+              </MenuItem>
+            )}
+            {isServer && ownsBoard(board) && (
+              <MenuItem
+                icon={<ClipboardList size={14} />}
+                onClick={() => {
+                  close();
+                  openRequestForm(board.id);
+                }}
+              >
+                {tr("Request form…")}
               </MenuItem>
             )}
             <MenuItem icon={<Copy size={14} />} onClick={() => (close(), navigate({ page: "board", boardId: duplicateBoard(board.id) }))}>

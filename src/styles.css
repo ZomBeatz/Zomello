@@ -2078,6 +2078,8 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .btn.discord-btn { background: var(--discord); border-color: var(--discord); color: #fff; }
 .btn.discord-btn:hover { background: color-mix(in srgb, var(--discord) 85%, #000); }
 .discord-alt { margin: 0; }
+@keyframes flash-here { from { background: color-mix(in srgb, var(--accent) 30%, transparent); } to { background: transparent; } }
+.flash-here { animation: flash-here 1.6s ease-out; border-radius: 6px; }
 .ai-brief { display: flex; flex-direction: column; gap: 10px; }
 .ai-ideas { align-items: center; }
 .ai-brief-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }

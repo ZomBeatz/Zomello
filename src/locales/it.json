@@ -2714,6 +2714,7 @@
     ". Your Zomello version and device are filled in for you.": ". La versione di Zomello e il dispositivo sono già compilati.",
     "Copied your Zomello version. Post your idea in #zomello-feedback (or type /idea).": "Versione di Zomello copiata. Scrivi la tua idea in #zomello-feedback (o digita /idea).",
     "Mouse wheel scrolls boards sideways": "La rotellina del mouse scorre le bacheche di lato",
-    "Over empty space on a board. Off: the wheel only scrolls up and down; Shift and the wheel still go sideways.": "Sullo spazio vuoto di una bacheca. Disattivata: la rotellina scorre solo su e giù; Maiusc e la rotellina scorrono ancora di lato."
+    "Over empty space on a board. Off: the wheel only scrolls up and down; Shift and the wheel still go sideways.": "Sullo spazio vuoto di una bacheca. Disattivata: la rotellina scorre solo su e giù; Maiusc e la rotellina scorrono ancora di lato.",
+    "Request form…": "Modulo di richiesta…"
   }
 }

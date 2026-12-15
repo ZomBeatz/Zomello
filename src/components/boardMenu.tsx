@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppWindow, ArrowRightLeft, Archive, Lock, Bot, CalendarPlus, Check, ClipboardCopy, ClipboardPaste, Copy, ExternalLink, FileDown, FolderOpen, FolderX, LayoutTemplate, LogOut, Palette, Pencil, Plus, Star, Trash2, Users } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Archive, Lock, Bot, CalendarPlus, Check, ClipboardList, ClipboardCopy, ClipboardPaste, Copy, ExternalLink, FileDown, FolderOpen, FolderX, LayoutTemplate, LogOut, Palette, Pencil, Plus, Star, Trash2, Users } from "lucide-react";
 import { boardCategories } from "../utils";
 import type { Board } from "../types";
 import { useStore } from "../store";
@@ -20,6 +20,7 @@ import { sendBoardToPhone } from "../phoneTransfer";
 import { placesMode, usePlaces } from "../placeLists";
 import { destinations, sendBoard } from "../transfer";
 import { tr, trx } from "../i18n";
+import { openRequestForm } from "../requestFormFocus";
 
 /** The right-click menu for a board, the same in the sidebar and on Home. */
 export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): MenuEntry[] {
@@ -27,6 +28,8 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
   return [
     { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => st.navigate({ page: "board", boardId: board.id }) },
     ...(isServer ? [{ label: ownsBoard(board) ? tr("Share…") : tr("People on this board…"), icon: <Users size={14} />, onClick: () => st.setOverlay({ shareBoardId: board.id }) }] : []),
+    // A form for people without an account: easy to miss inside Share, so it has its own line.
+    ...(isServer && ownsBoard(board) ? [{ label: tr("Request form…"), icon: <ClipboardList size={14} />, onClick: () => openRequestForm(board.id) }] : []),
     // This computer's boards on the phones of people in your home (Settings > Phones & tablets > Whose is it?).
     // The web demo has it too, to try (nothing is shared from a browser).
     ...((isDesktopApp || isDemo) && !isServer && !isDeviceWindow && !board.private
