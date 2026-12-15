@@ -66,6 +66,7 @@
     "allow-remote-unlink",
     "allow-remote-rename",
     "allow-fetch-calendar",
+    "allow-fetch-trello-board",
     "allow-set-background-mode",
     "allow-show-main-window",
     "allow-get-autostart",

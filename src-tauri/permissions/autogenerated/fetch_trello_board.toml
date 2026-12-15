@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fetch-trello-board"
+description = "Enables the fetch_trello_board command without any pre-configured scope."
+commands.allow = ["fetch_trello_board"]
+
+[[permission]]
+identifier = "deny-fetch-trello-board"
+description = "Denies the fetch_trello_board command without any pre-configured scope."
+commands.deny = ["fetch_trello_board"]

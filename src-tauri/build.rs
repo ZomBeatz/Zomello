@@ -53,6 +53,7 @@ fn main() {
                 "remote_unlink",
                 "remote_rename",
                 "fetch_calendar",
+                "fetch_trello_board",
                 "set_background_mode",
                 "show_main_window",
                 "get_autostart",
