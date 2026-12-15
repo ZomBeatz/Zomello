@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Download, KeyRound, LogIn, ServerCrash, ShieldCheck } from "lucide-react";
-import { accountLink, getSession, isServer, join, login, setMe, setup, SIGNED_OUT_EVENT, type SessionUser } from "../server";
+import { accountLink, getSession, isServer, join, login, setMe, setup, SIGNED_OUT_EVENT, type SessionUser, needsCode } from "../server";
 import { LogoMark } from "./Logo";
 import { PhoneBoardsButton } from "./PhoneBoardsButton";
 import { saveSignIn } from "../places";
@@ -124,6 +124,9 @@ function LoginForm({ hint }: { hint?: ReactNode }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Two-step sign-in: after the password, the code from the authenticator app (or a backup code).
+  const [askCode, setAskCode] = useState(false);
+  const [code, setCode] = useState("");
   return (
     <form
       className="pair-screen"
@@ -132,10 +135,15 @@ function LoginForm({ hint }: { hint?: ReactNode }) {
         setBusy(true);
         setError("");
         try {
-          await login(username, password);
+          await login(username, password, askCode ? code : undefined);
           entered();
         } catch (er) {
-          setError(errorText(er));
+          if (needsCode(er)) {
+            // The first time it's only asking; after that the code was wrong.
+            if (askCode) setError(errorText(er));
+            setAskCode(true);
+            setCode("");
+          } else setError(errorText(er));
           setBusy(false);
         }
       }}
@@ -150,8 +158,24 @@ function LoginForm({ hint }: { hint?: ReactNode }) {
         {tr("Password")}
         <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
+      {askCode && (
+        <label>
+          {tr("Code from your authenticator app")}
+          <input
+            autoFocus
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <span className="muted small">{tr("Lost your phone? Type one of your backup codes instead.")}</span>
+        </label>
+      )}
       {error && <p className="pair-error">{error}</p>}
-      <button className="btn primary" disabled={busy || !username.trim() || !password}>
+      <button className="btn primary" disabled={busy || !username.trim() || !password || (askCode && !code.trim())}>
         <LogIn size={16} /> {busy ? tr("Signing in…") : tr("Sign in")}
       </button>
       <p className="muted small">{tr("No account yet, or forgot your password? Ask whoever runs this Zomello Server for a sign-in link.")}</p>

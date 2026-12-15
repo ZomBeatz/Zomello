@@ -1987,6 +1987,7 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .admin-created pre { margin: 0; padding: 10px; background: var(--surface); border-radius: 8px; font-size: 13px; white-space: pre-wrap; }
 .admin-reset input { width: 200px; }
 .chip.accent { background: var(--accent-soft); color: var(--accent); }
+.chip.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .gap-xs { gap: 2px; }
 .share-body { display: flex; flex-direction: column; gap: 10px; }
 .share-body h4 { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
@@ -1999,6 +2000,15 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .invites-panel li { display: flex; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
 .account-btn { display: flex; align-items: center; gap: 8px; }
 .shared-icon { color: var(--muted); flex-shrink: 0; }
+.two-step { display: flex; flex-direction: column; gap: 6px; max-width: 420px; margin: 10px 0; }
+.two-step .step-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.two-step-scan { display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+.two-step-scan ol { margin: 0; padding-left: 18px; }
+.two-step-qr { width: 180px; padding: 8px; background: #fff; border-radius: 10px; }
+.two-step-qr svg { display: block; width: 100%; height: auto; }
+.two-step-key { font-size: 12.5px; letter-spacing: .03em; user-select: all; }
+.two-step-codes ul { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 18px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.two-step-codes code { font-size: 14px; }
 .password-form { display: flex; flex-direction: column; gap: 6px; max-width: 320px; margin: 6px 0; } .password-form .step-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 
 /* Zomello Server: installing the server's own certificate */

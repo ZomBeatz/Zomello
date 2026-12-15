@@ -246,6 +246,8 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
         "CREATE INDEX IF NOT EXISTS attachments_by_hash ON attachments(hash);
          CREATE TABLE IF NOT EXISTS unused_files (dir TEXT PRIMARY KEY, since INTEGER NOT NULL);",
     )?;
+    // 0.7.7: two-step sign-in (totp.rs).
+    crate::totp::migrate(db)?;
     // Devices that get notifications while Zomello is closed (push.rs): one per session, gone with it.
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS push_devices (

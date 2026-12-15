@@ -27,6 +27,7 @@ pub async fn users(State(app): State<App>, headers: HeaderMap) -> ApiResult {
             let mut v = serde_json::to_value(&u).unwrap();
             // Added with a sign-in link they haven't used yet.
             v["needsPassword"] = json!(no_password);
+            v["twoStep"] = json!(crate::totp::needed(&db, &u.id));
             v["boards"] = json!(boards);
             v["ownedBoards"] = json!(owned);
             v
@@ -92,6 +93,8 @@ pub struct UserPatch {
     is_admin: Option<bool>,
     disabled: Option<bool>,
     password: Option<String>,
+    /// false: turn off their two-step sign-in (they lost their phone and their backup codes).
+    two_step: Option<bool>,
 }
 
 /// PATCH /api/admin/users/{id}: rename, make/unmake admin, turn off/on, set a new password.
@@ -124,6 +127,9 @@ pub async fn update_user(State(app): State<App>, headers: HeaderMap, Path(id): P
                 db.execute("DELETE FROM sessions WHERE user_id = ?", [&id]).ok();
                 signout = true;
             }
+        }
+        if req.two_step == Some(false) {
+            crate::totp::turn_off(&db, &id);
         }
         if let Some(hash) = &new_hash {
             db.execute("UPDATE users SET pass_hash = ? WHERE id = ?", params![hash, id]).ok();

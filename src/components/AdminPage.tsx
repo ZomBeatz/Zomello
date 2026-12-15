@@ -267,6 +267,7 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
           {u.isAdmin && <span className="chip small accent">{tr("Admin")}</span>}
           {u.disabled && <span className="chip small">{tr("Turned off")}</span>}
           {u.needsPassword && <span className="chip small">{tr("Hasn't used their sign-in link yet")}</span>}
+          {u.twoStep && <span className="chip small ok">{tr("Two-step sign-in")}</span>}
           {isMe && <span className="muted small">{tr("(you)")}</span>}
         </div>
         <span className="muted small">
@@ -285,6 +286,22 @@ function UserRow({ user: u, isMe, act }: { user: AdminUser; isMe: boolean; act: 
             <button className="btn sm ghost" onClick={close}>
               {tr("Cancel")}
             </button>
+            {u.twoStep && !isMe && (
+              <button
+                className="btn sm ghost"
+                onClick={async () => {
+                  if (
+                    await ask(
+                      tr("Turn off two-step sign-in for {displayName}? Only do this if they lost their phone and their backup codes, and you're sure it's really them asking. They can turn it on again in Settings.", { displayName: u.displayName }),
+                      { okText: tr("Turn it off"), danger: true },
+                    )
+                  )
+                    void act(() => admin.updateUser(u.id, { twoStep: false }), tr("Two-step sign-in is off for {displayName}", { displayName: u.displayName }));
+                }}
+              >
+                <ShieldOff size={14} />{" "}{tr("Turn off two-step sign-in")}
+              </button>
+            )}
             {!u.needsPassword && <span className="muted small">{tr("Their current password keeps working until they use the link.")}</span>}
           </div>
         )}

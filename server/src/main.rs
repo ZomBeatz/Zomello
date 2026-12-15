@@ -23,6 +23,7 @@
 //! Commands (e.g. `docker exec zomello zomello-server reset-password alice`):
 //!   zomello-server                          run the server
 //!   zomello-server reset-password <user>    set a new password (prompts, or reads ZOMELLO_PASSWORD)
+//!   zomello-server turn-off-2fa <user>      turn off someone's two-step sign-in (lost phone and backup codes)
 //!   zomello-server create-admin <user>      add an admin account (same password prompt)
 //!   zomello-server restore <backup>         put a backup back (stop the server first); a daily backup's name
 //!                                           or a path, .db or .db.gz; the database it replaces is kept
@@ -52,6 +53,7 @@ mod social;
 mod sync;
 mod teams;
 mod tls;
+mod totp;
 #[cfg(test)]
 mod tests;
 
@@ -224,6 +226,10 @@ fn router(app: App) -> Router {
         .route("/api/admin/join", get(auth::get_join).post(auth::set_join))
         .route("/api/logout", post(auth::logout))
         .route("/api/me/password", post(auth::change_password))
+        .route("/api/me/2fa", get(totp::status).delete(totp::remove))
+        .route("/api/me/2fa/start", post(totp::start))
+        .route("/api/me/2fa/confirm", post(totp::confirm))
+        .route("/api/me/2fa/backup", post(totp::new_backup))
         .route("/api/me/profile", post(auth::update_profile))
         .route("/api/me/sessions", get(auth::my_sessions))
         .route("/api/me/sessions/others", post(auth::sign_out_others))
@@ -356,6 +362,20 @@ fn command(conn: &rusqlite::Connection, args: &[String]) -> bool {
             println!("Password changed for {user}.");
             true
         }
+        Some("turn-off-2fa") => {
+            let Some(user) = args.get(1) else {
+                eprintln!("usage: zomello-server turn-off-2fa <username>");
+                std::process::exit(2)
+            };
+            let id: Option<String> = conn.query_row("SELECT id FROM users WHERE username = ?", [user.to_lowercase()], |r| r.get(0)).ok();
+            let Some(id) = id else {
+                eprintln!("No user named {user}.");
+                std::process::exit(1);
+            };
+            totp::turn_off(conn, &id);
+            println!("Two-step sign-in is off for {user}. They sign in with their password alone and can turn it on again in Settings.");
+            true
+        }
         Some("create-admin") => {
             let Some(user) = args.get(1) else {
                 eprintln!("usage: zomello-server create-admin <username>");
@@ -380,7 +400,7 @@ fn command(conn: &rusqlite::Connection, args: &[String]) -> bool {
             true
         }
         Some(other) => {
-            eprintln!("Unknown command: {other}. Commands: install, uninstall, reset-password <user>, create-admin <user>, restore <backup>, health.");
+            eprintln!("Unknown command: {other}. Commands: install, uninstall, reset-password <user>, turn-off-2fa <user>, create-admin <user>, restore <backup>, health.");
             std::process::exit(2);
         }
         None => false,

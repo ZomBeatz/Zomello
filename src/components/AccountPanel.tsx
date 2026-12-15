@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { calendarLink, changePassword, loadData, logout, me, sessions, updateProfile, type Session } from "../server";
 import { copyText } from "../clipboard";
 import { BlockedPeople } from "./Social";
+import { TwoStepPanel } from "./TwoStepPanel";
 import { ProfileEditor } from "./Profile";
 import { ask, InlineEdit } from "./ui";
 import { formatDistanceToNow, tr } from "../i18n";
@@ -71,6 +72,7 @@ export function AccountPanel() {
         </button>
         {msg && <p className={`small ${msg.error ? "danger-text" : "ok-text"}`}>{msg.text}</p>}
       </form>
+      <TwoStepPanel />
       <button
         className="btn sm ghost"
         onClick={async () => {

@@ -308,6 +308,25 @@ pub async fn setup(State(app): State<App>, headers: HeaderMap, Json(req): Json<S
 pub struct LoginReq {
     username: String,
     password: String,
+    /// With two-step sign-in on: the code from the authenticator app, or a backup code.
+    #[serde(default)]
+    code: Option<String>,
+}
+
+/// Your own password again, before a change to how you sign in. Counted like a sign-in try.
+pub async fn confirm_password(app: &App, user_id: &str, password: &str) -> Result<(), ApiError> {
+    let hash: String = app
+        .db
+        .lock()
+        .unwrap()
+        .query_row("SELECT pass_hash FROM users WHERE id = ?", [user_id], |r| r.get(0))
+        .map_err(|_| err(StatusCode::NOT_FOUND, "No such user"))?;
+    begin_try(app, user_id)?;
+    if !verify_async(password, &hash).await {
+        return Err(err(StatusCode::FORBIDDEN, "Your password isn't right."));
+    }
+    right_password(app, user_id);
+    Ok(())
 }
 
 pub async fn login(State(app): State<App>, headers: HeaderMap, Json(req): Json<LoginReq>) -> ApiResult {
@@ -328,10 +347,22 @@ pub async fn login(State(app): State<App>, headers: HeaderMap, Json(req): Json<L
     if !verify_async(&req.password, &hash).await {
         return Err(err(StatusCode::UNAUTHORIZED, NO_MATCH));
     }
-    right_password(&app, &user.id);
     if user.disabled {
+        right_password(&app, &user.id);
         return Err(err(StatusCode::FORBIDDEN, "This account is turned off. Ask an admin of this server to turn it back on."));
     }
+    // Two-step sign-in: the password was right, now the code. A wrong code still counts as a wrong try.
+    if crate::totp::needed(&app.db.lock().unwrap(), &user.id) {
+        let code = req.code.as_deref().map(str::trim).unwrap_or("");
+        if code.is_empty() {
+            app.fails.lock().unwrap().entry(user.id.clone()).and_modify(|e| e.0 = e.0.saturating_sub(1));
+            return Ok((StatusCode::UNAUTHORIZED, Json(json!({ "error": "Type the code from your authenticator app.", "needCode": true }))).into_response());
+        }
+        if !crate::totp::accept(&app.db.lock().unwrap(), &user.id, code) {
+            return Ok((StatusCode::UNAUTHORIZED, Json(json!({ "error": "That code isn't right. Type the code your app shows now, or one of your backup codes.", "needCode": true }))).into_response());
+        }
+    }
+    right_password(&app, &user.id);
     Ok(signed_in(&app, &user.id, &headers))
 }
 

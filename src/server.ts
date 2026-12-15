@@ -49,7 +49,7 @@ export async function api<T = unknown>(path: string, init?: RequestInit & { json
   } catch {
     /* plain text */
   }
-  if (!res.ok) throw new Error((body as { error?: string })?.error ?? (text || `${res.status}`));
+  if (!res.ok) throw Object.assign(new Error((body as { error?: string })?.error ?? (text || `${res.status}`)), { body });
   return body as T;
 }
 
@@ -65,7 +65,17 @@ export const setup = (username: string, displayName: string, password: string, c
   api("/api/setup", { method: "POST", json: { username, displayName, password, code } });
 export const join = (token: string, username: string, displayName: string, password: string) =>
   api("/api/join", { method: "POST", json: { token, username, displayName, password } });
-export const login = (username: string, password: string) => api("/api/login", { method: "POST", json: { username, password } });
+export const login = (username: string, password: string, code?: string) => api("/api/login", { method: "POST", json: { username, password, code } });
+/** The sign-in answer asks for a code from the authenticator app (two-step sign-in is on). */
+export const needsCode = (e: unknown) => !!(e as { body?: { needCode?: boolean } })?.body?.needCode;
+/** Two-step sign-in (codes from an authenticator app) for your own account. */
+export const twoStep = {
+  status: () => api<{ on: boolean; backupLeft: number }>("/api/me/2fa"),
+  start: (password: string) => api<{ secret: string; uri: string }>("/api/me/2fa/start", { method: "POST", json: { password } }),
+  confirm: (code: string) => api<{ backupCodes: string[] }>("/api/me/2fa/confirm", { method: "POST", json: { code } }),
+  newBackup: (password: string, code: string) => api<{ backupCodes: string[] }>("/api/me/2fa/backup", { method: "POST", json: { password, code } }),
+  turnOff: (password: string, code: string) => api("/api/me/2fa", { method: "DELETE", json: { password, code } }),
+};
 export const logout = () => api("/api/logout", { method: "POST" });
 export const changePassword = (current: string, next: string) => api("/api/me/password", { method: "POST", json: { current, next } });
 /** Change your profile: only what's given changes ("" takes a picture or color away). */
@@ -258,6 +268,8 @@ export interface AdminUser extends DirectoryUser {
   ownedBoards: number;
   /** Added with a sign-in link they haven't used yet. */
   needsPassword?: boolean;
+  /** Signs in with a code from an authenticator app too. */
+  twoStep?: boolean;
 }
 /** A sign-in link to send someone: its path on this server, and when it stops working (ms). */
 export interface SignInLink {
@@ -281,7 +293,7 @@ export const admin = {
     api<{ id: ID; link: SignInLink | null }>("/api/admin/users", { method: "POST", json: u }),
   /** A link they use to pick a (new) password. */
   signInLink: (id: ID) => api<SignInLink>(`/api/admin/users/${id}/link`, { method: "POST", json: {} }),
-  updateUser: (id: ID, patch: Partial<{ displayName: string; isAdmin: boolean; disabled: boolean; password: string }>) =>
+  updateUser: (id: ID, patch: Partial<{ displayName: string; isAdmin: boolean; disabled: boolean; password: string; twoStep: false }>) =>
     api(`/api/admin/users/${id}`, { method: "PATCH", json: patch }),
   deleteUser: (id: ID) => api<{ boardsMovedToYou: number }>(`/api/admin/users/${id}`, { method: "DELETE" }),
   boards: () => api<AdminBoard[]>("/api/admin/boards"),
