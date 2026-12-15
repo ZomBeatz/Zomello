@@ -489,6 +489,8 @@ export interface Settings {
   features?: Partial<Record<import("./features").Feature, boolean>>;
   /** Ask AI: never let an AI's answer set start or due dates (kept, and synced, until changed). */
   aiNoDates?: boolean;
+  /** false: the mouse wheel only scrolls up and down on a board, never sideways (Shift+wheel still does). */
+  wheelSideways?: boolean;
   /** Keep attached photos as they are; normally big ones are made smaller (in the app; a server decides for itself). */
   keepPhotos?: boolean;
 }

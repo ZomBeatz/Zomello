@@ -149,6 +149,14 @@ function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled:
           if (Math.abs(dx) < 5) return;
           moving = true;
           document.body.classList.add("panning-board");
+          // Hold the pointer: the moves keep coming outside the board (and the window), and nothing under
+          // the mouse (text, links, the sidebar) can start its own drag and cancel the pan halfway. That
+          // made the board jump when the mouse left it.
+          try {
+            el.setPointerCapture(e.pointerId);
+          } catch {
+            /* the pointer is already gone */
+          }
           getSelection()?.removeAllRanges();
         }
         el.scrollLeft = left0 - dx;
@@ -164,15 +172,19 @@ function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled:
       end = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
         window.removeEventListener("blur", up);
+        if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
         document.body.classList.remove("panning-board");
         end = null;
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
       window.addEventListener("blur", up);
     };
     const wheel = (e: WheelEvent) => {
+      if (useStore.getState().data.settings.wheelSideways === false) return;
       if (e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
       // Anything under the mouse that scrolls up and down (a long bucket, the board itself) keeps the wheel.
       for (let n = e.target as HTMLElement | null; n; n = n === el ? null : n.parentElement) {
@@ -837,11 +849,16 @@ function CompletedSection({
   const expanded = useStore((s) => s.data.ui[boardId]?.showCompleted ?? NONE_EXPANDED);
   const setBoardUi = useStore((s) => s.setBoardUi);
   const open = expanded.includes(groupId);
+  const ref = useRef<HTMLDivElement>(null);
   return (
-    <div className="completed-section">
+    <div ref={ref} className={`completed-section ${open ? "open" : ""}`}>
       <button
         className="completed-toggle"
-        onClick={() => setBoardUi(boardId, { showCompleted: open ? expanded.filter((x) => x !== groupId) : [...expanded, groupId] })}
+        onClick={() => {
+          setBoardUi(boardId, { showCompleted: open ? expanded.filter((x) => x !== groupId) : [...expanded, groupId] });
+          // Opened at the bottom of a long bucket: bring the cards into view.
+          if (!open) requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+        }}
       >
         {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
         {open ? tr("Hide completed") : tr("Show completed")}

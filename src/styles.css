@@ -688,14 +688,15 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 }
 
 /* completed cards tucked under each column (Planner-style) */
-.completed-section { padding: 0 8px 8px; }
+.completed-section { padding: 0 8px 8px; display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.completed-section.open { flex: 0 1 45%; min-height: 120px; }
 .completed-toggle {
   display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border-radius: 7px;
   font-size: 13px; font-weight: 500; color: var(--text-2);
 }
 .completed-toggle:hover { background: var(--surface-3); color: var(--text); }
 .completed-toggle .count { margin-left: auto; }
-.completed-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.completed-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; overflow-y: auto; min-height: 0; padding-bottom: 2px; }
 .completed-cards .card-tile { opacity: .75; }
 .completed-cards .card-tile:hover { opacity: 1; }
 

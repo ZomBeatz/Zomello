@@ -75,6 +75,16 @@ function InboxDialog() {
   const invites = useInvites((s) => s.invites);
   useStore((s) => s.data);
   const close = () => useSocial.setState({ inboxOpen: false });
+  // Opening the inbox reads it: the badge goes, but what was new stays bold until the inbox closes.
+  // Invitations still waiting for an answer stay unread, so they aren't forgotten.
+  const [fresh] = useState(() => new Set(useSocial.getState().inbox.filter((i) => !i.seen).map((i) => i.id)));
+  useEffect(() => {
+    const waiting = new Set(useInvites.getState().invites.map((x) => x.boardId));
+    const items = useSocial.getState().inbox.filter((i) => !i.seen && !(i.kind === "invite" && i.boardId && waiting.has(i.boardId)));
+    if (!items.length) return;
+    if (items.length === useSocial.getState().inbox.filter((i) => !i.seen).length) markSeen();
+    else items.forEach((i) => markSeen(i.id));
+  }, []);
   return (
     <Modal onClose={close} width={520} className="customize">
       <header className="customize-head">
@@ -110,7 +120,7 @@ function InboxDialog() {
             const invite = i.kind === "invite" ? invites.find((x) => x.boardId === i.boardId) : undefined;
             return (
               <li key={i.id}>
-                <button className={i.seen ? "" : "unseen"} onClick={() => openInboxItem(i)}>
+                <button className={i.seen && !fresh.has(i.id) ? "" : "unseen"} onClick={() => openInboxItem(i)}>
                   <Avatar name={i.from} size={28} />
                   <span className="grow">
                     <span>{inboxLine(i)}</span>

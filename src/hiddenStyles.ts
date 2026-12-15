@@ -1,6 +1,6 @@
 import type { AppStyle, Card, ID } from "./types";
 import { useStore } from "./store";
-import { useSocial, type Message } from "./social";
+import { isMine, useSocial, type Message } from "./social";
 import { tr } from "./i18n";
 
 /**
@@ -22,6 +22,18 @@ const FOUND: Partial<Record<AppStyle, [string, string]>> = {
   dialup: [tr("💾 You found Dial-Up! Switch styles any time in Settings → Appearance."), tr("💾 Dial-Up on")],
   nicelist: [tr("🎄 You found Nice List! Switch styles any time in Settings → Appearance."), tr("🎄 Nice List on")],
 };
+
+/** Found it, but someone else set it off: it's yours to try, and your own style stays as it is. */
+function unlockQuietly(style: AppStyle) {
+  const st = useStore.getState();
+  const s = st.data.settings;
+  if (s.unlockedStyles.includes(style)) return;
+  st.updateSettings({ unlockedStyles: [...s.unlockedStyles, style] });
+  st.toast(tr("Something in this chat unlocked a hidden style. Try it in Settings → Appearance."), { key: "style" });
+}
+
+/** You sent one of the last messages, or put a 🔥 on one: you're part of what set it off. */
+const tookPart = (messages: Message[]) => messages.slice(-30).some((m) => isMine(m.userId) || fires(m).some((u) => isMine(u)));
 
 export function unlockStyle(style: AppStyle) {
   const st = useStore.getState();
@@ -85,8 +97,10 @@ export function watchChats(): () => void {
       const ms = (t: number) => (t < 1e12 ? t * 1000 : t);
       const had = before?.messages ?? chat.messages.filter((m) => Date.now() - ms(m.createdAt) > 10 * 60_000);
       const found = chatEggs(boardId, chat.messages, had);
-      // When opening a chat, only a style not found yet: someone who picked another style isn't switched back.
-      if (found && (before || !useStore.getState().data.settings.unlockedStyles.includes(found))) return unlockStyle(found);
+      // Your style is yours: a chat never switches it back once found, and only switches it the first time
+      // if you took part. Otherwise it's just unlocked for you to try.
+      if (!found || useStore.getState().data.settings.unlockedStyles.includes(found)) continue;
+      return tookPart(chat.messages) ? unlockStyle(found) : unlockQuietly(found);
     }
   });
 }

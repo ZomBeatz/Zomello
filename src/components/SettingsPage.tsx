@@ -364,6 +364,13 @@ export function SettingsPage() {
             </label>
           ))}
         </div>
+        <label className="check-row">
+          <input type="checkbox" checked={settings.wheelSideways !== false} onChange={(e) => updateSettings({ wheelSideways: e.target.checked ? undefined : false })} />
+          <span>
+            {tr("Mouse wheel scrolls boards sideways")}
+            <small className="muted">{tr("Over empty space on a board. Off: the wheel only scrolls up and down; Shift and the wheel still go sideways.")}</small>
+          </span>
+        </label>
       </section>
 
       <section className="panel" id="set-people">
