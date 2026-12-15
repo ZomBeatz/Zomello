@@ -13,6 +13,12 @@ import {
 import type { ImportedBoard } from "./importers";
 import { tr } from "./i18n";
 
+/** Today's date where the person is (toISOString would give UTC's, a day off in the evening or morning). */
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 /** Short, stable handle for a card in exports and AI replies. */
 export const shortId = (id: ID) => id.replace(/-/g, "").slice(0, 8);
 
@@ -184,7 +190,7 @@ function boardContext(board: Board, lists: List[], people: string[]) {
     tr("People: {n}", { n: people.map((p) => `"${p}"`).join(", ") || "none" }),
   ];
   if (board.fields.length) lines.push(tr("Custom fields:\n{map}", { map: board.fields.map((f) => `  - ${fieldSpec(f)}`).join("\n") }));
-  lines.push(tr("Today is {slice}.", { slice: new Date().toISOString().slice(0, 10) }));
+  lines.push(tr("Today is {slice}.", { slice: localToday() }));
   return lines.join("\n");
 }
 
@@ -204,15 +210,51 @@ export function promptAddCards(boardId: ID, listId: ID, request: string): string
   return buildPrompt({ task: "add", boardId, listId, cards, request, scope: data.boards[boardId].title });
 }
 
-export function promptNewBoard(request: string, options?: AiOptions): string {
+/** Home > Make a board with AI: the answers to "Help me describe it", turned into lines for the AI. */
+export interface BoardBrief {
+  buckets?: "auto" | "stages" | "phases" | "areas" | "people";
+  detail?: "auto" | "short" | "checklists" | "full";
+  who?: "auto" | "me" | "team" | "group";
+  when?: string;
+  noLabels?: boolean;
+}
+export function briefLines(brief: BoardBrief | undefined, noDates?: boolean): string[] {
+  if (!brief) return [];
+  const out: string[] = [];
+  const buckets = {
+    stages: "Buckets: the stages of the work, like To do, Doing, Done.",
+    phases: "Buckets: phases or weeks, in the order they happen.",
+    areas: "Buckets: the areas or topics of the work.",
+    people: "Buckets: one per person.",
+  } as const;
+  const detail = {
+    short: "Keep it light: short card titles, no checklists or notes.",
+    checklists: "Give bigger cards a checklist of steps.",
+    full: "Be thorough: notes, checklists, priorities and time estimates on cards.",
+  } as const;
+  const who = {
+    me: "It's just for me.",
+    team: "It's for a team: assign cards to the people listed where it makes sense.",
+    group: "It's for a family or group of friends: keep the wording friendly and simple.",
+  } as const;
+  if (brief.buckets && brief.buckets !== "auto") out.push(buckets[brief.buckets]);
+  if (brief.detail && brief.detail !== "auto") out.push(detail[brief.detail]);
+  if (brief.who && brief.who !== "auto") out.push(who[brief.who]);
+  if (brief.when?.trim()) out.push(`Timeframe: ${brief.when.trim()}.${noDates ? " Use it to put the work in order, but don't set dates." : ""}`);
+  if (brief.noLabels) out.push("Don't add labels.");
+  return out;
+}
+
+export function promptNewBoard(request: string, options?: AiOptions, brief?: BoardBrief): string {
   const { data } = useStore.getState();
+  const details = briefLines(brief, options?.noDates);
   return `You're helping me set up a new board in my task board app (Zomello). It's a kanban board app: a board has buckets (columns) and cards.
 
 ## What the board is for
 ${request.trim() || tr("(describe the project here)")}
-
+${details.length ? `\n## Details\n${details.map((l) => `- ${l}`).join("\n")}\n` : ""}
 People who can be assigned: ${data.settings.people.map((p) => `"${p}"`).join(", ") || tr("just me")}
-Today is ${new Date().toISOString().slice(0, 10)}.
+Today is ${localToday()}.
 
 ## How to answer
 Reply with ONE \`\`\`json code block in this shape:
@@ -228,7 +270,7 @@ Reply with ONE \`\`\`json code block in this shape:
 
 ${FORMAT_SPEC}
 
-Use 3 to 6 buckets that fit the work (e.g. a workflow like To do / Doing / Done, or phases). Keep titles short and actionable.${options?.noDates ? "\nDon't set start or due dates." : ""}`;
+Use 3 to 6 buckets that fit the work${brief?.buckets && brief.buckets !== "auto" ? "" : " (e.g. a workflow like To do / Doing / Done, or phases)"}. Keep titles short and actionable.${options?.noDates ? "\nDon't set start or due dates." : ""}`;
 }
 
 /** What the AI is asked to do. "add" and "tidy" are for any board; "workorder" is for coding assistants. */

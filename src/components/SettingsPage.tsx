@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
-import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
-import { sendFeedback } from "../feedback";
+import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, MessagesSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
+import { openDiscord, reportOnDiscord, sendFeedback } from "../feedback";
 import { clearLog, readLog } from "../logs";
 import { copyText } from "../clipboard";
 import { exportCalendarFile } from "../icsExport";
@@ -692,9 +692,17 @@ function AboutPanel() {
               {tr("See the code")}
             </a>
           </p>
-          <button className="btn sm about-feedback" onClick={() => void sendFeedback()}>
-            <MessageSquare size={14} />{" "}{tr("Send feedback")}
-          </button>
+          <div className="row gap-sm wrap about-feedback">
+            <button className="btn sm" onClick={() => void reportOnDiscord()}>
+              <MessagesSquare size={14} />{" "}{tr("Report on Discord")}
+            </button>
+            <button className="btn sm" onClick={() => void sendFeedback()}>
+              <MessageSquare size={14} />{" "}{tr("Send feedback")}
+            </button>
+            <button className="btn ghost sm" onClick={openDiscord}>
+              {tr("Join the Discord")}
+            </button>
+          </div>
           <LogRow />
         </div>
         <div className="beat-pads" aria-label={tr("Beat pads")}>

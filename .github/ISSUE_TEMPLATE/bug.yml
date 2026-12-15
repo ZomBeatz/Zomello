@@ -28,6 +28,7 @@ body:
       options:
         - Windows
         - Linux
+        - Mac
         - Android
         - iPhone or iPad
         - Zomello Server (Docker or direct install)

@@ -155,3 +155,19 @@ describe("copying and moving cards between boards", () => {
     expect(clip.pasteHeld("something else", b.todo)).toBeNull();
   });
 });
+
+describe("new board brief", () => {
+  it("turns the answers into lines for the AI", async () => {
+    const { promptNewBoard, briefLines } = await import("./ai");
+    expect(briefLines({})).toEqual([]);
+    const p = promptNewBoard("Move house", { noDates: true }, { buckets: "phases", detail: "checklists", who: "group", when: "by March", noLabels: true });
+    expect(p).toContain("## Details");
+    expect(p).toContain("Buckets: phases or weeks");
+    expect(p).toContain("checklist of steps");
+    expect(p).toContain("family or group");
+    expect(p).toContain("Timeframe: by March. Use it to put the work in order, but don't set dates.");
+    expect(p).toContain("Don't add labels.");
+    expect(p).not.toContain("e.g. a workflow like");
+    expect(promptNewBoard("Move house")).not.toContain("## Details");
+  });
+});

@@ -1750,6 +1750,8 @@ html[data-reducemotion] .bassdrop-mark .bd-bars rect { animation: none !importan
 
 .help-start { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); flex-wrap: wrap; }
 .help-start p { margin: 2px 0 0; }
+.help-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.help-start > div:first-child { flex: 1 1 280px; }
 .help-h { margin: 22px 0 8px; font-size: 15px; }
 .help-faq { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); }
 .help-faq b { color: var(--text); }
@@ -2061,6 +2063,12 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .cal-block:hover .block-resize::after, .cal-block.resizing .block-resize::after, [data-touch] .cal-block .block-resize::after { opacity: 1; }
 [data-touch] .cal-block .block-resize { height: 14px; }
 .cal-block.resizing { z-index: 3; box-shadow: var(--shadow-lg); }
+.ai-brief { display: flex; flex-direction: column; gap: 10px; }
+.ai-ideas { align-items: center; }
+.ai-brief-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.template-tile.ai { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.template-tile.ai:hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.btn.ai-start { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .template-tile {
   display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px 14px; border-radius: 10px;

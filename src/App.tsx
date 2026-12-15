@@ -7,8 +7,8 @@ import { installOpenedFiles } from "./boardFile";
 import { goToPlace, missedPlace } from "./places";
 import { installPlaceLists } from "./placeLists";
 import { installTransfers } from "./transfer";
-import { Menu, MessageSquare, Plus, Search, Smartphone, X } from "lucide-react";
-import { sendFeedback } from "./feedback";
+import { Bug, Menu, MessageSquare, MessagesSquare, Plus, Search, Smartphone, X } from "lucide-react";
+import { reportOnDiscord, reportOnGitHub, sendFeedback } from "./feedback";
 import { useStore } from "./store";
 import { Sidebar } from "./components/Sidebar";
 import { BoardPage } from "./components/BoardPage";
@@ -481,12 +481,20 @@ function HelpWindow() {
         </div>
         <div className="help-start">
           <div>
-            <b>{tr("Found a problem, or have an idea?")}</b>
-            <p className="muted small">{tr("Send us an email. Your Zomello version and device are filled in for you.")}</p>
+            <b>{tr("Found a bug, or have an idea?")}</b>
+            <p className="muted small">{tr("Tell us in #zomello-feedback on the ZomBeatz Discord, where you can also ask questions and talk with other people who use Zomello. No Discord? Send us an email. Either way, your Zomello version and device are filled in for you.")}</p>
           </div>
-          <button className="btn" onClick={() => void sendFeedback()}>
-            <MessageSquare size={14} />{" "}{tr("Send feedback")}
-          </button>
+          <div className="help-actions">
+            <button className="btn primary" onClick={() => void reportOnDiscord()}>
+              <MessagesSquare size={14} />{" "}{tr("Report on Discord")}
+            </button>
+            <button className="btn" onClick={() => void sendFeedback()}>
+              <MessageSquare size={14} />{" "}{tr("Send feedback")}
+            </button>
+            <button className="btn ghost sm" onClick={reportOnGitHub}>
+              <Bug size={14} />{" "}{tr("Report on GitHub")}
+            </button>
+          </div>
         </div>
         <h3 className="help-h">{tr("Good to know")}</h3>
         <ul className="help-faq">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays } from "date-fns";
-import { AlertTriangle, CalendarClock, CheckCircle2, FileUp, FolderOpen, Globe, LayoutTemplate, Mail, Users, Plus, Sparkles, Sun, Timer } from "lucide-react";
+import { AlertTriangle, Bot, CalendarClock, CheckCircle2, FileUp, FolderOpen, Globe, LayoutTemplate, Mail, Plus, Sparkles, Sun, Timer, Users } from "lucide-react";
 import { openBoardWindow } from "../windows";
 import type { Card } from "../types";
 import { useStore } from "../store";
@@ -167,7 +167,11 @@ export function HomePage() {
             }}
           />
           <ColorPicker value={newColor} onChange={(c) => (setNewColor(c), setColorPicked(true))} />
-          <StartPicker start={start} onChange={setStart} />
+          <StartPicker
+            start={start}
+            ai={ai}
+            onChange={(v) => (v === AI_START ? useStore.getState().setOverlay({ aiDialog: { task: "newBoard", request: newTitle.trim() || undefined } }) : setStart(v))}
+          />
           <button className="btn primary sm" disabled={!newTitle.trim()} onClick={makeBoard}>
             <Plus size={14} />{" "}{tr("Create board")}
           </button>
@@ -178,8 +182,12 @@ export function HomePage() {
             <FileUp size={14} />{" "}{tr("Import from Trello or Planner")}
           </button>
           {ai && (
-            <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ aiDialog: { task: "newBoard" } })}>
-              <Sparkles size={14} />{" "}{tr("Plan a new board with AI")}
+            <button
+              className="btn sm ai-start"
+              title={tr("Say what the board is for and any AI drafts it: buckets, labels and cards")}
+              onClick={() => useStore.getState().setOverlay({ aiDialog: { task: "newBoard", request: newTitle.trim() || undefined } })}
+            >
+              <Bot size={14} />{" "}{tr("Make it with AI")}
             </button>
           )}
         </div>
@@ -289,7 +297,10 @@ function OpenBoards() {
 }
 
 /** What this new board starts with (blank, one To do bucket, unless something else is picked). */
-function StartPicker({ start, onChange }: { start: string; onChange: (start: string) => void }) {
+/** "Start with" > Plan it with AI: opens Ask AI instead of picking a layout. */
+const AI_START = "ai";
+
+function StartPicker({ start, onChange, ai }: { start: string; onChange: (start: string) => void; ai: boolean }) {
   const mine = useStore((s) => s.data.boardTemplates);
   const byId = (id: string) => BOARD_TEMPLATES.find((t) => t.id === id)!;
   const others = BOARD_TEMPLATES.filter((t) => !QUICK_STARTS.includes(t.id));
@@ -304,6 +315,7 @@ function StartPicker({ start, onChange }: { start: string; onChange: (start: str
       <select value={start} onChange={(e) => onChange(e.target.value)}>
         <option value={BLANK_START}>{tr("Blank (one To do bucket)")}</option>
         <option value={BASIC_START}>{tr("To do, In progress, Done")}</option>
+        {ai && <option value={AI_START}>{tr("🤖 Plan it with AI…")}</option>}
         {QUICK_STARTS.map((id) => option(byId(id)))}
         <optgroup label={tr("More")}>{others.map(option)}</optgroup>
         {mine.length > 0 && <optgroup label={tr("Your templates")}>{mine.map(option)}</optgroup>}

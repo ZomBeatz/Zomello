@@ -3,6 +3,43 @@ import { isRemote } from "./remote";
 import { isServer } from "./server";
 import { deviceWord, inTauri, isMobileApp, openExternal } from "./storage";
 import { tr } from "./i18n";
+import { copyText } from "./clipboard";
+
+/** The ZomBeatz Media Discord (a permanent invite). Bugs and ideas go in #zomello-feedback, chat in #zomello-chat. */
+export const DISCORD = "https://discord.gg/7gpsQyM7T7";
+const ISSUES = "https://github.com/ZomBeatz/Zomello/issues/new";
+
+/** The bug form's "Where does it happen?" answer for this copy of Zomello. */
+function bugDevice(): string {
+  const ua = navigator.userAgent;
+  if (isServer) return "Zomello Server (Docker or direct install)";
+  if (!inTauri && !isMobileApp && /zombeatzmedia\.com|github\.io/.test(location.host)) return "The online demo in a browser";
+  if (/Android/i.test(ua)) return "Android";
+  if (/iPhone|iPad/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPhone or iPad";
+  if (/Windows/i.test(ua)) return "Windows";
+  if (/Macintosh/i.test(ua)) return "Mac";
+  return /Linux/i.test(ua) ? "Linux" : "";
+}
+
+/**
+ * Help > Report on Discord: copies the version and device (what the #zomello-feedback guide asks for), then
+ * opens the invite. People already in the server can type /bug there for a short form.
+ */
+export async function reportOnDiscord(): Promise<void> {
+  const details = tr("Zomello {__APP_VERSION__}, {whichZomello}.", { __APP_VERSION__, whichZomello: whichZomello() });
+  await copyText(details, tr("Copied your Zomello version and device. Post in #zomello-feedback (or type /bug) and paste them in."));
+  void openExternal(DISCORD);
+}
+
+/** Help > Report on GitHub: the bug form with the version and device filled in. Nothing else goes in the link. */
+export function reportOnGitHub(): void {
+  const q = new URLSearchParams({ template: "bug.yml", version: __APP_VERSION__ });
+  const device = bugDevice();
+  if (device) q.set("device", device);
+  void openExternal(`${ISSUES}?${q}`);
+}
+
+export const openDiscord = () => void openExternal(DISCORD);
 
 const CONTACT = "info@zombeatzmedia.com";
 

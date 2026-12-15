@@ -401,6 +401,8 @@ export interface AiDialogState {
   /** Where it was opened from (older callers); `task` says what to start with. */
   tab?: "ask" | "export" | "apply";
   task?: import("./ai").AiTask;
+  /** Text to start the request box with (e.g. the board name typed on Home). */
+  request?: string;
   /** An AI's answer that was pasted onto a board: shown ready to apply. */
   reply?: string;
   /** "Ask AI": add cards to a bucket, or build a whole new board. */

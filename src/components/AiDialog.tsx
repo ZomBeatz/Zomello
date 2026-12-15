@@ -5,7 +5,7 @@ import { useStore, type AiDialogState } from "../store";
 import type { Card, ID } from "../types";
 import { byOrder, matchesFilter, plural } from "../utils";
 import { exportFile } from "../storage";
-import { AI_TASKS, applyReply, buildPrompt, describeReply, parseReply, pickReply, promptNewBoard, type AiChange, type AiReply, type AiTask } from "../ai";
+import { AI_TASKS, applyReply, type BoardBrief, buildPrompt, describeReply, parseReply, pickReply, promptNewBoard, type AiChange, type AiReply, type AiTask } from "../ai";
 import { readClipboard } from "../cardClipboard";
 import { copyText } from "../clipboard";
 import { Modal } from "./ui";
@@ -67,7 +67,9 @@ export function AiDialog({ init }: { init: AiDialogState }) {
   const [scope, setScope] = useState<Scope>(init.cardIds?.length ? "cards" : init.listId ? "list" : "board");
   const [listId, setListId] = useState<ID | undefined>(init.listId);
   const effList = lists.some((l) => l.id === listId) ? listId : lists[0]?.id;
-  const [request, setRequest] = useState("");
+  const [request, setRequest] = useState(init.request ?? "");
+  const [brief, setBrief] = useState<BoardBrief>({});
+  const setB = (p: Partial<BoardBrief>) => setBrief((b) => ({ ...b, ...p }));
   const [opts, setOpts] = useState(savedOptions);
   const options = { noDates, onlyLabels: opts.onlyLabels };
   const setOpt = (k: keyof typeof opts, v: boolean) => {
@@ -108,7 +110,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
         : `${data.boards[boardId ?? ""]?.title ?? ""}${scope === "filtered" ? tr(" (filtered)") : ""}`;
 
   const prompt = useMemo(() => {
-    if (newBoard) return promptNewBoard(request, { noDates });
+    if (newBoard) return promptNewBoard(request, { noDates }, brief);
     if (!boardId) return "";
     return buildPrompt({
       task,
@@ -120,7 +122,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
       options,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newBoard, task, boardId, cards, request, scopeName, scope, effList, lists, noDates, opts.onlyLabels]);
+  }, [newBoard, task, boardId, cards, request, scopeName, scope, effList, lists, noDates, opts.onlyLabels, brief]);
   const tokens = Math.ceil(prompt.length / 4);
 
   const copy = async () => {
@@ -166,6 +168,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
             value={request}
             onChange={(e) => setRequest(e.target.value)}
           />
+          {newBoard && <BoardBriefForm request={request} setRequest={setRequest} brief={brief} set={setB} />}
           {!newBoard && (
             <div className="row gap wrap">
               <label className="field grow">
@@ -472,5 +475,70 @@ function ReplyStep({
         </div>
       )}
     </section>
+  );
+}
+
+/** Ideas to start from, for people who don't know what to type. */
+const BOARD_IDEAS = () => [
+  tr("Move to a new home"),
+  tr("Launch a website"),
+  tr("Plan a wedding"),
+  tr("A semester of classes"),
+  tr("Get fit in 12 weeks"),
+  tr("Plan a trip abroad"),
+];
+
+/** Plan a new board: a few questions that write the request, so nobody has to know how to prompt an AI. */
+function BoardBriefForm({ request, setRequest, brief, set }: { request: string; setRequest: (s: string) => void; brief: BoardBrief; set: (p: Partial<BoardBrief>) => void }) {
+  return (
+    <div className="ai-brief">
+      {!request.trim() && (
+        <div className="row gap-sm wrap ai-ideas">
+          <span className="muted small">{tr("Ideas:")}</span>
+          {BOARD_IDEAS().map((idea) => (
+            <button key={idea} className="chip-btn" onClick={() => setRequest(idea)}>
+              {idea}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="ai-brief-grid">
+        <label className="field">
+          <span className="cf-name">{tr("Buckets")}</span>
+          <select value={brief.buckets ?? "auto"} onChange={(e) => set({ buckets: e.target.value as BoardBrief["buckets"] })}>
+            <option value="auto">{tr("Let the AI choose")}</option>
+            <option value="stages">{tr("Stages: To do, Doing, Done")}</option>
+            <option value="phases">{tr("Phases or weeks, in order")}</option>
+            <option value="areas">{tr("Areas or topics")}</option>
+            <option value="people">{tr("One per person")}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="cf-name">{tr("How much detail")}</span>
+          <select value={brief.detail ?? "auto"} onChange={(e) => set({ detail: e.target.value as BoardBrief["detail"] })}>
+            <option value="auto">{tr("Let the AI choose")}</option>
+            <option value="short">{tr("Just a short list")}</option>
+            <option value="checklists">{tr("Cards with checklists")}</option>
+            <option value="full">{tr("Lots: notes, checklists, estimates")}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="cf-name">{tr("Who it's for")}</span>
+          <select value={brief.who ?? "auto"} onChange={(e) => set({ who: e.target.value as BoardBrief["who"] })}>
+            <option value="auto">{tr("Not saying")}</option>
+            <option value="me">{tr("Just me")}</option>
+            <option value="team">{tr("A team")}</option>
+            <option value="group">{tr("Family or friends")}</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="cf-name">{tr("When (optional)")}</span>
+          <input value={brief.when ?? ""} placeholder={tr("e.g. by March, or over 6 weeks")} onChange={(e) => set({ when: e.target.value })} />
+        </label>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={!brief.noLabels} onChange={(e) => set({ noLabels: !e.target.checked })} />{" "}{tr("Add labels")}
+      </label>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { LayoutTemplate, Trash2, X } from "lucide-react";
+import { Bot, LayoutTemplate, Trash2, X } from "lucide-react";
+import { featureOn } from "../features";
 import { BOARD_TEMPLATES, type BoardTemplate } from "../boardTemplates";
 import { useStore } from "../store";
 import { InlineEdit, Modal } from "./ui";
@@ -22,6 +23,16 @@ export function BoardTemplates() {
     const st = useStore.getState();
     st.deleteBoardTemplate(t.id);
     st.toast(tr("Deleted the template “{name}”", { name: t.name }), { undo: true });
+  };
+  /** Opens Ask AI on "Plan a new board". If AI tools are off, this click turns them on (and says how to undo it). */
+  const planWithAi = () => {
+    const st = useStore.getState();
+    const s = st.data.settings;
+    if (!featureOn(s, "ai")) {
+      st.updateSettings({ features: { ...s.features, ai: true } });
+      st.toast(tr("AI tools are on. You can turn them off in Settings > Features."));
+    }
+    st.setOverlay({ templatesOpen: false, aiDialog: { task: "newBoard" } });
   };
   const buckets = (t: BoardTemplate) => (
     <span className="template-buckets">
@@ -71,6 +82,12 @@ export function BoardTemplates() {
           </>
         )}
         <div className="template-grid">
+          <button className="template-tile ai" onClick={planWithAi}>
+            <span className="template-name">
+              <Bot size={16} /> {tr("Plan it with AI")}
+            </span>
+            <span className="muted small">{tr("Say what it's for, answer a few questions, and any AI drafts the whole board: buckets, labels and cards. You check it before anything is made.")}</span>
+          </button>
           {BOARD_TEMPLATES.map((t) => (
             <button key={t.id} className="template-tile" style={{ "--c": t.color } as React.CSSProperties} onClick={() => use(t)}>
               <span className="template-name">
