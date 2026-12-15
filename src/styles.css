@@ -1750,7 +1750,6 @@ html[data-reducemotion] .bassdrop-mark .bd-bars rect { animation: none !importan
 
 .help-start { display: flex; align-items: center; gap: 16px; justify-content: space-between; padding: 14px 16px; border-radius: 10px; background: var(--accent-soft); flex-wrap: wrap; }
 .help-start p { margin: 2px 0 0; }
-.help-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .help-start > div:first-child { flex: 1 1 280px; }
 .help-h { margin: 22px 0 8px; font-size: 15px; }
 .help-faq { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); }
@@ -2063,6 +2062,21 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .cal-block:hover .block-resize::after, .cal-block.resizing .block-resize::after, [data-touch] .cal-block .block-resize::after { opacity: 1; }
 [data-touch] .cal-block .block-resize { height: 14px; }
 .cal-block.resizing { z-index: 3; box-shadow: var(--shadow-lg); }
+.discord-card {
+  --discord: #5865f2;
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--discord) 16%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--discord) 40%, var(--border));
+}
+.discord-card.compact { padding: 12px; gap: 10px; margin-top: 10px; }
+.discord-head { display: flex; gap: 12px; align-items: flex-start; }
+.discord-head p { margin: 2px 0 0; }
+.discord-logo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--discord); color: #fff; }
+.discord-card.compact .discord-logo { width: 32px; height: 32px; border-radius: 8px; }
+.discord-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.discord-btn { background: var(--discord); border-color: var(--discord); color: #fff; }
+.btn.discord-btn:hover { background: color-mix(in srgb, var(--discord) 85%, #000); }
+.discord-alt { margin: 0; }
 .ai-brief { display: flex; flex-direction: column; gap: 10px; }
 .ai-ideas { align-items: center; }
 .ai-brief-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }

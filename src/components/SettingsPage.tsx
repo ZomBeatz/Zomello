@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
-import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, MessageSquare, MessagesSquare, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
-import { openDiscord, reportOnDiscord, sendFeedback } from "../feedback";
+import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
+import { DiscordCard } from "./DiscordCard";
 import { clearLog, readLog } from "../logs";
 import { copyText } from "../clipboard";
 import { exportCalendarFile } from "../icsExport";
@@ -692,17 +692,7 @@ function AboutPanel() {
               {tr("See the code")}
             </a>
           </p>
-          <div className="row gap-sm wrap about-feedback">
-            <button className="btn sm" onClick={() => void reportOnDiscord()}>
-              <MessagesSquare size={14} />{" "}{tr("Report on Discord")}
-            </button>
-            <button className="btn sm" onClick={() => void sendFeedback()}>
-              <MessageSquare size={14} />{" "}{tr("Send feedback")}
-            </button>
-            <button className="btn ghost sm" onClick={openDiscord}>
-              {tr("Join the Discord")}
-            </button>
-          </div>
+          <DiscordCard compact />
           <LogRow />
         </div>
         <div className="beat-pads" aria-label={tr("Beat pads")}>

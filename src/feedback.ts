@@ -25,9 +25,14 @@ function bugDevice(): string {
  * Help > Report on Discord: copies the version and device (what the #zomello-feedback guide asks for), then
  * opens the invite. People already in the server can type /bug there for a short form.
  */
-export async function reportOnDiscord(): Promise<void> {
+export async function reportOnDiscord(kind: "bug" | "idea" = "bug"): Promise<void> {
   const details = tr("Zomello {__APP_VERSION__}, {whichZomello}.", { __APP_VERSION__, whichZomello: whichZomello() });
-  await copyText(details, tr("Copied your Zomello version and device. Post in #zomello-feedback (or type /bug) and paste them in."));
+  await copyText(
+    details,
+    kind === "bug"
+      ? tr("Copied your Zomello version and device. Post in #zomello-feedback (or type /bug) and paste them in.")
+      : tr("Copied your Zomello version. Post your idea in #zomello-feedback (or type /idea)."),
+  );
   void openExternal(DISCORD);
 }
 
