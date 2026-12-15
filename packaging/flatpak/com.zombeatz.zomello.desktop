@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Zomello
+GenericName=Planner
+Comment=Kanban boards with a calendar, timeline and charts, on your own computer
+Exec=zomello
+Icon=com.zombeatz.zomello
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=kanban;planner;tasks;todo;board;trello;project;
+StartupWMClass=zomello

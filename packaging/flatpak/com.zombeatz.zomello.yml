@@ -1,0 +1,57 @@
+# Flathub build of Zomello, from source. Before building or submitting, generate the offline
+# dependency lists next to this file (see README.md):
+#   cargo-sources.json  (flatpak-cargo-generator.py ../../src-tauri/Cargo.lock)
+#   node-sources.json   (flatpak-node-generator npm ../../package-lock.json)
+id: com.zombeatz.zomello
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node22
+command: zomello
+finish-args:
+  - --share=ipc
+  # Calendar feeds, Zomello Server, and the phone link on the same Wi-Fi.
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Saving boards, backups and exports to Downloads.
+  - --filesystem=xdg-download
+  # "Start with my computer" writes a file here.
+  - --filesystem=xdg-config/autostart:create
+  # Reminders and the tray icon.
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+  env:
+    CARGO_HOME: /run/build/zomello/cargo
+    CARGO_NET_OFFLINE: 'true'
+    npm_config_cache: /run/build/zomello/flatpak-node/npm-cache
+    npm_config_offline: 'true'
+    XDG_CACHE_HOME: /run/build/zomello/flatpak-node/cache
+modules:
+  - name: zomello
+    buildsystem: simple
+    build-commands:
+      - npm ci --offline
+      - npm run tauri -- build --no-bundle
+      - install -Dm755 src-tauri/target/release/zomello /app/bin/zomello
+      - install -Dm644 com.zombeatz.zomello.desktop /app/share/applications/com.zombeatz.zomello.desktop
+      - install -Dm644 com.zombeatz.zomello.metainfo.xml /app/share/metainfo/com.zombeatz.zomello.metainfo.xml
+      - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/com.zombeatz.zomello.png
+      - install -Dm644 src-tauri/icons/128x128@2x.png /app/share/icons/hicolor/256x256/apps/com.zombeatz.zomello.png
+      - install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/512x512/apps/com.zombeatz.zomello.png
+    sources:
+      - type: git
+        url: https://github.com/ZomBeatz/Zomello.git
+        tag: v0.7.4
+        commit: bde549e1ed3234d40df4f3e9fa218e7b57c733a4
+      - type: file
+        path: com.zombeatz.zomello.desktop
+      - type: file
+        path: com.zombeatz.zomello.metainfo.xml
+      - cargo-sources.json
+      - node-sources.json
