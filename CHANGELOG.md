@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.5
+
+**Ask AI, rebuilt, and moving cards between boards.**
+
+**Ask AI** (turn on AI tools in Settings > Features)
+- **One window in three steps:** pick what you want (Add cards, Update and tidy, Reorganize, Break down, Prioritize, Summarize, Plan a new board, Coding work order or Something else), copy it into any AI, then paste its answer back in the same window.
+- **Easy to find:** an Ask AI button at the top of every board and in the card window, plus Ask AI on bucket, card and selection menus.
+- **See every change before it happens:** each change is one line, and you can untick any of them before pressing Apply. Ctrl Z undoes it.
+- **One answer can do it all:** add cards in any bucket, mark cards and checklist items done, move cards (to other boards too), replace or remove checklist items, archive cards and set cover colors.
+- **The AI can change the board itself:** its name and About text, buckets (add, rename, reorder, archive), labels, how it looks, and the feature groups it needs (it can only turn them on).
+- **Never let the AI set dates:** a setting that stays on, on all your devices, and leaves dates out of any answer.
+- **Cards are found by title** when an AI gets an id wrong, each board remembers your last choice, and very long text gets a warning.
+- **Paste an AI's answer on a board** and Ask AI opens with it, ready to apply.
+
+**Moving and copying cards**
+- **Move to board** works on all selected cards, and **Copy to board** is new, in the card menu and the bar for selected cards.
+- **Ctrl C, Ctrl X and Ctrl V** copy, cut and paste cards on a computer: point at a bucket on any board and paste. Cards arrive complete, with notes and files.
+
 ## 0.7.4
 
 **Getting ready for F-Droid.** `Zomello-fdroid-arm64.apk` is now built exactly the way F-Droid builds it, so F-Droid will be able to offer the same app with the same signature, and you can switch between the copy from F-Droid and the one from GitHub without reinstalling. Nothing else changed in this update.

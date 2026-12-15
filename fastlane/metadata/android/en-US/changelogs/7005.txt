@@ -1,0 +1,1 @@
+Ask AI, rebuilt: one window in three steps, a button on every board, and a list of every change you can untick before applying. The AI can add cards, tidy up, or reorganize a whole board, and a setting keeps it from adding dates. Move to board and the new Copy to board work on all selected cards.

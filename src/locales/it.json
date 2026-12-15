@@ -2015,15 +2015,6 @@
     "Boards, cards and everything in between, on your own Zomello Server. Make your own boards, or work on boards people share with you.": "Bacheche, schede e tutto il resto, sul tuo Zomello Server. Crea le tue bacheche, oppure lavora su quelle che altre persone condividono con te.",
     "A free, open source planner. Everything stays on this device, and you don't need an account.": "Un planner gratuito e open source. Tutto resta su questo dispositivo e non serve un account.",
     "A free, open source planner. Everything stays on this computer, and you don't need an account.": "Un planner gratuito e open source. Tutto resta su questo computer e non serve un account.",
-    "Mention people, link cards": "Menziona persone, collega schede",
-    "In a comment, type @ for a person or # for a card or board, and pick from the list.": "In un commento, scrivi @ per una persona o # per una scheda o una bacheca, e scegli dall'elenco.",
-    "Chat next to your board": "La chat accanto alla bacheca",
-    "On a Zomello Server, a board can have its own chat. Drag a card into it to talk about it, or turn a message into a card. The owner turns it on in Share.": "Su un Zomello Server, una bacheca può avere la sua chat. Trascinaci una scheda per parlarne, o trasforma un messaggio in una scheda. Il proprietario la attiva da Condividi.",
-    "Simple permissions, or your own roles": "Permessi semplici, o ruoli tuoi",
-    "Keep it simple, or make roles and choose what each one can do, bucket by bucket. Also in Share.": "Resta sul semplice, oppure crea dei ruoli e scegli cosa può fare ognuno, colonna per colonna. Sempre in Condividi.",
-    "Sprints, if you want them": "Gli sprint, se li vuoi",
-    "Plan a week or two of work and see how far along it is. Off until you turn it on in Settings > Features.": "Pianifica una o due settimane di lavoro e guarda a che punto sei. Spento finché non lo attivi in Impostazioni > Funzioni.",
-    "Go to Settings": "Vai alle Impostazioni",
     "#Private board": "#Bacheca privata",
     "#Private card": "#Scheda privata",
     "(edited)": "(modificato)",
@@ -2676,6 +2667,12 @@
     "{n} of {total} ticked": "{n} di {total} spuntate",
     "{n} sub-tasks": "{n} sotto-attività",
     "Applied 1 change": "1 modifica applicata",
-    "Applied {n} changes": "{n} modifiche applicate"
+    "Applied {n} changes": "{n} modifiche applicate",
+    "Ask AI, made simple": "Chiedi all'IA, in modo semplice",
+    "One window in three steps: pick what you want, copy it into any AI, paste the answer back. You see every change and can untick any before applying. It can add cards, tidy up, or reorganize a whole board.": "Una finestra in tre passi: scegli cosa vuoi, copialo in qualsiasi IA, incolla la risposta. Vedi ogni modifica e puoi togliere la spunta a qualsiasi prima di applicare. Può aggiungere schede, mettere in ordine o riorganizzare un'intera bacheca.",
+    "One window in three steps: pick what you want, copy it into any AI, paste the answer back. You see every change and can untick any before applying. It can add cards, tidy up, or reorganize a whole board. Find Ask AI at the top of every board.": "Una finestra in tre passi: scegli cosa vuoi, copialo in qualsiasi IA, incolla la risposta. Vedi ogni modifica e puoi togliere la spunta a qualsiasi prima di applicare. Può aggiungere schede, mettere in ordine o riorganizzare un'intera bacheca. Trovi Chiedi all'IA in cima a ogni bacheca.",
+    "Turn on AI tools": "Attiva gli strumenti IA",
+    "Move or copy cards to other boards": "Sposta o copia schede su altre bacheche",
+    "Right-click a card (or several selected ones) > Move to board or Copy to board. On a computer, Ctrl C and Ctrl V work too: point at a bucket on any board and paste.": "Clic destro su una scheda (o su più schede selezionate) > Sposta in un'altra bacheca o Copia in un'altra bacheca. Su un computer funzionano anche Ctrl C e Ctrl V: punta un gruppo su qualsiasi bacheca e incolla."
   }
 }

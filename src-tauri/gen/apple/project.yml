@@ -61,8 +61,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 0.7.4
-        CFBundleVersion: "0.7.4"
+        CFBundleShortVersionString: 0.7.5
+        CFBundleVersion: "0.7.5"
     entitlements:
       path: zomello_iOS/zomello_iOS.entitlements
       properties:
@@ -122,8 +122,8 @@ targets:
       path: NotificationService/Info.plist
       properties:
         CFBundleDisplayName: Zomello
-        CFBundleShortVersionString: 0.7.4
-        CFBundleVersion: "0.7.4"
+        CFBundleShortVersionString: 0.7.5
+        CFBundleVersion: "0.7.5"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
