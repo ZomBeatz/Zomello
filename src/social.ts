@@ -269,6 +269,12 @@ export function openNotificationSettings() {
   setTimeout(() => document.getElementById("set-reminders")?.scrollIntoView({ block: "start" }), 50);
 }
 
+/** Settings, at Your account (Zomello Server). */
+export function openAccount() {
+  useStore.getState().navigate({ page: "settings" });
+  setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ block: "start" }), 50);
+}
+
 /** Settings, at Teams. */
 export function openTeams() {
   useStore.getState().navigate({ page: "settings" });

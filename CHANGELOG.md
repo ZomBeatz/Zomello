@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.7
+
+**Two-step sign-in, two screens, and getting around long boards.**
+
+- **Two-step sign-in for Zomello Server** ([#4](https://github.com/ZomBeatz/Zomello/issues/4)): turn it on in Settings > Account and signing in asks for a six-digit code from an authenticator app (Bitwarden, Aegis, 2FAS, Google Authenticator and others) after your password. Eight backup codes cover a lost phone. Admins can turn it off for someone from the Admin page, and `zomello-server turn-off-2fa <user>` does it on the server.
+- **Ready for two screens** ([#3](https://github.com/ZomBeatz/Zomello/issues/3)): on a dual-screen phone like the iPhone Duo, or a foldable held open, the board stays on the first screen while an open card, other windows and the chat use the second. The menu stays slim on narrow screens, and the layout follows folding, unfolding and resizing while Zomello is open.
+- **Go to bucket:** a wide board shows a button at the bottom that lists every bucket by name, one click away.
+- **Settings > Appearance > Board chats:** the chat look (Roomy, Bubbles, Compact) and a link to chat notifications, in one place.
+
 ## 0.7.6
 
 **Plan a board with AI, report bugs on Discord, and fixes from your feedback.**

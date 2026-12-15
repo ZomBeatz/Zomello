@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { ArrowRightLeft, Bot, BellRing, LayoutTemplate, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Bot, BellRing, Columns3, LayoutTemplate, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { isServer } from "../server";
+import { openAccount } from "../social";
 import { DiscordMark } from "./DiscordCard";
 import { openDiscord } from "../feedback";
 import { canCheckUpdates } from "../updates";
@@ -24,6 +26,23 @@ export const WHATS_NEW: {
 } = {
   version: WHATS_NEW_VERSION,
   items: [
+    {
+      icon: <ShieldCheck size={18} />,
+      title: tr("Two-step sign-in"),
+      text: tr("Turn it on in Settings > Account: after your password, signing in asks for a code from an authenticator app like Bitwarden, Aegis or Google Authenticator. Backup codes cover a lost phone."),
+      action: { label: tr("Turn it on"), run: openAccount },
+      show: () => isServer,
+    },
+    {
+      icon: <Smartphone size={18} />,
+      title: tr("Ready for two screens"),
+      text: tr("On a dual-screen phone or a foldable, the board stays on one screen while a card or the chat opens on the other. Folding, unfolding and turning the phone are all fine while it's open."),
+    },
+    {
+      icon: <Columns3 size={18} />,
+      title: tr("Go to bucket"),
+      text: tr("On a wide board, Go to bucket at the bottom lists every bucket by name, one click away."),
+    },
     {
       icon: <Bot size={18} />,
       title: tr("Ask AI, made simple"),

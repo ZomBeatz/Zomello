@@ -868,7 +868,7 @@
     "New certificate made. Install it on your devices again.": "Nuovo certificato creato. Installalo di nuovo sui tuoi dispositivi.",
     "Phones & tablets": "Telefoni e tablet",
     "Use Zomello from phones and tablets on your home network, and install it on them as an app. It works while this computer is on and Zomello is open; your data stays here, and only devices you pair can connect.": "Usa Zomello da telefoni e tablet sulla tua rete di casa, e installalo su di essi come app. Funziona finché questo computer è acceso e Zomello è aperto; i tuoi dati restano qui, e possono collegarsi solo i dispositivi che associ.",
-    "Turn it on": "Attivalo",
+    "Turn it on": "Attivala",
     "Allow access from phones and tablets on this network": "Consenti l'accesso da telefoni e tablet su questa rete",
     "Tip: turn on": "Suggerimento: attiva",
     "Desktop app → Keep running in the tray": "App per computer → Resta attivo nell'area di notifica",
@@ -2748,6 +2748,10 @@
     "Two-step sign-in is off": "Verifica in due passaggi disattivata",
     "Two-step sign-in is off for {displayName}": "Verifica in due passaggi disattivata per {displayName}",
     "Type the six-digit code the app shows.": "Scrivi il codice di sei cifre che mostra l'app.",
-    "Your password": "La tua password"
+    "Your password": "La tua password",
+    "Turn it on in Settings > Account: after your password, signing in asks for a code from an authenticator app like Bitwarden, Aegis or Google Authenticator. Backup codes cover a lost phone.": "Attivala in Impostazioni > Account: dopo la password, l'accesso chiede un codice da un'app di autenticazione come Bitwarden, Aegis o Google Authenticator. I codici di riserva ti coprono se perdi il telefono.",
+    "Ready for two screens": "Pronto per due schermi",
+    "On a dual-screen phone or a foldable, the board stays on one screen while a card or the chat opens on the other. Folding, unfolding and turning the phone are all fine while it's open.": "Su un telefono a doppio schermo o pieghevole, la bacheca resta su uno schermo mentre una scheda o la chat si apre sull'altro. Puoi chiudere, aprire e ruotare il telefono anche con Zomello aperto.",
+    "On a wide board, Go to bucket at the bottom lists every bucket by name, one click away.": "In una bacheca larga, Vai alla colonna in basso elenca tutte le colonne per nome, a un clic di distanza."
   }
 }

@@ -1,0 +1,1 @@
+Two-step sign-in for Zomello Server, with codes from an authenticator app and backup codes. Ready for dual-screen phones and foldables: the board on one screen, a card or the chat on the other. Go to bucket on wide boards, and chat look settings in Settings > Appearance.
