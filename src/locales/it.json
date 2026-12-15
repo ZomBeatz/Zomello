@@ -2719,6 +2719,11 @@
     "Plan a board with AI": "Pianifica una bacheca con l'IA",
     "In All templates, or Start with on Home: say what the board is for, answer a few simple questions, and any AI drafts it for you to check.": "In Tutti i modelli, o in Inizia con nella Home: di' a cosa serve la bacheca, rispondi a qualche semplice domanda e qualsiasi IA la prepara perché tu la controlli.",
     "Bugs and ideas on Discord": "Bug e idee su Discord",
-    "Report a bug or request a feature from Help, and see what's planned. Your Zomello version and device are copied for you.": "Segnala un bug o chiedi una funzione da Aiuto e guarda cosa è in programma. La versione di Zomello e il dispositivo vengono copiati per te."
+    "Report a bug or request a feature from Help, and see what's planned. Your Zomello version and device are copied for you.": "Segnala un bug o chiedi una funzione da Aiuto e guarda cosa è in programma. La versione di Zomello e il dispositivo vengono copiati per te.",
+    "Board chats": "Chat delle bacheche",
+    "Chat notifications…": "Notifiche delle chat…",
+    "Go to bucket": "Vai alla colonna",
+    "Go to a bucket": "Vai a una colonna",
+    "Bucket {n}": "Colonna {n}"
   }
 }

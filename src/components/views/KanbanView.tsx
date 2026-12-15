@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
-import { ChevronLeft, Lock } from "lucide-react";
+import { ChevronLeft, Lock, Columns3 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { isServer, ownsBoard } from "../../server";
 import { mayMoveInto, useSocial } from "../../social";
@@ -218,6 +218,7 @@ function EdgeArrows({ left, right, stage }: { left: boolean; right: boolean; sta
   };
   return createPortal(
     <>
+      <BucketJump stage={stage} />
       {left && (
         <button className="board-edge left" title={tr("Scroll left")} aria-label={tr("Scroll left")} onClick={() => page(-1)}>
           <ChevronLeft size={20} />
@@ -230,6 +231,55 @@ function EdgeArrows({ left, right, stage }: { left: boolean; right: boolean; sta
       )}
     </>,
     stage,
+  );
+}
+
+/** A long board: every bucket by name, one click away (instead of dragging or paging across). */
+function BucketJump({ stage }: { stage: HTMLElement }) {
+  const [names, setNames] = useState<{ title: string; el: HTMLElement }[] | null>(null);
+  const el = () => stage.querySelector<HTMLElement>(":scope > .board-content");
+  const open = () => {
+    const cols = [...stage.querySelectorAll<HTMLElement>(".kanban > .column, .kanban > * > .column")];
+    setNames(cols.map((c, i) => ({ title: c.querySelector(".column-title")?.textContent?.trim() || tr("Bucket {n}", { n: i + 1 }), el: c })));
+  };
+  const go = (col: HTMLElement) => {
+    const box = el();
+    setNames(null);
+    if (!box) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const left = col.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft - 20;
+    box.scrollTo({ left, behavior: calm ? "auto" : "smooth" });
+    col.classList.add("flash-here");
+    setTimeout(() => col.classList.remove("flash-here"), 1700);
+  };
+  useEffect(() => {
+    if (!names) return;
+    const close = (e: Event) => {
+      if (!(e.target as HTMLElement).closest?.(".board-jump")) setNames(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setNames(null);
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [names]);
+  return (
+    <div className="board-jump">
+      {names && (
+        <div className="board-jump-menu" role="menu">
+          {names.map((n, i) => (
+            <button key={i} role="menuitem" onClick={() => go(n.el)}>
+              {n.title}
+            </button>
+          ))}
+        </div>
+      )}
+      <button className="board-jump-btn" aria-expanded={!!names} onClick={() => (names ? setNames(null) : open())} title={tr("Go to a bucket")}>
+        <Columns3 size={14} />{" "}{tr("Go to bucket")}
+      </button>
+    </div>
   );
 }
 

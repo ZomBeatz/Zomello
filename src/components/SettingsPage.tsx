@@ -28,6 +28,7 @@ import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
 import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
 import { NotificationsPanel } from "./NotifySettings";
+import { openNotificationSettings } from "../social";
 import { tr, trx, format } from "../i18n";
 import { LanguageLabel, LanguageRow } from "./LanguageRow";
 
@@ -272,6 +273,27 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
+        {isServer && featureOn(settings, "chat") && (
+          <div className="field-row">
+            <label>{tr("Board chats")}</label>
+            <div className="seg">
+              {(
+                [
+                  ["list", tr("Roomy")],
+                  ["bubbles", tr("Bubbles")],
+                  ["compact", tr("Compact")],
+                ] as const
+              ).map(([v, name]) => (
+                <button key={v} className={(settings.chatLook ?? "list") === v ? "active" : ""} onClick={() => updateSettings({ chatLook: v })}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <button className="btn ghost sm" onClick={() => openNotificationSettings()}>
+              {tr("Chat notifications…")}
+            </button>
+          </div>
+        )}
         <div className="field-row">
           <label>{tr("Week starts on")}</label>
           <div className="seg">

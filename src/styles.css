@@ -825,6 +825,20 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 .board-edge:hover, .board-edge:focus-visible { opacity: 1; color: var(--text); }
 .board-edge.left { left: 6px; }
 .board-edge.right { right: 6px; }
+.board-jump { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.board-jump-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--border); color: var(--text-2);
+  box-shadow: var(--shadow); opacity: .75; backdrop-filter: blur(6px);
+}
+.board-jump-btn:hover, .board-jump-btn:focus-visible, .board-jump-btn[aria-expanded="true"] { opacity: 1; color: var(--text); }
+.board-jump-menu {
+  display: flex; flex-direction: column; min-width: 200px; max-width: 320px; max-height: 50vh; overflow-y: auto; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg);
+}
+.board-jump-menu button { text-align: left; padding: 7px 10px; border-radius: 7px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-jump-menu button:hover, .board-jump-menu button:focus-visible { background: var(--surface-2); }
+@media (hover: none) and (pointer: coarse) { .board-jump { display: none; } }
 @media (hover: none) { .board-edge { display: none; } }
 /* Separate layer so blur / dim affect only the wallpaper, never the cards. */
 .board-bg { position: absolute; inset: 0; background: var(--board-bg); pointer-events: none; }
