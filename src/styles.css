@@ -1415,6 +1415,10 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
 @media (max-width: 700px) { .ai-tasks { grid-template-columns: 1fr 1fr; } }
 .ai-preview { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .ai-preview ul { margin: 0; padding-left: 20px; }
+.ai-group { display: flex; flex-direction: column; gap: 4px; }
+.ai-change { align-items: flex-start; gap: 8px; }
+.ai-change input { margin-top: 3px; }
+.ai-preview { max-height: 46vh; overflow: auto; }
 .ai-note { border-top: 1px solid var(--border); padding-top: 10px; margin: 4px 0 0; }
 .link-type.parent-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--rel-parent); font-weight: 600; }
 
@@ -2803,3 +2807,5 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .public-checklist li.done { opacity: .65; text-decoration: line-through; }
 .public-empty { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
 @media (max-width: 600px) { .public-lists { flex-direction: column; align-items: stretch; } .public-list { flex: none; } }
+
+.warn-text { color: var(--warn); display: flex; align-items: center; gap: 6px; margin: 0; }

@@ -39,6 +39,7 @@ import {
   Trash2,
   X,
   CircleCheck,
+  Bot,
 } from "lucide-react";
 import type { Activity, Attachment, Card, CardSection, FieldDef, ID, LinkType, Priority, Progress, Recurrence, RecurrenceFreq } from "../types";
 import { attachToCard, isLocalPath, storeLinkedFile } from "../attachments";
@@ -155,6 +156,15 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
           >
             <CircleCheck size={14} /> {card.progress === "completed" ? tr("Completed") : tr("Mark complete")}
           </button>
+          {featureOn({ features }, "ai") && (
+            <button
+              className="btn sm ghost"
+              title={tr("Ask AI to break it down, tidy it up or anything else")}
+              onClick={() => useStore.getState().setOverlay({ aiDialog: { task: "breakdown", boardId: card.boardId, cardIds: [card.id] } })}
+            >
+              <Bot size={14} /> {tr("Ask AI")}
+            </button>
+          )}
           <span className="muted small">
             {tr("in")}{" "}<b>{board.title}</b>{" "}{trx("· created {timeAgo} · updated {timeAgo2}", { timeAgo: timeAgo(card.createdAt), timeAgo2: timeAgo(card.updatedAt) })}
           </span>

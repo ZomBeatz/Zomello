@@ -3,10 +3,11 @@ import { boardPeople } from "./assign";
  * AI hand-off: Zomello never talks to an AI itself. These helpers build prompts / exports you paste into
  * any assistant, and read its reply (a small JSON format — or just a bullet list) back into the app.
  */
-import type { Board, Card, FieldDef, ID, List, Priority, Progress } from "./types";
+import type { BadgeKey, Board, Card, FieldDef, ID, List, Priority, Progress } from "./types";
+import { FEATURES, featureOn, type Feature } from "./features";
 import { useStore } from "./store";
 import {
-  byOrder, describeRecurrence, formatDuration, formatFieldValue, parseDuration, PALETTE, priorityMeta, priorityRank, subtaskIds,
+  byOrder, describeRecurrence, formatDuration, formatFieldValue, parseDuration, GRADIENTS, PALETTE, priorityMeta, priorityRank, subtaskIds,
   trackedMs, uid,
 } from "./utils";
 import type { ImportedBoard } from "./importers";
@@ -35,6 +36,8 @@ export interface AiCard {
   estimate?: string;
   /** The bucket (by name) a new card goes into; otherwise the one picked in Zomello. */
   bucket?: string;
+  /** A cover color, "#rrggbb". */
+  cover?: string;
 }
 
 export interface AiUpdate {
@@ -66,12 +69,50 @@ export interface AiUpdate {
   board?: string;
   archive?: boolean;
   estimate?: string;
+  /** A cover color "#rrggbb", or null to remove it. */
+  cover?: string | null;
 }
+
+/** Changes to the board itself (its name, buckets and labels). */
+export interface AiBoardChanges {
+  title?: string;
+  description?: string;
+  addBuckets?: string[];
+  renameBuckets?: { from: string; to: string }[];
+  /** Archive buckets (and the cards still in them). */
+  archiveBuckets?: string[];
+  /** Bucket names in the order they should be. */
+  bucketOrder?: string[];
+  addLabels?: { name: string; color?: string }[];
+  renameLabels?: { from: string; to?: string; color?: string }[];
+  removeLabels?: string[];
+  /** How the board looks. */
+  look?: AiLook;
+  /** Feature groups to turn on (Settings > Features), for example "looks" or "views". */
+  turnOnFeatures?: string[];
+}
+
+export interface AiLook {
+  color?: string;
+  icon?: string;
+  /** "none", a color "#rrggbb", or "gradient 1" to "gradient 8". */
+  background?: string;
+  columnWidth?: "narrow" | "normal" | "wide";
+  compact?: boolean;
+  labelStyle?: "text" | "bar";
+  /** What cards show: dates, checklist, assignees, priority, description, notes, links, time, attachments, images. */
+  showOnCards?: Record<string, "off" | "icon" | "full">;
+  aging?: boolean;
+}
+
+/** Feature groups the AI may turn on. */
+const AI_FEATURES: Feature[] = ["planning", "linking", "time", "fields", "views", "automation", "looks", "sprints"];
 
 export interface AiReply {
   zomello?: number;
   cards?: AiCard[];
-  board?: { title: string; labels?: { name: string; color?: string }[]; buckets: { title: string; cards?: AiCard[] }[] };
+  board?: { title: string; description?: string; labels?: { name: string; color?: string }[]; buckets: { title: string; cards?: AiCard[] }[] };
+  boardChanges?: AiBoardChanges;
   updates?: AiUpdate[];
 }
 
@@ -88,6 +129,7 @@ const FORMAT_SPEC = `type Card = {
   fields?: { [fieldName: string]: string | number | boolean };
   estimate?: string;           // e.g. "2h", "45m"
   bucket?: string;             // which bucket it goes in, by name
+  cover?: "#rrggbb";           // a colored band on the card
 }`;
 
 const UPDATE_SPEC = `type Update = {
@@ -109,6 +151,26 @@ const UPDATE_SPEC = `type Update = {
   board?: string;              // move to another of my boards, by name
   archive?: boolean;           // put it away (it can be brought back)
   estimate?: string;
+  cover?: "#rrggbb" | null;    // a colored band on the card (null removes it)
+}`;
+
+const BOARD_SPEC = `type BoardChanges = {     // changes to the board itself
+  title?: string; description?: string;          // the board's name and its "About this board" text
+  addBuckets?: string[];
+  renameBuckets?: { from: string; to: string }[];
+  archiveBuckets?: string[];                     // also puts away the cards still in them
+  bucketOrder?: string[];                        // every bucket's name, in the new order
+  addLabels?: { name: string; color?: "#rrggbb" }[];
+  renameLabels?: { from: string; to?: string; color?: "#rrggbb" }[];
+  removeLabels?: string[];
+  look?: {                                       // how the board looks
+    color?: "#rrggbb"; icon?: string;            // icon: one emoji
+    background?: "none" | "#rrggbb" | "gradient 1" … "gradient 8";
+    columnWidth?: "narrow" | "normal" | "wide"; compact?: boolean; labelStyle?: "text" | "bar";
+    showOnCards?: { [part in "dates" | "checklist" | "assignees" | "priority" | "description" | "notes" | "links" | "time" | "attachments" | "images"]?: "off" | "icon" | "full" };
+    aging?: boolean;                             // fade cards nobody touched in a while
+  };
+  turnOnFeatures?: ("planning" | "linking" | "time" | "fields" | "views" | "automation" | "looks" | "sprints")[];  // app features the board needs
 }`;
 
 // ------------------------------------------------------------------ context
@@ -158,6 +220,7 @@ Reply with ONE \`\`\`json code block in this shape:
   "zomello": 1,
   "board": {
     "title": string,
+    "description": string,         // a line or two: what the board is for
     "labels": [ { "name": string, "color": "#rrggbb" } ],
     "buckets": [ { "title": string, "cards": [ Card, ... ] } ]
   }
@@ -169,7 +232,7 @@ Use 3 to 6 buckets that fit the work (e.g. a workflow like To do / Doing / Done,
 }
 
 /** What the AI is asked to do. "add" and "tidy" are for any board; "workorder" is for coding assistants. */
-export type AiTask = "add" | "tidy" | "breakdown" | "prioritize" | "status" | "workorder" | "custom" | "newBoard" | "none";
+export type AiTask = "add" | "tidy" | "reorganize" | "breakdown" | "prioritize" | "status" | "workorder" | "custom" | "newBoard" | "none";
 /** Older name, still used by "Copy work order". */
 export type DelegateTask = AiTask;
 
@@ -201,6 +264,14 @@ export const AI_TASKS: AiTaskInfo[] = [
     ask: tr("Bring these cards up to date with what I tell you below: mark finished cards and checklist items as done, move cards to the right bucket, fix titles and checklists, and add cards that are missing. Leave everything else as it is."),
     replies: true,
     placeholder: tr("e.g. I finished the sign-ups and the logo. The listing is waiting on a reply."),
+  },
+  {
+    id: "reorganize",
+    name: tr("Reorganize"),
+    hint: tr("Buckets, labels, looks and cards, all at once"),
+    ask: tr("Reorganize this board the way I describe below. You can change the board itself (its name, description, buckets, labels and how it looks) as well as any of the cards. Keep the cards' content unless I say otherwise."),
+    replies: true,
+    placeholder: tr("e.g. Split To do into This week and Later, and give every card a label"),
   },
   {
     id: "breakdown",
@@ -310,9 +381,11 @@ ${o.cards.length ? body : ""}${
       ? `
 ## How to answer
 Explain whatever you like, then include ONE \`\`\`json code block with your changes, so I can apply them in one go:
-{ "zomello": 1, "cards": [ Card, ... ], "updates": [ Update, ... ] }
+{ "zomello": 1, "boardChanges": BoardChanges, "cards": [ Card, ... ], "updates": [ Update, ... ] }
 
-"cards" are new cards to add${list ? ` (they go in "${list.title}" unless you give a bucket)` : ""}. "updates" change cards that already exist. Leave out either one if you don't need it.
+"boardChanges" changes the board itself. "cards" are new cards to add${list ? ` (they go in "${list.title}" unless you give a bucket)` : ""}. "updates" change cards that already exist. Leave out any of them you don't need. Board changes happen first, so new cards and moves can use new or renamed buckets.
+
+${BOARD_SPEC}
 
 ${FORMAT_SPEC}
 
@@ -456,6 +529,157 @@ export function summarizeReply(r: AiReply) {
     cards: count(r.cards),
     board: r.board ? { title: r.board.title, buckets: r.board.buckets.length, cards: r.board.buckets.reduce((n, b) => n + count(b.cards), 0) } : null,
     updates: r.updates?.length ?? 0,
+    boardChanges: r.boardChanges ? Object.values(r.boardChanges).filter((v) => v !== undefined && (!Array.isArray(v) || v.length)).length : 0,
+  };
+}
+
+function withoutDates(r: AiReply): AiReply {
+  const card = (c: AiCard): AiCard => ({ ...asCard(c), start: undefined, due: undefined, subtasks: asCard(c).subtasks?.map(card) });
+  return {
+    ...r,
+    cards: r.cards?.map(card),
+    board: r.board && { ...r.board, buckets: r.board.buckets.map((b) => ({ ...b, cards: b.cards?.map(card) })) },
+    updates: r.updates?.map((u) => ({ ...u, due: undefined, addSubtasks: u.addSubtasks?.map(card) })),
+  };
+}
+
+// ------------------------------------------------------------------ what a reply will do
+
+export interface AiChange {
+  /** Pass the keys you want to `pickReply`. */
+  key: string;
+  group: "newBoard" | "board" | "new" | "cards" | "problem";
+  text: string;
+}
+
+const q = (s: string) => `“${s}”`;
+
+/** Every change a reply makes, one line each, so people can see (and untick) them before applying. */
+export function describeReply(r: AiReply, boardId: ID | null): AiChange[] {
+  const { data } = useStore.getState();
+  const out: AiChange[] = [];
+  if (r.board) {
+    const n = r.board.buckets.reduce((k, b) => k + (b.cards?.length ?? 0), 0);
+    out.push({
+      key: "nb",
+      group: "newBoard",
+      text: tr("New board {title}: {buckets}, {cards}", {
+        title: q(r.board.title || tr("New board")),
+        buckets: r.board.buckets.map((b) => b.title).join(", "),
+        cards: n === 1 ? tr("1 card") : tr("{n} cards", { n }),
+      }),
+    });
+  }
+  const b = r.boardChanges;
+  if (b && boardId) {
+    if (b.title) out.push({ key: "bc:title", group: "board", text: tr("Rename the board to {title}", { title: q(b.title) }) });
+    if (b.description !== undefined) out.push({ key: "bc:description", group: "board", text: tr("Change “About this board”") });
+    (b.addBuckets ?? []).forEach((n, i) => out.push({ key: `bc:ab:${i}`, group: "board", text: tr("Add the bucket {name}", { name: q(n) }) }));
+    (b.renameBuckets ?? []).forEach((x, i) => out.push({ key: `bc:rb:${i}`, group: "board", text: tr("Rename the bucket {from} to {to}", { from: q(x.from), to: q(x.to) }) }));
+    (b.archiveBuckets ?? []).forEach((n, i) => {
+      const l = liveLists(boardId).find((x) => sameName(x.title, n));
+      const k = l ? Object.values(data.cards).filter((c) => c.listId === l.id && !c.archived).length : 0;
+      out.push({ key: `bc:xb:${i}`, group: "board", text: k ? tr("Archive the bucket {name} and its {count}", { name: q(n), count: k === 1 ? tr("1 card") : tr("{n} cards", { n: k }) }) : tr("Archive the bucket {name}", { name: q(n) }) });
+    });
+    if (b.bucketOrder?.length) out.push({ key: "bc:order", group: "board", text: tr("Put the buckets in this order: {order}", { order: b.bucketOrder.join(", ") }) });
+    (b.addLabels ?? []).forEach((l, i) => out.push({ key: `bc:al:${i}`, group: "board", text: tr("Add the label {name}", { name: q(l.name) }) }));
+    (b.renameLabels ?? []).forEach((l, i) => out.push({ key: `bc:rl:${i}`, group: "board", text: l.to ? tr("Rename the label {from} to {to}", { from: q(l.from), to: q(l.to) }) : tr("Change the color of the label {name}", { name: q(l.from) }) }));
+    (b.removeLabels ?? []).forEach((n, i) => out.push({ key: `bc:xl:${i}`, group: "board", text: tr("Remove the label {name}", { name: q(n) }) }));
+    if (b.look && Object.keys(b.look).length) {
+      const l = b.look;
+      const bits = [
+        l.color && tr("color"),
+        l.icon !== undefined && (l.icon ? tr("icon {icon}", { icon: l.icon }) : tr("no icon")),
+        l.background && tr("background"),
+        l.columnWidth && (l.columnWidth === "wide" ? tr("wide buckets") : l.columnWidth === "narrow" ? tr("narrow buckets") : tr("normal buckets")),
+        l.compact !== undefined && (l.compact ? tr("compact cards") : tr("roomy cards")),
+        l.labelStyle && (l.labelStyle === "bar" ? tr("labels as bars") : tr("labels as text")),
+        l.showOnCards && Object.keys(l.showOnCards).length && tr("what cards show"),
+        l.aging !== undefined && (l.aging ? tr("fade untouched cards") : tr("don't fade cards")),
+      ].filter(Boolean);
+      if (bits.length) out.push({ key: "bc:look", group: "board", text: tr("Change how the board looks: {what}", { what: bits.join(", ") }) });
+    }
+    const feats = (b.turnOnFeatures ?? []).filter((f) => AI_FEATURES.includes(f as Feature) && !featureOn(data.settings, f as Feature));
+    if (feats.length)
+      out.push({ key: "bc:features", group: "board", text: tr("Turn on in Settings > Features: {list}", { list: feats.map((f) => FEATURES.find((x) => x.id === f)?.name ?? f).join(", ") }) });
+  }
+  (r.cards ?? []).forEach((raw, i) => {
+    const c = asCard(raw);
+    const bits = [
+      c.bucket && tr("in {bucket}", { bucket: q(c.bucket) }),
+      c.checklist?.length && (c.checklist.length === 1 ? tr("1 checklist item") : tr("{n} checklist items", { n: c.checklist.length })),
+      c.subtasks?.length && (c.subtasks.length === 1 ? tr("1 sub-task") : tr("{n} sub-tasks", { n: c.subtasks.length })),
+    ].filter(Boolean);
+    out.push({ key: `c:${i}`, group: "new", text: `${q(String(c.title ?? tr("Untitled")))}${bits.length ? ` (${bits.join(", ")})` : ""}` });
+  });
+  const scope = Object.values(data.cards).filter((c) => !boardId || c.boardId === boardId);
+  (r.updates ?? []).forEach((u, i) => {
+    const card = findCard(scope, u);
+    if (!card) return out.push({ key: `u:${i}`, group: "problem", text: tr("Can't find the card {name}, so it's skipped", { name: q(String(u.card ?? u.title ?? u.id ?? "?")) }) });
+    out.push({ key: `u:${i}`, group: "cards", text: `${q(card.title)}: ${updateWords(u, card).join(", ") || tr("nothing to change")}` });
+  });
+  return out;
+}
+
+function updateWords(u: AiUpdate, card: Card): string[] {
+  const w: (string | false | undefined)[] = [];
+  if (u.title && u.title !== card.title) w.push(tr("rename to {title}", { title: q(u.title) }));
+  if (u.progress && PROG.has(u.progress) && u.progress !== card.progress)
+    w.push(u.progress === "completed" ? tr("mark done") : tr("set to {status}", { status: PROGRESS_NAMES()[u.progress] }));
+  if (u.board) w.push(tr("move to the board {board}", { board: q(u.board) }) + (u.bucket ? `: ${u.bucket}` : ""));
+  else if (u.bucket) w.push(tr("move to {bucket}", { bucket: q(u.bucket) }));
+  if (u.archive) w.push(tr("archive"));
+  if (u.priority && PRI.has(u.priority)) w.push(tr("priority {p}", { p: priorityMeta(u.priority).name.toLowerCase() }));
+  if (u.due !== undefined) w.push(u.due ? tr("due {date}", { date: String(u.due).slice(0, 10) }) : tr("no due date"));
+  if (u.description !== undefined) w.push(tr("new description"));
+  if (u.appendDescription) w.push(tr("add to the description"));
+  if (u.labels) w.push(tr("labels: {list}", { list: u.labels.join(", ") || tr("none") }));
+  if (u.addLabels?.length) w.push(tr("add labels: {list}", { list: u.addLabels.join(", ") }));
+  if (u.assignees) w.push(tr("assigned: {list}", { list: u.assignees.join(", ") || tr("nobody") }));
+  const k = (xs?: unknown[]) => xs?.length ?? 0;
+  if (u.checklist) w.push(k(u.checklist) === 1 ? tr("new checklist (1 item)") : tr("new checklist ({n} items)", { n: k(u.checklist) }));
+  if (k(u.checkItems)) w.push(k(u.checkItems) === 1 ? tr("tick 1 checklist item") : tr("tick {n} checklist items", { n: k(u.checkItems) }));
+  if (k(u.uncheckItems)) w.push(k(u.uncheckItems) === 1 ? tr("untick 1 checklist item") : tr("untick {n} checklist items", { n: k(u.uncheckItems) }));
+  if (k(u.removeChecklist)) w.push(k(u.removeChecklist) === 1 ? tr("remove 1 checklist item") : tr("remove {n} checklist items", { n: k(u.removeChecklist) }));
+  if (k(u.addChecklist)) w.push(k(u.addChecklist) === 1 ? tr("add 1 checklist item") : tr("add {n} checklist items", { n: k(u.addChecklist) }));
+  if (k(u.addSubtasks)) w.push(k(u.addSubtasks) === 1 ? tr("add 1 sub-task") : tr("add {n} sub-tasks", { n: k(u.addSubtasks) }));
+  if (u.estimate) w.push(tr("estimate {e}", { e: u.estimate }));
+  if (u.note) w.push(tr("add a note"));
+  if (u.cover !== undefined) w.push(u.cover ? tr("cover color") : tr("no cover"));
+  return w.filter((x): x is string => !!x);
+}
+
+const PROGRESS_NAMES = (): Record<Progress, string> => ({
+  notStarted: tr("Not started"),
+  inProgress: tr("In progress"),
+  waiting: tr("Waiting"),
+  onHold: tr("On hold"),
+  completed: tr("Completed"),
+});
+
+/** Only the parts of a reply whose keys (from `describeReply`) are in `keep`. */
+export function pickReply(r: AiReply, keep: Set<string>): AiReply {
+  const b = r.boardChanges;
+  const pick = <T,>(xs: T[] | undefined, prefix: string) => xs?.filter((_, i) => keep.has(`${prefix}${i}`));
+  return {
+    board: r.board && keep.has("nb") ? r.board : undefined,
+    boardChanges: b
+      ? {
+          title: keep.has("bc:title") ? b.title : undefined,
+          description: keep.has("bc:description") ? b.description : undefined,
+          addBuckets: pick(b.addBuckets, "bc:ab:"),
+          renameBuckets: pick(b.renameBuckets, "bc:rb:"),
+          archiveBuckets: pick(b.archiveBuckets, "bc:xb:"),
+          bucketOrder: keep.has("bc:order") ? b.bucketOrder : undefined,
+          addLabels: pick(b.addLabels, "bc:al:"),
+          renameLabels: pick(b.renameLabels, "bc:rl:"),
+          removeLabels: pick(b.removeLabels, "bc:xl:"),
+          look: keep.has("bc:look") ? b.look : undefined,
+          turnOnFeatures: keep.has("bc:features") ? b.turnOnFeatures : undefined,
+        }
+      : undefined,
+    cards: pick(r.cards, "c:"),
+    updates: pick(r.updates, "u:"),
   };
 }
 
@@ -510,6 +734,7 @@ function cardPatch(boardId: ID, c: AiCard): Partial<Card> {
     ),
     fields: fieldValues(boardId, c.fields),
     estimate: c.estimate ? parseDuration(c.estimate) : null,
+    ...(c.cover && /^#[0-9a-f]{6}$/i.test(c.cover) ? { cover: c.cover } : {}),
   };
 }
 
@@ -531,6 +756,74 @@ function createAiCard(listId: ID, c: AiCard): [ID, number] {
   return [id, n];
 }
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === String(b).trim().toLowerCase();
+
+function applyBoardChanges(boardId: ID, b: AiBoardChanges, res: ApplyResult) {
+  const st = () => useStore.getState();
+  const board = st().data.boards[boardId];
+  const patch: Partial<Board> = {};
+  if (b.title?.trim()) patch.title = b.title.trim().slice(0, 200);
+  if (b.description !== undefined) patch.description = String(b.description);
+  let labels = board.labels;
+  for (const l of b.addLabels ?? [])
+    if (l?.name && !labels.some((x) => sameName(x.name, l.name))) labels = [...labels, { id: uid(), name: l.name, color: l.color ?? PALETTE[labels.length % PALETTE.length] }];
+  for (const l of b.renameLabels ?? []) {
+    const found = labels.find((x) => sameName(x.name, l.from));
+    if (!found) res.missing.push(l.from);
+    else labels = labels.map((x) => (x === found ? { ...x, ...(l.to ? { name: l.to } : {}), ...(l.color ? { color: l.color } : {}) } : x));
+  }
+  const removed = labels.filter((x) => (b.removeLabels ?? []).some((n) => sameName(x.name, n))).map((x) => x.id);
+  if (removed.length) labels = labels.filter((x) => !removed.includes(x.id));
+  if (labels !== board.labels) patch.labels = labels;
+  const look = b.look;
+  if (look) {
+    const hex = (v?: string) => (v && /^#[0-9a-f]{6}$/i.test(v.trim()) ? v.trim() : undefined);
+    if (hex(look.color)) patch.color = hex(look.color);
+    if (look.icon !== undefined) patch.icon = look.icon ? [...String(look.icon)].slice(0, 2).join("") : null;
+    if (look.background) {
+      const g = String(look.background).match(/gradient\s*(\d)/i);
+      if (/^none$/i.test(look.background)) patch.background = { type: "none" };
+      else if (g && GRADIENTS[Number(g[1]) - 1]) patch.background = { type: "gradient", value: GRADIENTS[Number(g[1]) - 1] };
+      else if (hex(look.background)) patch.background = { type: "color", value: hex(look.background)! };
+    }
+    const display = { ...board.display, badges: { ...board.display.badges } };
+    if (look.columnWidth && ["narrow", "normal", "wide"].includes(look.columnWidth)) display.columnWidth = look.columnWidth;
+    if (typeof look.compact === "boolean") display.compact = look.compact;
+    if (look.labelStyle === "text" || look.labelStyle === "bar") display.labelStyle = look.labelStyle;
+    if (typeof look.aging === "boolean") display.aging = look.aging;
+    for (const [k, v] of Object.entries(look.showOnCards ?? {}))
+      if (k in display.badges && (v === "off" || v === "icon" || v === "full")) display.badges[k as BadgeKey] = v;
+    if (JSON.stringify(display) !== JSON.stringify(board.display)) patch.display = display;
+  }
+  if (Object.keys(patch).length) st().updateBoard(boardId, patch);
+  const on = (b.turnOnFeatures ?? []).filter((f): f is Feature => AI_FEATURES.includes(f as Feature));
+  if (on.length) st().updateSettings({ features: { ...st().data.settings.features, ...Object.fromEntries(on.map((f) => [f, true])) } });
+  // Cards lose labels that are gone.
+  if (removed.length)
+    for (const c of Object.values(st().data.cards))
+      if (c.boardId === boardId && c.labelIds.some((id) => removed.includes(id))) st().updateCard(c.id, { labelIds: c.labelIds.filter((id) => !removed.includes(id)) });
+
+  for (const name of b.addBuckets ?? []) if (name?.trim() && !liveLists(boardId).some((l) => sameName(l.title, name))) st().createList(boardId, name.trim().slice(0, 200));
+  for (const r of b.renameBuckets ?? []) {
+    const l = liveLists(boardId).find((x) => sameName(x.title, r.from));
+    if (l && r.to?.trim()) st().updateList(l.id, { title: r.to.trim().slice(0, 200) });
+    else if (!l) res.missing.push(r.from);
+  }
+  for (const name of b.archiveBuckets ?? []) {
+    const l = liveLists(boardId).find((x) => sameName(x.title, name));
+    if (l) st().updateList(l.id, { archived: true });
+    else res.missing.push(name);
+  }
+  if (b.bucketOrder?.length) {
+    const lists = liveLists(boardId);
+    const rank = (t: string) => {
+      const i = b.bucketOrder!.findIndex((n) => sameName(n, t));
+      return i < 0 ? b.bucketOrder!.length : i;
+    };
+    [...lists].sort((x, y) => rank(x.title) - rank(y.title) || x.order - y.order).forEach((l, i) => l.order !== i && st().updateList(l.id, { order: i }));
+  }
+}
+
 export interface ApplyResult {
   created: number;
   updated: number;
@@ -540,6 +833,8 @@ export interface ApplyResult {
 
 export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID | null }): ApplyResult {
   const st = useStore.getState();
+  // "Never let the AI set dates" holds whatever the answer says.
+  if (st.data.settings.aiNoDates) r = withoutDates(r);
   const res: ApplyResult = { created: 0, updated: 0, missing: [] };
 
   if (r.board) {
@@ -556,8 +851,11 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
     r.board.buckets.forEach((b, i) => {
       for (const c of b.cards ?? []) res.created += createAiCard(lists[i].id, c)[1];
     });
+    if (r.board.description) useStore.getState().updateBoard(boardId, { description: String(r.board.description) });
     res.boardId = boardId;
   }
+
+  if (r.boardChanges && target.boardId) applyBoardChanges(target.boardId, r.boardChanges, res);
 
   if (r.cards?.length) {
     const listId = target.listId ?? (target.boardId ? liveLists(target.boardId)[0]?.id : undefined);
@@ -611,6 +909,8 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
         if (l) patch.listId = l.id;
       }
       if (u.archive === true) patch.archived = true;
+      if (u.cover === null) patch.cover = null;
+      else if (u.cover && /^#[0-9a-f]{6}$/i.test(u.cover)) patch.cover = u.cover;
       // Linked sub-task items tick their card, the same as clicking them.
       const linked = u.checkItems?.length
         ? cur.checklist.filter((i) => i.cardId && !i.done && u.checkItems!.some((t) => same(i.text, t) || same(st.data.cards[i.cardId!]?.title ?? "", t)))

@@ -5,7 +5,7 @@ import { useStore, type AiDialogState } from "../store";
 import type { Card, ID } from "../types";
 import { byOrder, matchesFilter, plural } from "../utils";
 import { exportFile } from "../storage";
-import { AI_TASKS, applyReply, buildPrompt, parseReply, promptNewBoard, summarizeReply, type AiReply, type AiTask } from "../ai";
+import { AI_TASKS, applyReply, buildPrompt, describeReply, parseReply, pickReply, promptNewBoard, type AiChange, type AiReply, type AiTask } from "../ai";
 import { readClipboard } from "../cardClipboard";
 import { copyText } from "../clipboard";
 import { Modal } from "./ui";
@@ -13,15 +13,36 @@ import { tr, trx, format } from "../i18n";
 
 type Scope = "board" | "list" | "filtered" | "cards";
 
-/** Options people set once and expect to stay (kept on this device). */
+/** Options people set once and expect to stay (kept on this device). "Never set dates" is a setting, so it syncs. */
 const OPTIONS_KEY = "zomello-ai-options";
-function savedOptions(): { noDates: boolean; onlyLabels: boolean; done: boolean } {
+function savedOptions(): { onlyLabels: boolean; done: boolean } {
   try {
-    return { noDates: false, onlyLabels: false, done: false, ...JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "{}") };
+    const o = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "{}");
+    return { onlyLabels: !!o.onlyLabels, done: !!o.done };
   } catch {
-    return { noDates: false, onlyLabels: false, done: false };
+    return { onlyLabels: false, done: false };
   }
 }
+/** The last thing asked on each board, to start there next time. */
+const TASKS_KEY = "zomello-ai-task";
+function lastTask(boardId?: ID): AiTask | undefined {
+  try {
+    const t = JSON.parse(localStorage.getItem(TASKS_KEY) ?? "{}")[boardId ?? ""];
+    return AI_TASKS.some((x) => x.id === t) ? t : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function rememberTask(boardId: ID | undefined, task: AiTask) {
+  if (!boardId || task === "newBoard") return;
+  try {
+    localStorage.setItem(TASKS_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(TASKS_KEY) ?? "{}"), [boardId]: task }));
+  } catch {
+    /* private mode */
+  }
+}
+/** Past this many tokens, some free assistants cut the text off. */
+const LONG = 30_000;
 
 /**
  * Ask AI: one page, top to bottom. Pick what the AI should do and which cards, copy the text into any
@@ -33,8 +54,11 @@ export function AiDialog({ init }: { init: AiDialogState }) {
   const boards = useMemo(() => Object.values(data.boards).filter((b) => !b.archived).sort(byOrder), [data.boards]);
 
   const [task, setTask] = useState<AiTask>(
-    init.task ?? (init.mode === "board" || !init.boardId ? "newBoard" : init.cardIds?.length ? "tidy" : init.tab === "export" ? "tidy" : "add"),
+    init.reply || init.cardIds?.length || init.task === "newBoard" || init.mode === "board" || !init.boardId
+      ? (init.task ?? (init.mode === "board" || !init.boardId ? "newBoard" : "tidy"))
+      : (lastTask(init.boardId) ?? init.task ?? "add"),
   );
+  const noDates = useStore((s) => !!s.data.settings.aiNoDates);
   const [boardId, setBoardId] = useState<ID | undefined>(init.boardId ?? boards[0]?.id);
   const lists = useMemo(
     () => Object.values(data.lists).filter((l) => l.boardId === boardId && !l.archived).sort(byOrder),
@@ -45,6 +69,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
   const effList = lists.some((l) => l.id === listId) ? listId : lists[0]?.id;
   const [request, setRequest] = useState("");
   const [opts, setOpts] = useState(savedOptions);
+  const options = { noDates, onlyLabels: opts.onlyLabels };
   const setOpt = (k: keyof typeof opts, v: boolean) => {
     const next = { ...opts, [k]: v };
     setOpts(next);
@@ -83,7 +108,7 @@ export function AiDialog({ init }: { init: AiDialogState }) {
         : `${data.boards[boardId ?? ""]?.title ?? ""}${scope === "filtered" ? tr(" (filtered)") : ""}`;
 
   const prompt = useMemo(() => {
-    if (newBoard) return promptNewBoard(request, { noDates: opts.noDates });
+    if (newBoard) return promptNewBoard(request, { noDates });
     if (!boardId) return "";
     return buildPrompt({
       task,
@@ -92,11 +117,14 @@ export function AiDialog({ init }: { init: AiDialogState }) {
       request,
       scope: scopeName,
       listId: scope === "list" ? effList : lists[0]?.id,
-      options: { noDates: opts.noDates, onlyLabels: opts.onlyLabels },
+      options,
     });
-  }, [newBoard, task, boardId, cards, request, scopeName, scope, effList, lists, opts.noDates, opts.onlyLabels]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newBoard, task, boardId, cards, request, scopeName, scope, effList, lists, noDates, opts.onlyLabels]);
+  const tokens = Math.ceil(prompt.length / 4);
 
   const copy = async () => {
+    rememberTask(boardId, task);
     await copyText(prompt, info.replies ? tr("Copied. Paste it into your AI, then paste its answer below.") : tr("Copied. Paste it into your AI."));
     setCopied(true);
     if (info.replies) requestAnimationFrame(() => replyRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -187,8 +215,9 @@ export function AiDialog({ init }: { init: AiDialogState }) {
                 <input type="checkbox" checked={opts.done} onChange={(e) => setOpt("done", e.target.checked)} />{" "}{tr("Include finished cards")}
               </label>
             )}
-            <label className="check-row">
-              <input type="checkbox" checked={opts.noDates} onChange={(e) => setOpt("noDates", e.target.checked)} />{" "}{tr("Don't set dates")}
+            <label className="check-row" title={tr("Stays on until you turn it off. Dates in an AI's answer are left out.")}>
+              <input type="checkbox" checked={noDates} onChange={(e) => useStore.getState().updateSettings({ aiNoDates: e.target.checked || undefined })} />{" "}
+              {tr("Never let the AI set dates")}
             </label>
             {!newBoard && (
               <label className="check-row">
@@ -221,12 +250,18 @@ export function AiDialog({ init }: { init: AiDialogState }) {
                 : cards.length === 1
                   ? tr("1 card included.")
                   : tr("{cardsCount} cards included.", { cardsCount: cards.length })}{" "}
-              {trx("~{ceil} tokens", { ceil: Math.ceil(prompt.length / 4).toLocaleString() })}
+              {trx("~{ceil} tokens", { ceil: tokens.toLocaleString() })}
             </span>
             <button className="btn ghost sm" aria-expanded={showText} onClick={() => setShowText(!showText)}>
               {showText ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {tr("See the text")}
             </button>
           </div>
+          {tokens > LONG && (
+            <p className="warn-text small">
+              <AlertTriangle size={13} />{" "}
+              {tr("That's a lot of text: some free assistants cut it off. Pick one bucket, or leave out finished cards.")}
+            </p>
+          )}
           {showText && <textarea className="ai-text" readOnly value={prompt} spellCheck={false} onFocus={(e) => e.target.select()} />}
           <p className="muted small">{tr("Works with any assistant: ChatGPT, Claude, Gemini, Copilot or one on your own computer.")}</p>
         </section>
@@ -248,6 +283,14 @@ export function AiDialog({ init }: { init: AiDialogState }) {
     </Modal>
   );
 }
+
+const GROUPS: [AiChange["group"], () => string][] = [
+  ["newBoard", () => tr("New board")],
+  ["board", () => tr("The board")],
+  ["new", () => tr("New cards")],
+  ["cards", () => tr("Changes to cards")],
+  ["problem", () => tr("Skipped")],
+];
 
 function ReplyStep({
   init,
@@ -289,10 +332,26 @@ function ReplyStep({
       return { error: e instanceof Error ? e.message : String(e) };
     }
   }, [text]);
-  const sum = parsed.reply && summarizeReply(parsed.reply);
-  const needsBoard = !!sum && (sum.cards > 0 || sum.updates > 0);
+  const changes = useMemo(() => (parsed.reply ? describeReply(parsed.reply, boardId ?? null) : []), [parsed.reply, boardId, data]);
+  // Everything is ticked to begin with; untick what shouldn't happen.
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  useEffect(() => setSkipped(new Set()), [parsed.reply]);
+  const chosen = changes.filter((c) => c.group !== "problem" && !skipped.has(c.key));
+  const toggle = (key: string) => setSkipped((s) => {
+    const n = new Set(s);
+    if (n.has(key)) n.delete(key);
+    else n.add(key);
+    return n;
+  });
+  const needsBoard = changes.some((c) => c.group !== "newBoard");
   // New cards that don't say which bucket they go in.
-  const unplaced = parsed.reply?.cards?.some((c) => typeof c === "string" || !c.bucket || !lists.some((l) => l.title.toLowerCase() === String(c.bucket).toLowerCase())) ?? false;
+  const bucketNames = useMemo(() => {
+    const bc = parsed.reply?.boardChanges;
+    return new Set(
+      [...lists.map((l) => l.title), ...(bc?.addBuckets ?? []), ...(bc?.renameBuckets ?? []).map((r) => r.to)].filter(Boolean).map((n) => String(n).trim().toLowerCase()),
+    );
+  }, [lists, parsed.reply]);
+  const unplaced = (parsed.reply?.cards ?? []).some((c, i) => !skipped.has(`c:${i}`) && (typeof c === "string" || !c.bucket || !bucketNames.has(String(c.bucket).trim().toLowerCase())));
 
   const pasteFromClipboard = async () => {
     const t = await readClipboard();
@@ -307,12 +366,8 @@ function ReplyStep({
     if (!parsed.reply) return;
     const st = useStore.getState();
     try {
-      const res = applyReply(parsed.reply, { boardId: boardId ?? null, listId: effList ?? null });
-      const parts = [
-        res.created && (res.created === 1 ? tr("1 card added") : tr("{created} cards added", { created: res.created })),
-        res.updated && tr("{updated} updated", { updated: res.updated }),
-      ].filter(Boolean);
-      st.toast(tr("AI reply applied: {n}", { n: parts.join(", ") || tr("nothing to change") }), { undo: true });
+      const res = applyReply(pickReply(parsed.reply, new Set(chosen.map((c) => c.key))), { boardId: boardId ?? null, listId: effList ?? null });
+      st.toast(chosen.length === 1 ? tr("Applied 1 change") : tr("Applied {n} changes", { n: chosen.length }), { undo: true });
       if (res.missing.length)
         st.toast(
           res.missing.length > 1
@@ -352,19 +407,30 @@ function ReplyStep({
           <AlertTriangle size={13} /> {parsed.error}
         </p>
       )}
-      {sum && (
+      {parsed.reply && (
         <div className="ai-preview">
           <b>{tr("This will:")}</b>
-          <ul>
-            {sum.board && (
-              <li>
-                {trx("Create a new board “{title}” with {buckets} buckets and {cards} cards", { title: sum.board.title, buckets: sum.board.buckets, cards: sum.board.cards })}
-              </li>
-            )}
-            {sum.cards > 0 && <li>{sum.cards === 1 ? tr("Add 1 card") : tr("Add {cards} cards", { cards: sum.cards })}</li>}
-            {sum.updates > 0 && <li>{sum.updates === 1 ? tr("Change 1 card that's already there") : tr("Change {updates} cards that are already there", { updates: sum.updates })}</li>}
-            {!sum.board && !sum.cards && !sum.updates && <li>{tr("No cards or changes were found.")}</li>}
-          </ul>
+          {!changes.length && <p className="muted small">{tr("No cards or changes were found.")}</p>}
+          {GROUPS.map(([group, title]) => {
+            const items = changes.filter((c) => c.group === group);
+            if (!items.length) return null;
+            return (
+              <div key={group} className="ai-group">
+                <div className="cf-name">{title()}</div>
+                {items.map((c) =>
+                  c.group === "problem" ? (
+                    <p key={c.key} className="warn-text small">
+                      <AlertTriangle size={13} /> {c.text}
+                    </p>
+                  ) : (
+                    <label key={c.key} className="check-row ai-change">
+                      <input type="checkbox" checked={!skipped.has(c.key)} onChange={() => toggle(c.key)} /> <span>{c.text}</span>
+                    </label>
+                  ),
+                )}
+              </div>
+            );
+          })}
           {needsBoard && (
             <div className="row gap wrap">
               {!askedBoard && (
@@ -379,7 +445,7 @@ function ReplyStep({
                   </select>
                 </label>
               )}
-              {sum.cards > 0 && unplaced && (
+              {unplaced && (
                 <label className="field grow">
                   <span className="cf-name">{tr("Put new cards in")}</span>
                   <select value={effList} onChange={(e) => setListId(e.target.value)}>
@@ -393,9 +459,14 @@ function ReplyStep({
               )}
             </div>
           )}
-          <div className="row end">
-            <button className="btn primary" disabled={!sum.board && !sum.cards && !sum.updates} onClick={apply}>
-              <Wand2 size={14} />{" "}{tr("Apply")}
+          <div className="row end gap">
+            {changes.length > 1 && (
+              <span className="muted small grow">
+                {tr("{n} of {total} ticked", { n: chosen.length, total: changes.filter((c) => c.group !== "problem").length })}
+              </span>
+            )}
+            <button className="btn primary" disabled={!chosen.length} onClick={apply}>
+              <Wand2 size={14} />{" "}{chosen.length === 1 ? tr("Apply 1 change") : tr("Apply {n} changes", { n: chosen.length })}
             </button>
           </div>
         </div>

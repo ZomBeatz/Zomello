@@ -78,6 +78,58 @@ describe("applying an AI answer", () => {
   });
 });
 
+describe("full control of a board", () => {
+  it("changes buckets, labels and looks, turns on features, and lists every change", () => {
+    const b = board("Messy");
+    st().updateBoard(b.id, { labels: [{ id: "old", name: "Old", color: "#000000" }] });
+    const c = st().createCard(b.todo, "Card", { labelIds: ["old"] });
+    st().updateSettings({ features: { ...st().data.settings.features, looks: false } });
+    const r = {
+      boardChanges: {
+        title: "Tidy",
+        addBuckets: ["Later"],
+        renameBuckets: [{ from: "To do", to: "This week" }],
+        bucketOrder: ["Later", "This week", "In progress", "Done"],
+        addLabels: [{ name: "Website", color: "#0ea5e9" }],
+        removeLabels: ["Old"],
+        look: { icon: "🚀", background: "gradient 2", compact: true, showOnCards: { dates: "off" as const } },
+        turnOnFeatures: ["looks", "chat"],
+      },
+      updates: [{ id: ai.shortId(c), cover: "#ff0000", bucket: "Later" }],
+    };
+    const changes = ai.describeReply(r, b.id);
+    expect(changes.filter((x) => x.group === "board")).toHaveLength(8);
+    ai.applyReply(ai.pickReply(r, new Set(changes.map((x) => x.key))), { boardId: b.id, listId: null });
+    const now = st().data.boards[b.id];
+    expect(now.title).toBe("Tidy");
+    expect(now.labels.map((l) => l.name)).toEqual(["Website"]);
+    expect(now).toMatchObject({ icon: "🚀", background: { type: "gradient" }, display: { compact: true, badges: { dates: "off" } } });
+    const lists = Object.values(st().data.lists).filter((l) => l.boardId === b.id && !l.archived).sort((x, y) => x.order - y.order);
+    expect(lists.map((l) => l.title)).toEqual(["Later", "This week", "In progress", "Done"]);
+    expect(card(c)).toMatchObject({ labelIds: [], cover: "#ff0000", listId: lists[0].id });
+    // Only the feature groups the AI may touch.
+    expect(st().data.settings.features?.looks).toBe(true);
+  });
+
+  it("applies only the changes left ticked", () => {
+    const b = board("Pick");
+    const r = { cards: [{ title: "Keep" }, { title: "Skip" }], boardChanges: { title: "Nope" } };
+    ai.applyReply(ai.pickReply(r, new Set(["c:0"])), { boardId: b.id, listId: b.todo });
+    const titles = Object.values(st().data.cards).filter((c) => c.boardId === b.id).map((c) => c.title);
+    expect(titles).toEqual(["Keep"]);
+    expect(st().data.boards[b.id].title).toBe("Pick");
+  });
+
+  it("never sets dates when that's turned off, whatever the answer says", () => {
+    const b = board("No dates");
+    const c = st().createCard(b.todo, "Undated");
+    st().updateSettings({ aiNoDates: true });
+    ai.applyReply({ cards: [{ title: "New", due: "2027-01-01", start: "2026-12-30", subtasks: [{ title: "Sub", due: "2027-01-02" }] }], updates: [{ id: ai.shortId(c), due: "2027-01-05" }] }, { boardId: b.id, listId: b.todo });
+    expect(Object.values(st().data.cards).filter((x) => x.boardId === b.id).every((x) => !x.dueDate && !x.startDate)).toBe(true);
+    st().updateSettings({ aiNoDates: undefined });
+  });
+});
+
 describe("copying and moving cards between boards", () => {
   it("copies keep their title on another board, and the originals stay", () => {
     const a = board("A");
