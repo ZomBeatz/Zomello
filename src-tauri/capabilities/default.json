@@ -46,6 +46,7 @@
     "allow-places-save-boards",
     "allow-places-save-list",
     "allow-open-server-window",
+    "allow-show-own-boards",
     "allow-list-backups",
     "allow-read-backup",
     "allow-data-location",
