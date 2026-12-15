@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays } from "date-fns";
-import { AlertTriangle, Bot, CalendarClock, CheckCircle2, FileUp, FolderOpen, Globe, LayoutTemplate, Mail, Plus, Sparkles, Sun, Timer, Users } from "lucide-react";
+import { AlertTriangle, Bot, CalendarClock, CheckCircle2, FileUp, FolderOpen, Globe, LayoutTemplate, Lightbulb, Mail, Plus, Sparkles, Sun, Timer, Users } from "lucide-react";
 import { openBoardWindow } from "../windows";
 import type { Card } from "../types";
 import { useStore } from "../store";
@@ -13,6 +13,7 @@ import { answerInvitation, useInvites } from "../invites";
 import { FEATURES, featureOn, useFeature } from "../features";
 import { isServer, loadData as serverLoadData, OPEN_BOARDS_EVENT, openBoards, type OpenBoard } from "../server";
 import { toggleDone } from "../blocked";
+import { tipOfTheDay } from "../tips";
 import { plural, tr, trx } from "../i18n";
 
 export function HomePage() {
@@ -122,6 +123,7 @@ export function HomePage() {
 
       <Invitations />
       <DiscoverFeatures />
+      <TipOfTheDay />
       <div className="home-grid">
         {sections.map((s) => (
           <section key={s.title} className={`panel ${s.tone ?? ""}`}>
@@ -366,6 +368,43 @@ function DiscoverFeatures() {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** One "Did you know?" a day, for features that are on but easy to miss (tips.ts). */
+function TipOfTheDay() {
+  const settings = useStore((s) => s.data.settings);
+  const [skip, setSkip] = useState(0);
+  if (settings.hiddenIntros?.includes("tips")) return null;
+  const tip = tipOfTheDay(settings, skip);
+  if (!tip) return null;
+  const st = useStore.getState();
+  return (
+    <section className="panel tip-of-day" aria-live="polite">
+      <Lightbulb size={16} className="tip-icon" />
+      <p className="grow">
+        <b>{tr("Did you know?")}</b>{" "}{tip.text}
+      </p>
+      <div className="row gap-sm wrap tip-actions">
+        {tip.show && (
+          <button className="btn sm" onClick={tip.show.run}>
+            {tip.show.label}
+          </button>
+        )}
+        <button className="btn sm ghost" onClick={() => setSkip((n) => n + 1)}>
+          {tr("Next tip")}
+        </button>
+        <button
+          className="btn sm ghost"
+          onClick={() => {
+            st.updateSettings({ hiddenIntros: [...new Set([...(settings.hiddenIntros ?? []), "tips"])] });
+            st.toast(tr("No more tips on Home. They're all in Help."), { key: "tips" });
+          }}
+        >
+          {tr("No more tips")}
+        </button>
+      </div>
     </section>
   );
 }

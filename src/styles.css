@@ -2018,6 +2018,11 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .two-step-key { font-size: 12.5px; letter-spacing: .03em; user-select: all; }
 .two-step-codes ul { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 18px; margin: 6px 0 10px; padding: 0; list-style: none; }
 .two-step-codes code { font-size: 14px; }
+.tip-of-day { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 12px 0; }
+.tip-of-day p { margin: 0; min-width: 220px; font-size: 13.5px; }
+.tip-of-day .tip-icon { color: var(--accent); flex: none; }
+.help-tips-filter { width: 100%; max-width: 320px; margin-bottom: 8px; }
+.help-tips .btn { margin-left: 4px; }
 .password-form { display: flex; flex-direction: column; gap: 6px; max-width: 320px; margin: 6px 0; } .password-form .step-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 
 /* Zomello Server: installing the server's own certificate */

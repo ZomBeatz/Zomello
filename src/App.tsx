@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tipsFor } from "./tips";
 import { installScreens } from "./screens";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
@@ -532,6 +533,7 @@ function HelpWindow() {
             <b>{tr("Select several cards?")}</b>{" "}{tr("Ctrl+click (or Shift+click) them, then use the bar that appears.")}
           </li>
         </ul>
+        <HelpTips />
         {!isPhoneOrTablet && (
           <>
             <h3 className="help-h">{tr("Keyboard shortcuts")}</h3>
@@ -602,5 +604,52 @@ function DeviceOffline() {
         </button>
       )}
     </div>
+  );
+}
+
+/** Every "Did you know?" tip that fits here, with a filter (Home shows one a day). */
+function HelpTips() {
+  const settings = useStore((s) => s.data.settings);
+  const [q, setQ] = useState("");
+  const all = tipsFor(settings);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = all.filter((t) => words.every((w) => t.text.toLowerCase().includes(w)));
+  const hidden = settings.hiddenIntros?.includes("tips");
+  return (
+    <>
+      <h3 className="help-h">{tr("Tips")}</h3>
+      <input className="help-tips-filter" type="search" placeholder={tr("Find a tip…")} value={q} onChange={(e) => setQ(e.target.value)} />
+      <ul className="help-faq help-tips">
+        {list.map((t) => (
+          <li key={t.id}>
+            {t.text}{" "}
+            {t.show && (
+              <button
+                className="btn xs ghost"
+                onClick={() => {
+                  useStore.getState().setOverlay({ helpOpen: false });
+                  t.show!.run();
+                }}
+              >
+                {t.show.label}
+              </button>
+            )}
+          </li>
+        ))}
+        {!list.length && <li className="muted">{tr("No tip matches that.")}</li>}
+      </ul>
+      {hidden && (
+        <button
+          className="btn sm ghost"
+          onClick={() => {
+            const st = useStore.getState();
+            st.updateSettings({ hiddenIntros: (settings.hiddenIntros ?? []).filter((x) => x !== "tips") });
+            st.toast(tr("Home shows a tip a day again"));
+          }}
+        >
+          {tr("Show a tip on Home again")}
+        </button>
+      )}
+    </>
   );
 }
