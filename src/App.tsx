@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { installScreens } from "./screens";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
 import { PasteCardsDialog } from "./components/PasteCardsDialog";
@@ -259,6 +260,8 @@ export default function App() {
   useEffect(() => (loaded ? installHistorySync() : undefined), [loaded]);
   // Touch screens: press and hold opens the right-click menus.
   useEffect(() => (navigator.maxTouchPoints > 0 ? installLongPressMenus() : undefined), []);
+  // Two screens (dual-screen phones, foldables): the board on one, windows and the chat on the other.
+  useEffect(() => installScreens(), []);
 
   const phone = useIsPhone();
   const [navOpen, setNavOpen] = useState(false);

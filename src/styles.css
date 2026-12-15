@@ -573,6 +573,15 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .progress-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 4px; overflow: hidden; margin: 6px 0; }
 .progress-bar > span { display: block; height: 100%; background: var(--ok); border-radius: 4px; transition: width .2s; }
 
+/* ---------- two screens (screens.ts) ----------
+   Side by side: windows (an open card, settings, confirmations) open on the second screen and the board stays
+   in view on the first; the chat fills the second screen. Stacked: windows open on the lower screen. */
+html[data-dual="side"] .modal-backdrop { left: var(--seg2-left); padding: max(12px, var(--safe-top)) 12px max(12px, var(--safe-bottom)); background: color-mix(in srgb, var(--bg) 94%, #000); }
+html[data-dual="side"] .modal { max-width: none !important; }
+html[data-dual="side"] .app:not(.phone) .chat-panel { width: var(--seg2-width); max-width: none; }
+html[data-dual="side"] .board-jump { left: calc(var(--seg1-width) / 2); }
+html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px; }
+
 /* ---------- modal ---------- */
 /* Windows sit above the phone's full-screen chat, drawer and selection bars (60): a card opened from the chat, or
    "Delete this message?", used to open hidden behind the chat. Menus (100+) and toasts stay above windows. */

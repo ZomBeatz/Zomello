@@ -1,4 +1,5 @@
 import { Inbox } from "lucide-react";
+import { useScreenLayout } from "../screens";
 import { useSocial } from "../social";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDragSensors, useIsPhone } from "../mobile";
@@ -42,7 +43,10 @@ export function Sidebar() {
   const [winCollapsed, setWinCollapsed] = useState(true);
   // On a phone the sidebar is a slide-out drawer, always shown in full.
   const phone = useIsPhone();
-  const collapsed = phone ? false : isBoardWindow ? winCollapsed : savedCollapsed;
+  // Spanned across two narrow screens (a dual-screen phone): the menu stays slim so the board has the first screen.
+  const screens = useScreenLayout();
+  const slim = screens.layout === "side" && screens.firstWidth < 760;
+  const collapsed = phone ? false : slim || (isBoardWindow ? winCollapsed : savedCollapsed);
   const { navigate, createBoard, setOverlay, updateSettings } = useStore.getState();
   const [adding, setAdding] = useState(false);
   /** Phones: the section a new board goes into (null = none). */
