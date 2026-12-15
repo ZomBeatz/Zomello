@@ -45,8 +45,9 @@ export async function findServers(): Promise<FoundServer[]> {
 /** The app can look for servers on the network; a browser can't. */
 export const canFindServers = inTauri;
 
-export async function openServer(s: ServerEntry): Promise<void> {
-  if (inTauri && !isMobileApp) return invoke("open_server_window", { id: s.id, address: s.url, name: s.name });
+/** Open a server. On a computer it takes the main window's place (`beside`: its own window next to it). */
+export async function openServer(s: ServerEntry, beside = false): Promise<void> {
+  if (inTauri && !isMobileApp) return invoke("open_server_window", { id: s.id, address: s.url, name: s.name, beside });
   // Phone app: https places open right in the app (encrypted); anything else goes to the browser.
   if (isMobileApp && s.url.startsWith("https://")) return goToPlace(s.url);
   return openExternal(s.url);

@@ -179,26 +179,86 @@ fn address_rank(ip: &std::net::IpAddr) -> Option<u8> {
 /// Open (or bring forward) a server's window (desktop; the phone apps open servers in the browser).
 #[cfg(desktop)]
 #[tauri::command]
-pub async fn open_server_window(app: AppHandle, id: String, address: String, name: String) -> Result<(), String> {
-    let url = parse(&address)?;
+pub async fn open_server_window(app: AppHandle, id: String, address: String, name: String, beside: Option<bool>) -> Result<(), String> {
+    let mut url = parse(&address)?;
+    // Tells the page it's in the app, so its menu offers the way back to this computer's boards.
+    url.query_pairs_mut().append_pair("zomello-desktop", "1");
     let id: String = id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
     let label = format!("server-{id}");
     ORIGINS.lock().unwrap().get_or_insert_with(HashMap::new).insert(label.clone(), origin_of(&url));
+    // One window: the server takes the main window's place (its spot and size) and the main window steps
+    // aside, still running underneath (reminders, saving, phones). `beside`: its own window next to it.
+    let main = app.get_webview_window("main").filter(|m| m.is_visible().unwrap_or(false));
+    let swap = !beside.unwrap_or(false);
     if let Some(w) = app.get_webview_window(&label) {
+        if let (true, Some(m)) = (swap, &main) {
+            take_place(m, &w);
+        }
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        if let (true, Some(m)) = (swap, &main) {
+            let _ = m.hide();
+        }
         return Ok(());
     }
-    let window = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::External(url))
+    let mut builder = tauri::WebviewWindowBuilder::new(&app, &label, tauri::WebviewUrl::External(url))
         .title(format!("{name} · Zomello"))
         .inner_size(1300.0, 860.0)
-        .min_inner_size(700.0, 500.0)
-        .build()
-        .map_err(|e| e.to_string())?;
+        .min_inner_size(700.0, 500.0);
+    if let (true, Some(m)) = (swap, &main) {
+        if let (Ok(pos), Ok(size), Ok(scale)) = (m.outer_position(), m.inner_size(), m.scale_factor()) {
+            builder = builder.position(pos.x as f64 / scale, pos.y as f64 / scale).inner_size(size.width as f64 / scale, size.height as f64 / scale);
+        }
+    }
+    let window = builder.build().map_err(|e| e.to_string())?;
     crate::enable_spellcheck(&window);
     crate::app_icon::apply(&window);
+    if let (true, Some(m)) = (swap, &main) {
+        if m.is_maximized().unwrap_or(false) {
+            let _ = window.maximize();
+        }
+        let _ = window.set_focus();
+        let _ = m.hide();
+    }
     Ok(())
+}
+
+/// `to` goes where `from` is: the same spot, size and maximized state, so switching looks like one window.
+pub fn take_place(from: &tauri::WebviewWindow, to: &tauri::WebviewWindow) {
+    let maxed = from.is_maximized().unwrap_or(false);
+    if !maxed {
+        let _ = to.unmaximize();
+        if let (Ok(pos), Ok(size)) = (from.outer_position(), from.inner_size()) {
+            let _ = to.set_size(size);
+            let _ = to.set_position(pos);
+        }
+    } else {
+        let _ = to.maximize();
+    }
+}
+
+/// From a server's window: back to this computer's boards, in the same place (the server window steps aside).
+#[tauri::command]
+pub fn show_own_boards(app: AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
+    if !window.label().starts_with("server-") {
+        return Err("Only a server's window can do this.".into());
+    }
+    back_to_main(&app, &window);
+    let _ = window.hide();
+    Ok(())
+}
+
+/// The main window comes back where `from` (a server's window) is, unless it's already showing.
+pub fn back_to_main(app: &AppHandle, from: &tauri::WebviewWindow) {
+    let Some(main) = app.get_webview_window("main") else { return };
+    if main.is_visible().unwrap_or(false) {
+        return;
+    }
+    take_place(from, &main);
+    let _ = main.unminimize();
+    let _ = main.show();
+    let _ = main.set_focus();
 }
 
 #[cfg(test)]

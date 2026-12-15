@@ -35,6 +35,7 @@ fn main() {
                 "linked_send_board",
                 "open_device_window",
                 "open_server_window",
+                "show_own_boards",
                 "list_backups",
                 "read_backup",
                 "data_location",

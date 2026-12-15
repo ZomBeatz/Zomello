@@ -544,6 +544,13 @@ pub fn run() {
         // In background mode, closing the main window just hides it to the tray.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // Closing a server's window (which took the main window's place): this computer's boards come back.
+                #[cfg(desktop)]
+                if window.label().starts_with("server-") {
+                    if let Some(w) = window.app_handle().get_webview_window(window.label()) {
+                        servers::back_to_main(window.app_handle(), &w);
+                    }
+                }
                 if window.label() == "main" && desktop::in_background_mode() {
                     api.prevent_close();
                     let _ = window.hide();
@@ -572,6 +579,7 @@ pub fn run() {
         places::places_take_board,
         link_client::link_ops_ack,
         servers::open_server_window,
+        servers::show_own_boards,
         list_backups,
         read_backup,
         data_location,

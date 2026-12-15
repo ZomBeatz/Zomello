@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-show-own-boards"
+description = "Enables the show_own_boards command without any pre-configured scope."
+commands.allow = ["show_own_boards"]
+
+[[permission]]
+identifier = "deny-show-own-boards"
+description = "Denies the show_own_boards command without any pre-configured scope."
+commands.deny = ["show_own_boards"]

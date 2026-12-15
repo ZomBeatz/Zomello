@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "server-windows",
+  "description": "Computers: a Zomello Server's page in its window may only switch back to this computer's boards. Nothing else.",
+  "platforms": ["linux", "windows", "macOS"],
+  "windows": ["server-*"],
+  "remote": {
+    "urls": ["https://*", "https://*:*", "http://*", "http://*:*"]
+  },
+  "permissions": ["allow-show-own-boards"]
+}

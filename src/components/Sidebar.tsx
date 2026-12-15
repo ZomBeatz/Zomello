@@ -4,7 +4,7 @@ import { useSocial } from "../social";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDragSensors, useIsPhone } from "../mobile";
 import {
-  Archive, ChevronDown, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Shield, UserCog, Home, Hourglass, Pause, Play, Plus, Search, Settings, Star, Sun, UserCheck, Users, X, Zap, ExternalLink, Server as ServerIcon, Smartphone, Monitor, FolderPlus, LayoutTemplate, Lock,
+  Archive, ChevronDown, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Shield, UserCog, Home, Hourglass, Pause, Play, Plus, Search, Settings, Star, Sun, UserCheck, Users, X, Zap, ExternalLink, AppWindow, Server as ServerIcon, Smartphone, Monitor, FolderPlus, LayoutTemplate, Lock,
 } from "lucide-react";
 import { runningTimer, useStore } from "../store";
 import type { Board, ID, Route } from "../types";
@@ -25,7 +25,7 @@ import { SpinCat } from "./SpinCat";
 import { isServer, logout, me, ownsBoard } from "../server";
 import { NO_SERVERS, openServer } from "../servers";
 import { isRemote } from "../remote";
-import { goToPhone, inZomelloApp, takeAddRequest } from "../places";
+import { goToPhone, inDesktopApp, inZomelloApp, showOwnBoards, takeAddRequest } from "../places";
 import { placesMode } from "../placeLists";
 import { PlaceSections } from "./PlaceSections";
 import { sendBoard } from "../transfer";
@@ -320,6 +320,12 @@ export function Sidebar() {
         {/* Desktop: connected phones. A phone or tablet on this computer's boards: your other devices that share. */}
         {((isDesktopApp && !isExtraWindow) || (isRemote && !isDeviceWindow)) && <PhoneNav collapsed={collapsed} />}
         {!isServer && !isRemote && !placesMode && !isDeviceWindow && <ServerNav collapsed={collapsed} />}
+        {isServer && inDesktopApp() && (
+          <button className="nav-item" onClick={() => void showOwnBoards().catch(() => {})} title={tr("Switch to the boards stored on this computer")}>
+            <Monitor size={16} />
+            <span className="label">{tr("This computer's boards")}</span>
+          </button>
+        )}
         {inZomelloApp() && !placesMode && (
           <button className="nav-item" onClick={() => goToPhone()} title={tr("Switch to the boards stored on this {deviceWord}", { deviceWord })}>
             <Smartphone size={16} />
@@ -381,11 +387,13 @@ function ServerNav({ collapsed }: { collapsed: boolean }) {
         <button
           key={s.id}
           className="nav-item"
-          title={collapsed ? s.name : tr("Open {url}", { url: s.url })}
+          title={collapsed ? s.name : tr("Open {url} (middle-click: in its own window)", { url: s.url })}
           onClick={() => void openServer(s)}
+          onAuxClick={(e) => e.button === 1 && void openServer(s, true)}
           onContextMenu={(e) =>
             openContextMenu(e, () => [
               { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => void openServer(s) },
+              ...(isDesktopApp ? [{ label: tr("Open in its own window"), icon: <AppWindow size={14} />, onClick: () => void openServer(s, true) }] : []),
               {
                 label: tr("Remove from this list"),
                 icon: <X size={14} />,

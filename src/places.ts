@@ -165,6 +165,18 @@ export function takeAddRequest(): { kind: "board" | "section"; section: string |
 /** On a computer's or server's page: are we inside the Zomello app (so there's a phone to go back to)? */
 export const inZomelloApp = () => !!read(HOME_KEY);
 
+const DESKTOP_PARAM = "zomello-desktop";
+/** A server's page shown in the desktop app's own window (not a browser). */
+export const inDesktopApp = () => {
+  try {
+    return sessionStorage.getItem(DESKTOP_PARAM) === "1";
+  } catch {
+    return false;
+  }
+};
+/** Back to this computer's boards: the main window comes back where this one is. */
+export const showOwnBoards = () => invoke("show_own_boards");
+
 /**
  * Call first thing on start-up.
  *  - In the app's own page: reopen the place it was last on (if it's reachable), unless we just came
@@ -173,6 +185,17 @@ export const inZomelloApp = () => !!read(HOME_KEY);
  */
 export async function placeStartup(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
+  // A server's page in the desktop app's window: its menu offers the way back to the computer's boards.
+  if (params.has(DESKTOP_PARAM)) {
+    try {
+      sessionStorage.setItem(DESKTOP_PARAM, "1");
+    } catch {
+      /* private mode */
+    }
+    params.delete(DESKTOP_PARAM);
+    const q = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}${q ? `?${q}` : ""}${location.hash}`);
+  }
   const home = params.get(APP_PARAM);
   if (home && /^(https?|tauri):\/\/[^/]*localhost(:\d+)?$/.test(home)) write(HOME_KEY, home);
   if (params.has(APP_PARAM) || params.has("local")) {
