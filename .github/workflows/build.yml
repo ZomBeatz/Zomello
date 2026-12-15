@@ -82,6 +82,15 @@ jobs:
             if [ -n "${!v}" ]; then { echo "$v<<END_$v"; printf '%s\n' "${!v}"; echo "END_$v"; } >> "$GITHUB_ENV"; fi
           done
 
+      # The release notes are this version's section of CHANGELOG.md (the same text Discord's announcement uses).
+      - name: Release notes from the changelog
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          notes=$(awk -v h="## $v" '$0 == h {on=1; next} on && /^## / {exit} on' CHANGELOG.md)
+          { echo "RELEASE_NOTES<<END_NOTES"; printf '%s\n' "${notes:-See CHANGELOG.md.}"; echo "END_NOTES"; } >> "$GITHUB_ENV"
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -89,6 +98,7 @@ jobs:
           args: ${{ matrix.args }}
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: "Zomello ${{ github.ref_name }}"
+          releaseBody: ${{ env.RELEASE_NOTES }}
           releaseDraft: true
           prerelease: false
 
