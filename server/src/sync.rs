@@ -435,7 +435,14 @@ pub async fn events(State(app): State<App>, headers: HeaderMap, Query(q): Query<
     });
     let s: std::pin::Pin<Box<dyn Stream<Item = Result<sse::Event, Infallible>> + Send>> =
         Box::pin(futures_util::StreamExt::chain(hello, updates));
-    sse::Sse::new(s).keep_alive(sse::KeepAlive::default()).into_response()
+    // A named "ping" (not a comment) so the app can tell a live stream from one a proxy is holding back,
+    // and headers that ask proxies (Railway, nginx, Cloudflare) to pass events on at once.
+    let keep = sse::KeepAlive::new().interval(std::time::Duration::from_secs(20)).event(sse::Event::default().event("ping").data("{}"));
+    let mut res = sse::Sse::new(s).keep_alive(keep).into_response();
+    let h = res.headers_mut();
+    h.insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache, no-transform"));
+    h.insert("x-accel-buffering", axum::http::HeaderValue::from_static("no"));
+    res
 }
 
 /// GET /api/users: who's on this server (for inviting people and assigning tasks).

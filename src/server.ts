@@ -459,8 +459,15 @@ export function subscribe(handlers: {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   let first = true;
+  // When something last came in. The server pings every 20 s; a stream that goes quiet for longer is stuck
+  // (often a proxy holding events back), so start over, which also catches up on what was missed.
+  let heard = Date.now();
   const connect = () => {
+    heard = Date.now();
     es = new EventSource(`/api/events?client=${clientId}`);
+    es.onmessage = () => void (heard = Date.now());
+    for (const kind of ["hello", "ping", "inbox", "chat", "ops", "user", "reload", "invites", "teams", "people", "openBoards"])
+      es.addEventListener(kind, () => void (heard = Date.now()));
     es.addEventListener("hello", () => {
       setOnline(true);
       // Reconnected after a gap: catch up on anything missed.
@@ -489,6 +496,14 @@ export function subscribe(handlers: {
     };
   };
   connect();
+  const STALE = 50_000;
+  const watchdog = setInterval(() => {
+    if (closed || document.visibilityState !== "visible" || Date.now() - heard < STALE) return;
+    clearTimeout(retry);
+    es?.close();
+    first = false;
+    connect();
+  }, 10_000);
   const onVisible = () => {
     if (document.visibilityState !== "visible" || closed || (es && es.readyState === EventSource.OPEN)) return;
     clearTimeout(retry);
@@ -499,6 +514,7 @@ export function subscribe(handlers: {
   window.addEventListener("online", onVisible);
   return () => {
     closed = true;
+    clearInterval(watchdog);
     clearTimeout(retry);
     es?.close();
     document.removeEventListener("visibilitychange", onVisible);
