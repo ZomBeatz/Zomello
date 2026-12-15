@@ -113,7 +113,7 @@ export function ImportDialog() {
           }}
         >
           <Link2 size={16} />
-          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={tr("Or paste a public Trello board link")} aria-label={tr("Public Trello board link")} />
+          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={tr("Or paste a public Trello board or template link")} aria-label={tr("Public Trello board or template link")} />
           <button type="submit" className="btn" disabled={!link.trim() || busy}>
             {tr("Get board")}
           </button>

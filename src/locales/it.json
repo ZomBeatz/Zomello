@@ -2791,6 +2791,10 @@
     "This computer's boards": "Bacheche di questo computer",
     "Switch to the boards stored on this computer": "Passa alle bacheche salvate su questo computer",
     "Open in its own window": "Apri in una finestra sua",
-    "Open {url} (middle-click: in its own window)": "Apri {url} (clic centrale: in una finestra sua)"
+    "Open {url} (middle-click: in its own window)": "Apri {url} (clic centrale: in una finestra sua)",
+    "Or paste a public Trello board or template link": "Oppure incolla il link di una bacheca o di un modello Trello pubblico",
+    "Public Trello board or template link": "Link di una bacheca o di un modello Trello pubblico",
+    "Paste a Trello board or template link, like https://trello.com/b/AbC123xy/my-board.": "Incolla il link di una bacheca o di un modello Trello, come https://trello.com/b/AbC123xy/my-board.",
+    "Coming from Trello or Microsoft Planner? Import brings your boards over, or paste the link of a public Trello board or a template from Trello's gallery.": "Arrivi da Trello o Microsoft Planner? Importa porta qui le tue bacheche, oppure incolla il link di una bacheca Trello pubblica o di un modello della galleria di Trello."
   }
 }

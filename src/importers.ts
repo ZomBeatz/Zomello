@@ -39,10 +39,16 @@ export const importStats = (b: ImportedBoard) => ({
   people: b.people.length,
 });
 
-/** The board id in a Trello link ("https://trello.com/b/AbC123xy/my-board"), or nothing. */
+/**
+ * The board id in a Trello link ("https://trello.com/b/AbC123xy/my-board"), or in a template from Trello's
+ * gallery ("https://trello.com/templates/project-management/kanban-template-WHOzj88m": the board's id comes last).
+ */
 export function trelloIdFrom(link: string): string | null {
-  const m = link.trim().match(/^(?:https?:\/\/)?(?:www\.)?trello\.com\/b\/([A-Za-z0-9]{6,24})(?:[/?#.]|$)/i);
-  return m ? m[1] : null;
+  const t = link.trim();
+  const board = t.match(/^(?:https?:\/\/)?(?:www\.)?trello\.com\/b\/([A-Za-z0-9]{6,24})(?:[/?#.]|$)/i);
+  if (board) return board[1];
+  const template = t.match(/^(?:https?:\/\/)?(?:www\.)?trello\.com\/templates\/[^/?#]+\/[^/?#]*-([A-Za-z0-9]{8})\/?(?:[?#]|$)/i);
+  return template ? template[1] : null;
 }
 
 /**
@@ -51,7 +57,7 @@ export function trelloIdFrom(link: string): string | null {
  */
 export async function importTrelloLink(link: string): Promise<ImportedBoard> {
   const id = trelloIdFrom(link);
-  if (!id) throw new Error(tr("Paste a Trello board link, like https://trello.com/b/AbC123xy/my-board."));
+  if (!id) throw new Error(tr("Paste a Trello board or template link, like https://trello.com/b/AbC123xy/my-board."));
   const { inTauri } = await import("./storage");
   const { isServer } = await import("./server");
   let text: string;
