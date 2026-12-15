@@ -56,10 +56,10 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
     },
     { separator: true },
     {
-      label: tr("AI tools…"),
+      label: tr("Ask AI…"),
       icon: <Bot size={14} />,
       feature: "ai",
-      onClick: () => st.setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id } }),
+      onClick: () => st.setOverlay({ aiDialog: { task: "add", boardId: board.id } }),
     },
     {
       label: tr("Copy work order (all open cards)"),
