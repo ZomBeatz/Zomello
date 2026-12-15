@@ -40,7 +40,6 @@ import {
   Check,
   ChevronsLeftRight,
   SlidersHorizontal,
-  Sparkles,
   ClipboardCopy,
   Bot,
   Gauge,
@@ -644,22 +643,13 @@ function Column({
                 {ai && (
                   <>
                     <MenuItem
-                      icon={<Sparkles size={14} />}
-                      onClick={() => {
-                        close();
-                        useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id, listId: list.id } });
-                      }}
-                    >
-                      {tr("Ask AI for cards here…")}
-                    </MenuItem>
-                    <MenuItem
                       icon={<Bot size={14} />}
                       onClick={() => {
                         close();
-                        useStore.getState().setOverlay({ aiDialog: { tab: "export", boardId: board.id, listId: list.id } });
+                        useStore.getState().setOverlay({ aiDialog: { task: "add", boardId: board.id, listId: list.id } });
                       }}
                     >
-                      {tr("Export bucket for AI…")}
+                      {tr("Ask AI about this bucket…")}
                     </MenuItem>
                     <MenuItem
                       icon={<ClipboardCopy size={14} />}

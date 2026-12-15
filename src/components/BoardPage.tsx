@@ -52,8 +52,8 @@ import { SprintBar } from "./SprintBar";
 import { ListView } from "./views/ListView";
 import { TimelineView } from "./views/TimelineView";
 import { copyText } from "../clipboard";
-import { workOrder } from "../ai";
-import { parsePastedCards } from "../cardClipboard";
+import { parseReply, workOrder } from "../ai";
+import { copyCardsTo, moveCardsTo, parsePastedCards, pasteHeld } from "../cardClipboard";
 import { isBoardWindow, openBoardWindow } from "../windows";
 import { boardBackground } from "./BoardCustomize";
 import { okToComplete } from "../blocked";
@@ -102,6 +102,29 @@ export function BoardPage({ boardId }: { boardId: ID }) {
       const st = useStore.getState();
       if (st.openCardId || st.pasteCards) return;
       const text = e.clipboardData?.getData("text/plain") ?? "";
+      // An AI's answer with changes (or a new board) opens Ask AI, ready to apply.
+      if (/"(updates|board)"\s*:/.test(text) && /```|^\s*\{/.test(text)) {
+        try {
+          const r = parseReply(text);
+          if (r.updates?.length || r.board) {
+            e.preventDefault();
+            return st.setOverlay({ aiDialog: { task: r.board ? "newBoard" : "tidy", boardId, reply: text } });
+          }
+        } catch {
+          /* not an answer after all */
+        }
+      }
+      // Cards copied or cut in Zomello land straight in: the bucket under the mouse, else the first one.
+      const over = (document.querySelector(".column:hover") as HTMLElement | null)?.dataset.listId;
+      const target = (over && st.data.lists[over]?.boardId === boardId ? over : undefined) ??
+        Object.values(st.data.lists).filter((l) => l.boardId === boardId && !l.archived).sort(byOrder)[0]?.id;
+      if (target) {
+        const n = pasteHeld(text, target);
+        if (n !== null) {
+          e.preventDefault();
+          return st.toast(tr("Pasted {count} into {bucket}", { count: pluralWord(n, "card"), bucket: st.data.lists[target].title }), { undo: true });
+        }
+      }
       try {
         if (!parsePastedCards(text).length) return;
       } catch {
@@ -228,6 +251,19 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
       </nav>
       <div className="grow" />
       <LabelManager board={board} />
+      {ai && (
+        <button
+          className="btn ghost sm"
+          title={tr("Ask AI to add cards, tidy up or plan")}
+          aria-label={tr("Ask AI")}
+          onClick={() => {
+            const sel = useStore.getState().selected.filter((id) => useStore.getState().data.cards[id]?.boardId === board.id);
+            useStore.getState().setOverlay({ aiDialog: sel.length ? { task: "tidy", boardId: board.id, cardIds: sel } : { task: "add", boardId: board.id } });
+          }}
+        >
+          <Bot size={14} /> <span className="btn-label">{tr("Ask AI")}</span>
+        </button>
+      )}
       <button className="btn ghost sm" title={tr("Customize (B)")} aria-label={tr("Customize")} onClick={() => useStore.getState().setOverlay({ customizeBoardId: board.id })}>
         <Palette size={14} /> <span className="btn-label">{tr("Customize")}</span>
       </button>
@@ -281,10 +317,10 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
                   icon={<Bot size={14} />}
                   onClick={() => {
                     close();
-                    useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "cards", boardId: board.id } });
+                    useStore.getState().setOverlay({ aiDialog: { task: "add", boardId: board.id } });
                   }}
                 >
-                  {tr("AI tools (prompts & export)…")}
+                  {tr("Ask AI…")}
                 </MenuItem>
                 <MenuItem
                   icon={<ClipboardCopy size={14} />}
@@ -1013,17 +1049,32 @@ function SelectionBar({ boardId }: { boardId: ID }) {
           <BucketPicker
             defaultBoardId={boardId}
             defaultListId={picked[0].listId}
-            action={`Move ${plural}`}
+            action={tr("Move {plural}", { plural })}
             onPick={(listId) => {
-              const st = useStore.getState();
-              const to = st.data.lists[listId];
-              for (const c of picked) {
-                if (to.boardId === c.boardId) st.moveCardToList(c.id, listId);
-                else st.moveCardToBoard(c.id, to.boardId, listId);
-              }
+              const to = useStore.getState().data.lists[listId];
+              moveCardsTo(picked.map((c) => c.id), to.boardId, listId);
               toast(tr("Moved {plural} to {title}", { plural, title: to.title }), { undo: true });
               close();
               clearSelected();
+            }}
+          />
+        )}
+      </Popover>
+      <Popover trigger={(_, t) => <button className="btn sm" onClick={t}><Copy size={14} />{" "}{tr("Copy to")}</button>}>
+        {(close) => (
+          <BucketPicker
+            defaultBoardId={boardId}
+            defaultListId={picked[0].listId}
+            action={tr("Copy {plural}", { plural })}
+            onPick={(listId) => {
+              const st = useStore.getState();
+              const to = st.data.lists[listId];
+              const copies = copyCardsTo(picked.map((c) => c.id), to.boardId, listId);
+              toast(tr("Copied {plural} to {title}", { plural, title: to.title }), { undo: true });
+              close();
+              // The copies are picked now when they're on this board, so they can be changed straight away.
+              clearSelected();
+              if (to.boardId === boardId) st.selectCards(copies);
             }}
           />
         )}
@@ -1084,8 +1135,8 @@ function SelectionBar({ boardId }: { boardId: ID }) {
                 <MenuItem icon={<ClipboardCopy size={14} />} onClick={() => (copyText(workOrder(boardId, picked, tr("{n} selected cards", { n }))), close())}>
                   {tr("Copy work order")}
                 </MenuItem>
-                <MenuItem icon={<Bot size={14} />} onClick={() => (setOverlay({ aiDialog: { tab: "export", boardId, cardIds: selected } }), close())}>
-                  {tr("Hand to AI…")}
+                <MenuItem icon={<Bot size={14} />} onClick={() => (setOverlay({ aiDialog: { task: "tidy", boardId, cardIds: selected } }), close())}>
+                  {tr("Ask AI about these…")}
                 </MenuItem>
               </>
             )}

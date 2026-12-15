@@ -12,11 +12,91 @@ import { tr } from "./i18n";
  * A plain list from anywhere (notes, an email) works too: each line becomes a card.
  */
 
+/**
+ * The cards last copied (or cut) in this window. Pasting the same text back here brings the real cards
+ * (notes, files, time and all); anywhere else, the text still pastes as new cards.
+ */
+let held: { ids: ID[]; cut: boolean; text: string } | null = null;
+const sameText = (a: string, b: string) => a.replace(/\r\n/g, "\n").trim() === b.replace(/\r\n/g, "\n").trim();
+
 /** Copy cards as text that "Paste cards" (here or on another device) turns back into cards. */
-export function copyCards(boardId: ID, cards: Card[], heading: string) {
+export function copyCards(boardId: ID, cards: Card[], heading: string, cut = false) {
   if (!cards.length) return useStore.getState().toast(tr("No cards to copy"));
   const n = cards.length;
-  void copyText(exportMarkdown(boardId, cards, { heading, notes: false }), (n === 1 ? tr("Copied 1 card. Use Paste cards in any board to add it.") : tr("Copied {n} cards. Use Paste cards in any board to add them.", { n })));
+  const text = exportMarkdown(boardId, cards, { heading, notes: false });
+  held = { ids: cards.map((c) => c.id), cut, text };
+  const keys = inTauri || !("ontouchstart" in window) ? "desktop" : "touch";
+  void copyText(
+    text,
+    cut
+      ? n === 1
+        ? tr("Cut 1 card. Paste it on any board to move it there.")
+        : tr("Cut {n} cards. Paste them on any board to move them there.", { n })
+      : keys === "desktop"
+        ? n === 1
+          ? tr("Copied 1 card. Press Ctrl+V on any board to paste it.")
+          : tr("Copied {n} cards. Press Ctrl+V on any board to paste them.", { n })
+        : n === 1
+          ? tr("Copied 1 card. Use Paste cards in any board to add it.")
+          : tr("Copied {n} cards. Use Paste cards in any board to add them.", { n }),
+  );
+}
+
+/** Ctrl+C / Ctrl+X: the selected cards, else the one under the mouse. Returns false when there's nothing to copy. */
+export function copyPicked(hovered: ID | null, cut: boolean): boolean {
+  const st = useStore.getState();
+  const ids = st.selected.length ? st.selected : hovered ? [hovered] : [];
+  const cards = ids.map((id) => st.data.cards[id]).filter((c): c is Card => !!c && !c.archived);
+  if (!cards.length) return false;
+  const boardId = cards[0].boardId;
+  copyCards(boardId, cards, cards.length === 1 ? cards[0].title : st.data.boards[boardId]?.title ?? "", cut);
+  return true;
+}
+
+/**
+ * Paste the held cards into a bucket when `text` is what was copied in this window. Returns how many
+ * cards arrived, or null when the text is something else (then it's read as text instead).
+ */
+export function pasteHeld(text: string, listId: ID): number | null {
+  if (!held || !sameText(text, held.text)) return null;
+  const st = useStore.getState();
+  const ids = held.ids.filter((id) => st.data.cards[id]);
+  if (!ids.length) return null;
+  const list = st.data.lists[listId];
+  if (held.cut) {
+    moveCardsTo(ids, list.boardId, listId);
+    // A cut pastes once; after that the text pastes as copies.
+    held = { ...held, cut: false };
+  } else copyCardsTo(ids, list.boardId, listId);
+  return ids.length;
+}
+
+/** Move cards to a bucket on any board (one undo step). */
+export function moveCardsTo(ids: ID[], boardId: ID, listId: ID) {
+  const st = useStore.getState();
+  for (const id of ids) {
+    const c = useStore.getState().data.cards[id];
+    if (!c) continue;
+    if (c.boardId === boardId) st.moveCardToList(id, listId);
+    else st.moveCardToBoard(id, boardId, listId);
+  }
+}
+
+/** Copy cards into a bucket on any board (one undo step). Copies on another board keep their titles. Returns the copies. */
+export function copyCardsTo(ids: ID[], boardId: ID, listId: ID): ID[] {
+  const st = useStore.getState();
+  const copies: ID[] = [];
+  for (const id of ids) {
+    const c = useStore.getState().data.cards[id];
+    if (!c) continue;
+    const copy = st.duplicateCard(id);
+    if (c.boardId !== boardId) {
+      st.updateCard(copy, { title: c.title });
+      st.moveCardToBoard(copy, boardId, listId);
+    } else st.moveCardToList(copy, listId);
+    copies.push(copy);
+  }
+  return copies;
 }
 
 /** The clipboard's text, if this device lets us read it (otherwise the person pastes it in). */

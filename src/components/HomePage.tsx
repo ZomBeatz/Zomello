@@ -178,7 +178,7 @@ export function HomePage() {
             <FileUp size={14} />{" "}{tr("Import from Trello or Planner")}
           </button>
           {ai && (
-            <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ aiDialog: { tab: "ask", mode: "board" } })}>
+            <button className="btn ghost sm" onClick={() => useStore.getState().setOverlay({ aiDialog: { task: "newBoard" } })}>
               <Sparkles size={14} />{" "}{tr("Plan a new board with AI")}
             </button>
           )}

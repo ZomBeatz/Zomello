@@ -1391,12 +1391,28 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
 
 /* ---------- AI tools ---------- */
 .ai-dialog .customize-head h2 { display: flex; align-items: center; gap: 8px; }
-.ai-tabs { margin: 10px 20px 0; flex-wrap: wrap; }
-.ai-tabs button { display: inline-flex; align-items: center; gap: 6px; }
-.ai-output { display: flex; flex-direction: column; gap: 8px; }
-.ai-output textarea, .ai-paste {
-  font: 12px/1.5 ui-monospace, "JetBrains Mono", monospace; min-height: 220px; background: var(--surface-2); resize: vertical;
+.ai-step { display: flex; flex-direction: column; gap: 10px; }
+.ai-step + .ai-step { border-top: 1px solid var(--border); padding-top: 14px; }
+.ai-step h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+.ai-num {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700;
 }
+.ai-step-next .ai-num { background: var(--accent); color: var(--on-accent, #fff); }
+.ai-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.ai-task {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); cursor: pointer;
+}
+.ai-task span { font-size: 12px; color: var(--muted); }
+.ai-task:hover { background: var(--surface-2); }
+.ai-task.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.ai-task:disabled { opacity: .5; cursor: default; }
+.ai-options { gap: 6px 16px; }
+.ai-request, .ai-text, .ai-paste { width: 100%; font: inherit; }
+.ai-text, .ai-paste { min-height: 120px; font: 12px/1.5 ui-monospace, "JetBrains Mono", monospace; background: var(--surface-2); resize: vertical; }
+.ai-text { height: 220px; }
+@media (max-width: 700px) { .ai-tasks { grid-template-columns: 1fr 1fr; } }
 .ai-preview { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .ai-preview ul { margin: 0; padding-left: 20px; }
 .ai-note { border-top: 1px solid var(--border); padding-top: 10px; margin: 4px 0 0; }

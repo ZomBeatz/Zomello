@@ -33,10 +33,14 @@ export interface AiCard {
   fields?: Record<string, string | number | boolean>;
   /** e.g. "2h", "45m" */
   estimate?: string;
+  /** The bucket (by name) a new card goes into; otherwise the one picked in Zomello. */
+  bucket?: string;
 }
 
 export interface AiUpdate {
   id: string;
+  /** The card's current title, for when the id is missing or wrong. */
+  card?: string;
   title?: string;
   description?: string;
   appendDescription?: string;
@@ -48,10 +52,19 @@ export interface AiUpdate {
   assignees?: string[];
   /** Added as a note on the card. */
   note?: string;
+  /** Replaces the whole checklist. */
+  checklist?: (string | { text: string; done?: boolean })[];
   addChecklist?: string[];
+  /** Tick (or with uncheckItems, untick) checklist items with this text. */
+  checkItems?: string[];
+  uncheckItems?: string[];
+  removeChecklist?: string[];
   addSubtasks?: AiCard[];
   /** Move to the bucket with this name. */
   bucket?: string;
+  /** Move to another board with this name (into `bucket` there, else its first bucket). */
+  board?: string;
+  archive?: boolean;
   estimate?: string;
 }
 
@@ -74,19 +87,27 @@ const FORMAT_SPEC = `type Card = {
   subtasks?: Card[];           // bigger pieces that deserve their own card
   fields?: { [fieldName: string]: string | number | boolean };
   estimate?: string;           // e.g. "2h", "45m"
+  bucket?: string;             // which bucket it goes in, by name
 }`;
 
 const UPDATE_SPEC = `type Update = {
   id: string;                  // the card's id from the list, e.g. "a1b2c3d4"
-  title?: string; description?: string; appendDescription?: string;
-  progress?: Progress;
+  title?: string;              // a new title
+  description?: string; appendDescription?: string;
+  progress?: Progress;         // "completed" marks it done
   priority?: "urgent" | "important" | "medium" | "low";
   due?: "YYYY-MM-DD" | null;
   labels?: string[]; addLabels?: string[]; assignees?: string[];
   note?: string;               // your findings / reasoning, added as a note on the card
+  checklist?: string[];        // replaces the whole checklist
   addChecklist?: string[];
+  checkItems?: string[];       // tick these checklist items (by their text)
+  uncheckItems?: string[];
+  removeChecklist?: string[];  // remove these checklist items (by their text)
   addSubtasks?: Card[];
   bucket?: string;             // move to the bucket with this name
+  board?: string;              // move to another of my boards, by name
+  archive?: boolean;           // put it away (it can be brought back)
   estimate?: string;
 }`;
 
@@ -117,32 +138,11 @@ const liveLists = (boardId: ID) =>
 
 export function promptAddCards(boardId: ID, listId: ID, request: string): string {
   const { data } = useStore.getState();
-  const board = data.boards[boardId];
-  const list = data.lists[listId];
-  const existing = Object.values(data.cards)
-    .filter((c) => c.listId === listId && !c.archived)
-    .sort(byOrder);
-  return `You're helping me plan work in my task board app (Zomello).
-
-## The board
-${boardContext(board, liveLists(boardId), boardPeople(data, boardId))}
-
-## The bucket to add to: "${list.title}"
-${existing.length ? tr("It already has these cards (don't duplicate them):\n{map}", { map: existing.map((c) => `- ${c.title}`).join("\n") }) : tr("It's empty.")}
-
-## What I need
-${request.trim() || tr("(describe what you need here)")}
-
-## How to answer
-Reply with ONE \`\`\`json code block in this shape (anything outside the block is ignored):
-{ "zomello": 1, "cards": [ Card, ... ] }
-
-${FORMAT_SPEC}
-
-Keep titles short and actionable; put detail in the description or checklist. Only include fields you're confident about.`;
+  const cards = Object.values(data.cards).filter((c) => c.boardId === boardId && !c.archived);
+  return buildPrompt({ task: "add", boardId, listId, cards, request, scope: data.boards[boardId].title });
 }
 
-export function promptNewBoard(request: string): string {
+export function promptNewBoard(request: string, options?: AiOptions): string {
   const { data } = useStore.getState();
   return `You're helping me set up a new board in my task board app (Zomello). It's a kanban board app: a board has buckets (columns) and cards.
 
@@ -165,49 +165,172 @@ Reply with ONE \`\`\`json code block in this shape:
 
 ${FORMAT_SPEC}
 
-Use 3 to 6 buckets that fit the work (e.g. a workflow like To do / Doing / Done, or phases). Keep titles short and actionable.`;
+Use 3 to 6 buckets that fit the work (e.g. a workflow like To do / Doing / Done, or phases). Keep titles short and actionable.${options?.noDates ? "\nDon't set start or due dates." : ""}`;
 }
 
-export type DelegateTask = "workorder" | "triage" | "breakdown" | "prioritize" | "status" | "custom" | "none";
+/** What the AI is asked to do. "add" and "tidy" are for any board; "workorder" is for coding assistants. */
+export type AiTask = "add" | "tidy" | "breakdown" | "prioritize" | "status" | "workorder" | "custom" | "newBoard" | "none";
+/** Older name, still used by "Copy work order". */
+export type DelegateTask = AiTask;
 
-export const DELEGATE_TASKS: { id: DelegateTask; name: string; ask: string; replies: boolean }[] = [
+export interface AiTaskInfo {
+  id: AiTask;
+  name: string;
+  /** One line under the name. */
+  hint: string;
+  ask: string;
+  /** The answer comes back as changes to apply. */
+  replies: boolean;
+  /** What the request box asks for. */
+  placeholder: string;
+}
+
+export const AI_TASKS: AiTaskInfo[] = [
+  {
+    id: "add",
+    name: tr("Add cards"),
+    hint: tr("New cards for what you describe"),
+    ask: tr("Add the cards I need for what I describe below. Don't repeat cards that are already on the board: if one already covers something, update it instead."),
+    replies: true,
+    placeholder: tr("e.g. Cards for setting up a home media server, including hardware and backups"),
+  },
+  {
+    id: "tidy",
+    name: tr("Update and tidy"),
+    hint: tr("Mark things done, move cards, fix checklists"),
+    ask: tr("Bring these cards up to date with what I tell you below: mark finished cards and checklist items as done, move cards to the right bucket, fix titles and checklists, and add cards that are missing. Leave everything else as it is."),
+    replies: true,
+    placeholder: tr("e.g. I finished the sign-ups and the logo. The listing is waiting on a reply."),
+  },
+  {
+    id: "breakdown",
+    name: tr("Break down"),
+    hint: tr("Split big cards into steps"),
+    ask: tr("Break each card into concrete steps. Small steps go in addChecklist; pieces big enough to be their own task go in addSubtasks."),
+    replies: true,
+    placeholder: tr("Anything the AI should know (optional)"),
+  },
+  {
+    id: "prioritize",
+    name: tr("Prioritize"),
+    hint: tr("Priorities and time estimates"),
+    ask: tr("Set a sensible priority and a time estimate for each card. Explain your reasoning briefly in a note."),
+    replies: true,
+    placeholder: tr("Anything the AI should know (optional)"),
+  },
+  {
+    id: "status",
+    name: tr("Summarize"),
+    hint: tr("A short status report to read"),
+    ask: tr("Write me a short status summary: what's done, what's in progress, what's blocked or late, and what I should focus on next. Plain text is fine, no JSON needed."),
+    replies: false,
+    placeholder: tr("Anything the AI should know (optional)"),
+  },
+  {
+    id: "newBoard",
+    name: tr("Plan a new board"),
+    hint: tr("A whole board from a goal"),
+    ask: "",
+    replies: true,
+    placeholder: tr("e.g. Plan the launch of my new podcast: recording setup, first 5 episodes, artwork, publishing"),
+  },
   {
     id: "workorder",
-    name: tr("Do them (work order, e.g. for a coding assistant)"),
+    name: tr("Coding work order"),
+    hint: tr("For a coding assistant to work through"),
     ask: `Work through the numbered items below, in order (most important first). For each one:
 1. Do it: fix the bug / build the feature / complete the task. Ask me if something is ambiguous rather than guessing.
 2. Check it works (build, run, test as appropriate).
 3. Report back: what you changed, anything I should know or test, and follow-ups you noticed.
 When you're finished (or if you stop part-way), reply with the status JSON below: mark finished items "completed", partly done ones "inProgress", ones you can't finish without the user "waiting", and put your summary in each item's note. Add follow-ups with addChecklist or addSubtasks.`,
     replies: true,
+    placeholder: tr("Anything the assistant should know (optional)"),
   },
   {
-    id: "triage",
-    name: tr("Work through them (e.g. bugs)"),
-    ask: tr("Go through each card. For each one, figure out the likely cause and a concrete fix or next step. Put your findings in a note, adjust priority if needed, and add checklist steps."),
+    id: "custom",
+    name: tr("Something else"),
+    hint: tr("Say what you want done"),
+    ask: "",
     replies: true,
+    placeholder: tr("What should the AI do with these cards?"),
   },
-  {
-    id: "breakdown",
-    name: tr("Break them down"),
-    ask: tr("Break each card into concrete steps. Small steps go in addChecklist; pieces big enough to be their own task go in addSubtasks."),
-    replies: true,
-  },
-  {
-    id: "prioritize",
-    name: tr("Prioritize & estimate"),
-    ask: tr("Set a sensible priority and a time estimate for each card, and suggest due dates where it makes sense. Explain your reasoning briefly in a note."),
-    replies: true,
-  },
-  {
-    id: "status",
-    name: tr("Summarize status"),
-    ask: tr("Write me a short status summary: what's done, what's in progress, what's blocked or late, and what I should focus on next. Plain text is fine, no JSON needed."),
-    replies: false,
-  },
-  { id: "custom", name: tr("Something else…"), ask: "", replies: true },
-  { id: "none", name: tr("Just the export"), ask: "", replies: false },
 ];
+/** Older list, for the tasks "Copy work order" and tests use. */
+export const DELEGATE_TASKS = AI_TASKS;
+
+export interface AiOptions {
+  /** Don't set start or due dates. */
+  noDates?: boolean;
+  /** Only use the board's labels; don't make new ones. */
+  onlyLabels?: boolean;
+}
+
+/**
+ * The prompt for any task on a board: the board, its cards with their ids, what's needed, and a reply
+ * format that can add cards and change existing ones in one go.
+ */
+export function buildPrompt(o: {
+  task: AiTask;
+  boardId: ID;
+  cards: Card[];
+  request: string;
+  scope: string;
+  /** Where new cards go when the AI doesn't name a bucket. */
+  listId?: ID;
+  options?: AiOptions;
+}): string {
+  const { data } = useStore.getState();
+  const board = data.boards[o.boardId];
+  const t = AI_TASKS.find((x) => x.id === o.task) ?? AI_TASKS[0];
+  const body = exportMarkdown(o.boardId, o.cards, { heading: o.scope, numbered: o.task === "workorder" });
+  if (o.task === "none") return body;
+  const request = o.request.trim();
+  const ask =
+    o.task === "custom"
+      ? request || tr("(describe what you want done)")
+      : request
+        ? `${t.ask}\n\n${o.task === "add" || o.task === "tidy" ? "" : "Also: "}${request}`
+        : o.task === "add" || o.task === "tidy"
+          ? `${t.ask}\n\n${tr("(describe it here)")}`
+          : t.ask;
+  const rules = ruleLines(board, o.options);
+  const others = Object.values(data.boards).filter((b) => !b.archived && b.id !== o.boardId).map((b) => `"${b.title}"`);
+  const list = o.listId ? data.lists[o.listId] : undefined;
+  return `You're helping me with my task board app (Zomello). A board has buckets (columns) of cards.
+
+## The board
+${boardContext(board, liveLists(o.boardId), boardPeople(data, o.boardId))}${others.length ? `\nMy other boards: ${others.join(", ")}` : ""}
+
+## What I need
+${ask}
+
+## The cards${o.cards.length ? "" : "\n(none yet)"}
+${o.cards.length ? body : ""}${
+    t.replies
+      ? `
+## How to answer
+Explain whatever you like, then include ONE \`\`\`json code block with your changes, so I can apply them in one go:
+{ "zomello": 1, "cards": [ Card, ... ], "updates": [ Update, ... ] }
+
+"cards" are new cards to add${list ? ` (they go in "${list.title}" unless you give a bucket)` : ""}. "updates" change cards that already exist. Leave out either one if you don't need it.
+
+${FORMAT_SPEC}
+
+${UPDATE_SPEC}
+
+Only include the fields you want to change. Use the ids exactly as given. Keep titles short; put detail in the description or checklist.${rules ? `\n${rules}` : ""}`
+      : rules
+        ? `\n${rules}`
+        : ""
+  }`;
+}
+
+function ruleLines(board: Board, options?: AiOptions) {
+  const out: string[] = [];
+  if (options?.noDates) out.push("Don't set start or due dates.");
+  if (options?.onlyLabels) out.push(`Only use these labels: ${board.labels.map((l) => `"${l.name}"`).join(", ") || "none"}. Don't make new ones.`);
+  return out.join("\n");
+}
 
 /** Statuses in copied cards. */
 export const PROGRESS_EN: Record<Card["progress"], string> = { notStarted: "Not started", inProgress: "In progress", waiting: "Waiting", onHold: "On hold", completed: "Completed" };
@@ -285,24 +408,8 @@ export function exportMarkdown(
   return out.join("\n").trim() + "\n";
 }
 
-export function promptDelegate(boardId: ID, cards: Card[], task: DelegateTask, custom: string, scope: string): string {
-  const { data } = useStore.getState();
-  const t = DELEGATE_TASKS.find((x) => x.id === task)!;
-  const body = exportMarkdown(boardId, cards, { heading: scope, numbered: task === "workorder" });
-  if (task === "none") return body;
-  const ask = task === "custom" ? custom.trim() || tr("(describe what you want done)") : t.ask;
-  return tr("You're helping me with tasks from my task board app (Zomello).\n\n## Context\n{boardContext}\n\n## What I need\n{ask}\n\n## The cards\n{body}\n{n}", { boardContext: boardContext(data.boards[boardId], liveLists(boardId), boardPeople(data, boardId)), ask, body, n: t.replies
-    ? `
-## How to answer
-Explain whatever you like, then include ONE \`\`\`json code block with your changes, so I can apply them automatically:
-{ "zomello": 1, "updates": [ Update, ... ] }
-
-${UPDATE_SPEC}
-
-${FORMAT_SPEC}
-
-Only include the fields you want to change. Use the ids exactly as given.`
-    : "" });
+export function promptDelegate(boardId: ID, cards: Card[], task: DelegateTask, custom: string, scope: string, options?: AiOptions): string {
+  return buildPrompt({ task, boardId, cards, request: custom, scope, options });
 }
 
 export function promptBreakdownCard(cardId: ID): string {
@@ -410,10 +517,14 @@ function cardPatch(boardId: ID, c: AiCard): Partial<Card> {
 function createAiCard(listId: ID, c: AiCard): [ID, number] {
   const st = useStore.getState();
   const boardId = st.data.lists[listId].boardId;
+  if (c.bucket) {
+    const named = liveLists(boardId).find((l) => l.title.toLowerCase() === String(c.bucket).trim().toLowerCase());
+    if (named) listId = named.id;
+  }
   const id = st.createCard(listId, String(c.title ?? tr("Untitled")).slice(0, 300), cardPatch(boardId, c));
   let n = 1;
   for (const sub of c.subtasks ?? []) {
-    const [subId, m] = createAiCard(listId, sub);
+    const [subId, m] = createAiCard(listId, { ...sub, bucket: undefined });
     useStore.getState().addToParent(id, subId);
     n += m;
   }
@@ -449,16 +560,17 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
   }
 
   if (r.cards?.length) {
-    if (!target.listId) throw new Error(tr("Pick a bucket for the new cards."));
-    for (const c of r.cards) res.created += createAiCard(target.listId, c)[1];
+    const listId = target.listId ?? (target.boardId ? liveLists(target.boardId)[0]?.id : undefined);
+    if (!listId) throw new Error(tr("Pick a bucket for the new cards."));
+    for (const c of r.cards) res.created += createAiCard(listId, asCard(c))[1];
   }
 
   if (r.updates?.length) {
     const scope = Object.values(useStore.getState().data.cards).filter((c) => !target.boardId || c.boardId === target.boardId);
     for (const u of r.updates) {
-      const card = scope.find((c) => shortId(c.id) === String(u.id).replace(/^#/, "").toLowerCase().slice(0, 8));
+      const card = findCard(scope, u);
       if (!card) {
-        res.missing.push(String(u.id));
+        res.missing.push(String(u.id ?? u.card ?? u.title ?? "?"));
         continue;
       }
       const cur = useStore.getState().data.cards[card.id];
@@ -473,14 +585,44 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
       if (u.addLabels) patch.labelIds = [...new Set([...(patch.labelIds ?? cur.labelIds), ...labelIds(cur.boardId, u.addLabels)])];
       if (u.assignees) patch.assignees = u.assignees.filter((a) => boardPeople(st.data, cur.boardId).includes(a));
       if (u.note) patch.comments = [{ id: uid(), text: u.note, createdAt: Date.now() }, ...cur.comments];
-      if (u.addChecklist?.length)
-        patch.checklist = [...cur.checklist, ...u.addChecklist.map((text) => ({ id: uid(), text, done: false }))];
+      let checklist = cur.checklist;
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      if (u.checklist)
+        checklist = u.checklist.map((i) => {
+          const text = typeof i === "string" ? i : i.text;
+          const done = typeof i === "string" ? undefined : i.done;
+          // Items that stay keep their id (and a link to a sub-task card, if they had one).
+          const old = cur.checklist.find((x) => same(x.text, text));
+          return old ? { ...old, ...(done !== undefined ? { done: !!done } : {}) } : { id: uid(), text, done: !!done };
+        });
+      if (u.removeChecklist?.length) checklist = checklist.filter((i) => !u.removeChecklist!.some((t) => same(i.text, t)));
+      if (u.checkItems?.length || u.uncheckItems?.length)
+        checklist = checklist.map((i) =>
+          !i.cardId && u.checkItems?.some((t) => same(i.text, t)) ? { ...i, done: true } : !i.cardId && u.uncheckItems?.some((t) => same(i.text, t)) ? { ...i, done: false } : i,
+        );
+      if (u.addChecklist?.length) checklist = [...checklist, ...u.addChecklist.map((text) => ({ id: uid(), text, done: false }))];
+      if (checklist !== cur.checklist) patch.checklist = checklist;
       if (u.estimate) patch.estimate = parseDuration(u.estimate);
-      if (u.bucket) {
+      const toBoard = u.board
+        ? Object.values(st.data.boards).find((b) => !b.archived && b.id !== cur.boardId && b.title.trim().toLowerCase() === u.board!.trim().toLowerCase())
+        : undefined;
+      if (u.bucket && !toBoard) {
         const l = liveLists(cur.boardId).find((x) => x.title.toLowerCase() === u.bucket!.toLowerCase());
         if (l) patch.listId = l.id;
       }
+      if (u.archive === true) patch.archived = true;
+      // Linked sub-task items tick their card, the same as clicking them.
+      const linked = u.checkItems?.length
+        ? cur.checklist.filter((i) => i.cardId && !i.done && u.checkItems!.some((t) => same(i.text, t) || same(st.data.cards[i.cardId!]?.title ?? "", t)))
+        : [];
       useStore.getState().updateCard(card.id, patch);
+      for (const i of linked) useStore.getState().toggleChecklistItem(card.id, i.id);
+      if (toBoard) {
+        const lists = liveLists(toBoard.id);
+        const l = (u.bucket && lists.find((x) => x.title.toLowerCase() === u.bucket!.toLowerCase())) || lists[0];
+        if (l) useStore.getState().moveCardToBoard(card.id, toBoard.id, l.id);
+        else res.missing.push(`${u.board}`);
+      }
       for (const sub of u.addSubtasks ?? []) {
         const [subId, n] = createAiCard(useStore.getState().data.cards[card.id].listId, sub);
         useStore.getState().addToParent(card.id, subId);
@@ -490,6 +632,19 @@ export function applyReply(r: AiReply, target: { boardId: ID | null; listId: ID 
     }
   }
   return res;
+}
+
+/** The card an update is about: by id, else by its current title (when exactly one card has it). */
+function findCard(scope: Card[], u: AiUpdate): Card | undefined {
+  const id = String(u.id ?? "").replace(/^#/, "").toLowerCase().slice(0, 8);
+  const byId = id ? scope.find((c) => shortId(c.id) === id) : undefined;
+  if (byId) return byId;
+  for (const name of [u.card, u.title]) {
+    if (!name) continue;
+    const hits = scope.filter((c) => !c.archived && c.title.trim().toLowerCase() === String(name).trim().toLowerCase());
+    if (hits.length === 1) return hits[0];
+  }
+  return undefined;
 }
 
 /** One-click work order for a set of cards (used by "Copy work order"). */

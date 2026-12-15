@@ -398,7 +398,11 @@ export const defaultUi = (view: BoardUi["view"] = "board"): BoardUi => ({
 
 /** What the AI tools window was opened for. */
 export interface AiDialogState {
-  tab: "ask" | "export" | "apply";
+  /** Where it was opened from (older callers); `task` says what to start with. */
+  tab?: "ask" | "export" | "apply";
+  task?: import("./ai").AiTask;
+  /** An AI's answer that was pasted onto a board: shown ready to apply. */
+  reply?: string;
   /** "Ask AI": add cards to a bucket, or build a whole new board. */
   mode?: "cards" | "board";
   boardId?: ID;

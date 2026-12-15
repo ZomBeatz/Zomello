@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { openCardDisplay } from "./CardDisplay";
 import type { ID } from "../types";
-import { copyCards } from "../cardClipboard";
+import { copyCards, copyCardsTo, moveCardsTo } from "../cardClipboard";
 import { useStore } from "../store";
 import { featureOn, type Feature } from "../features";
 import { isServer } from "../server";
@@ -52,7 +52,7 @@ import { byOrder, describeRecurrence, priorityList, PROGRESS, RECURRENCE_PRESETS
 import { Avatar } from "./ui";
 import { CardPicker, LabelPicker } from "./pickers";
 import { setProgress, toggleDone } from "../blocked";
-import { tr, format } from "../i18n";
+import { tr, format, plural } from "../i18n";
 
 export interface MenuEntry {
   label?: ReactNode;
@@ -350,28 +350,47 @@ function cardMenu(cardId: ID): MenuEntry[] {
         onClick: () => set({ listId: l.id }),
       })),
     },
-    {
-      label: tr("Move to board"),
-      icon: <Kanban size={14} />,
-      submenu: boards.length
-        ? boards.map((b) => {
-            const bl = Object.values(data.lists)
-              .filter((l) => l.boardId === b.id && !l.archived)
-              .sort(byOrder);
-            return {
-              label: (
-                <span className="row gap-sm">
-                  <span className="board-dot" style={{ background: b.color }} />
-                  {b.title}
-                </span>
-              ),
-              submenu: bl.length
-                ? bl.map((l) => ({ label: l.title, onClick: () => useStore.getState().moveCardToBoard(cardId, b.id, l.id) }))
-                : [{ label: <span className="muted">{tr("No buckets")}</span> }],
-            };
-          })
-        : [{ label: <span className="muted">{tr("No other boards")}</span> }],
-    },
+    ...((): MenuEntry[] => {
+      // Acts on every selected card when this card is one of them.
+      const ids = cardsFor(cardId);
+      const many = ids.length > 1 ? ` (${ids.length})` : "";
+      const to = (copy: boolean): MenuEntry => ({
+        label: copy ? tr("Copy to board{many}", { many }) : tr("Move to board{many}", { many }),
+        icon: copy ? <Copy size={14} /> : <Kanban size={14} />,
+        submenu: boards.length
+          ? boards.map((b) => {
+              const bl = Object.values(data.lists)
+                .filter((l) => l.boardId === b.id && !l.archived)
+                .sort(byOrder);
+              return {
+                label: (
+                  <span className="row gap-sm">
+                    <span className="board-dot" style={{ background: b.color }} />
+                    {b.title}
+                  </span>
+                ),
+                submenu: bl.length
+                  ? bl.map((l) => ({
+                      label: l.title,
+                      onClick: () => {
+                        if (copy) copyCardsTo(ids, b.id, l.id);
+                        else moveCardsTo(ids, b.id, l.id);
+                        useStore.getState().clearSelected();
+                        useStore.getState().toast(
+                          copy
+                            ? tr("Copied {what} to {board}: {bucket}", { what: ids.length === 1 ? `“${card.title}”` : plural(ids.length, "card"), board: b.title, bucket: l.title })
+                            : tr("Moved {what} to {board}: {bucket}", { what: ids.length === 1 ? `“${card.title}”` : plural(ids.length, "card"), board: b.title, bucket: l.title }),
+                          { undo: true },
+                        );
+                      },
+                    }))
+                  : [{ label: <span className="muted">{tr("No buckets")}</span> }],
+              };
+            })
+          : [{ label: <span className="muted">{tr("No other boards")}</span> }],
+      });
+      return [to(false), to(true)];
+    })(),
     // Your other devices (a phone connected to this computer, or your computer and servers from a phone).
     ...((): MenuEntry[] => {
       const dests = cardDestinations();
@@ -451,10 +470,10 @@ function cardMenu(cardId: ID): MenuEntry[] {
       onClick: () => set({ skipRules: !card.skipRules || undefined }),
     },
     {
-      label: tr("Hand to AI…"),
+      label: tr("Ask AI about this…"),
       icon: <Bot size={14} />,
       feature: "ai",
-      onClick: () => st.setOverlay({ aiDialog: { tab: "export", boardId: card.boardId, cardIds: [cardId] } }),
+      onClick: () => st.setOverlay({ aiDialog: { task: "tidy", boardId: card.boardId, cardIds: cardsFor(cardId) } }),
     },
     { label: tr("Duplicate"), icon: <Copy size={14} />, onClick: () => st.duplicateCard(cardId) },
     { label: tr("Copy card"), icon: <ClipboardCopy size={14} />, onClick: () => copyCards(card.boardId, [card], card.title) },

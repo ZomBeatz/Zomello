@@ -2,6 +2,7 @@ import { addDays } from "date-fns";
 import { archiveCard } from "./actions";
 import { useStore } from "./store";
 import { cardsOnScreen, hoveredCardId } from "./components/CardTile";
+import { copyPicked } from "./cardClipboard";
 import { featureOn, viewShown } from "./features";
 import { toISO } from "./utils";
 import type { ViewMode } from "./types";
@@ -46,7 +47,9 @@ export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
       ["A", tr("Archive")],
       [tr("Shift D"), tr("Duplicate")],
       [tr("Right-click"), tr("All card actions")],
-      [tr("Ctrl click"), tr("Select cards (then copy a work order / hand to AI)")],
+      [tr("Ctrl click"), tr("Select cards (then move, copy or ask AI about them)")],
+      [tr("Ctrl C  or  Ctrl X"), tr("Copy or cut the selected cards (or the one you point at)")],
+      [tr("Ctrl V"), tr("Paste them into the bucket you point at, on any board")],
       [tr("Shift Space"), tr("Pick up a focused card / bucket, then arrows to move, Space to drop, Esc to cancel")],
     ],
   },
@@ -101,6 +104,12 @@ export function handleShortcut(e: KeyboardEvent) {
   if (ctrl && key === "a" && st.route.page === "board" && !modalOpen) {
     e.preventDefault();
     return st.selectCards(cardsOnScreen());
+  }
+  // Copy or cut the selected cards (or the one under the mouse), unless some text is selected.
+  if (ctrl && (key === "c" || key === "x") && !e.shiftKey && !modalOpen && !window.getSelection()?.toString()) {
+    const over = hoveredCardId && document.querySelector(".card-tile:hover") ? hoveredCardId : null;
+    if (copyPicked(over, key === "x")) e.preventDefault();
+    return;
   }
   if (ctrl || e.altKey) return;
   if (modalOpen) return;
