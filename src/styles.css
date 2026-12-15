@@ -1582,6 +1582,11 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
   input, textarea, [contenteditable], .markdown, .md-body { -webkit-user-select: text; user-select: text; }
   input, textarea, select { font-size: max(16px, 1em); } /* stops iOS zooming in on focus */
 }
+/* iPads with a keyboard or trackpad count as mouse devices above, but a finger's long press is still ours. */
+@media (any-pointer: coarse) {
+  html.apple-touch body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html.apple-touch :is(input, textarea, [contenteditable], .markdown, .md-body) { -webkit-user-select: text; user-select: text; }
+}
 
 /* ---------- device pairing ---------- */
 .pair-screen {

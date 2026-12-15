@@ -48,7 +48,7 @@ import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
 import { startPush } from "./push";
 import { SocialHost } from "./components/Social";
-import { deviceWord, inTauri, isDesktopApp, isMobileApp, isPhoneOrTablet, openExternal, setAppIcon } from "./storage";
+import { deviceWord, inTauri, isApplePhoneOrTablet, isDesktopApp, isMobileApp, isPhoneOrTablet, openExternal, setAppIcon } from "./storage";
 
 /** The full guide (ZomBeatz Docs). */
 const GUIDE_URL = "https://docs.zombeatzmedia.com/zomello/";
@@ -261,6 +261,8 @@ export default function App() {
   useEffect(() => (loaded ? installHistorySync() : undefined), [loaded]);
   // Touch screens: press and hold opens the right-click menus.
   useEffect(() => (navigator.maxTouchPoints > 0 ? installLongPressMenus() : undefined), []);
+  // iPhone and iPad (also with a keyboard or trackpad): a finger's long press opens our menus, not the system's.
+  useEffect(() => void document.documentElement.classList.toggle("apple-touch", isApplePhoneOrTablet), []);
   // Two screens (dual-screen phones, foldables): the board on one, windows and the chat on the other.
   useEffect(() => installScreens(), []);
 

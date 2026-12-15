@@ -1,3 +1,4 @@
+import "./olderPhones";
 import { loadLanguage } from "./i18n";
 // Here and not in start.tsx, so the page has its colors from the first moment (no white flash in dark mode).
 import "./styles.css";

@@ -107,7 +107,12 @@ export function installLongPressMenus(): () => void {
   window.addEventListener("touchstart", onStart, opts);
   window.addEventListener("touchmove", onMove, opts);
   window.addEventListener("touchend", onEnd, opts);
-  const onCancel = () => void (start = null);
+  // iPhone and iPad: after a long hold the system can take the touch over (its own selection, preview or drag)
+  // and cancel it, so the finger is never lifted as far as the page knows. A long, still hold still means the menu.
+  const onCancel = () => {
+    if (start && !moved && Date.now() - start.t >= LONG_PRESS_MS) onEnd();
+    else start = null;
+  };
   window.addEventListener("touchcancel", onCancel, opts);
   window.addEventListener("contextmenu", onNativeMenu, true);
   window.addEventListener("click", onClick, true);
