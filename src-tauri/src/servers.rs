@@ -224,6 +224,7 @@ pub async fn open_server_window(app: AppHandle, id: String, address: String, nam
     Ok(())
 }
 
+#[cfg(desktop)]
 /// `to` goes where `from` is: the same spot, size and maximized state, so switching looks like one window.
 pub fn take_place(from: &tauri::WebviewWindow, to: &tauri::WebviewWindow) {
     let maxed = from.is_maximized().unwrap_or(false);
@@ -238,6 +239,7 @@ pub fn take_place(from: &tauri::WebviewWindow, to: &tauri::WebviewWindow) {
     }
 }
 
+#[cfg(desktop)]
 /// From a server's window: back to this computer's boards, in the same place (the server window steps aside).
 #[tauri::command]
 pub fn show_own_boards(app: AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
@@ -249,6 +251,7 @@ pub fn show_own_boards(app: AppHandle, window: tauri::WebviewWindow) -> Result<(
     Ok(())
 }
 
+#[cfg(desktop)]
 /// The main window comes back where `from` (a server's window) is, unless it's already showing.
 pub fn back_to_main(app: &AppHandle, from: &tauri::WebviewWindow) {
     let Some(main) = app.get_webview_window("main") else { return };
