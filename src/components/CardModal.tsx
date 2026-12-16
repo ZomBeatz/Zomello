@@ -1,4 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
+import { cardNeighbors, stepCard } from "../cardStep";
 import { EFFORTS, boardPeople } from "../assign";
 import { ShowOnCard } from "./CardDisplay";
 import { HidePart, openCardParts, useCanShapeCards } from "./CardParts";
@@ -9,6 +10,8 @@ import {
   AlignLeft,
   ArrowLeft,
   ChevronLeft,
+  ChevronDown,
+  ChevronUp,
   CornerDownRight,
   ChevronRight,
   Download,
@@ -84,6 +87,24 @@ export function CardModal({ cardId }: { cardId: ID }) {
   );
 }
 
+/** Previous and next card on the board (also J and K), to go through cards without closing this window. */
+function CardSteps({ cardId }: { cardId: ID }) {
+  // Read once the board under this window has drawn; it doesn't change while the window is open.
+  const [n, setN] = useState<ReturnType<typeof cardNeighbors>>(null);
+  useEffect(() => setN(cardNeighbors(cardId)), [cardId]);
+  if (!n || (!n.prev && !n.next)) return null;
+  return (
+    <div className="card-steps">
+      <button className="icon-btn" disabled={!n.prev} onClick={() => stepCard(-1)} title={tr("Previous card (K)")} aria-label={tr("Previous card")}>
+        <ChevronUp size={18} />
+      </button>
+      <button className="icon-btn" disabled={!n.next} onClick={() => stepCard(1)} title={tr("Next card (J)")} aria-label={tr("Next card")}>
+        <ChevronDown size={18} />
+      </button>
+    </div>
+  );
+}
+
 function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
   const board = useStore((s) => s.data.boards[card.boardId]);
   const usesAutoAssign = useStore((s) => Object.values(s.data.lists).some((l) => l.boardId === card.boardId && l.autoAssign));
@@ -138,6 +159,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
       <button className="icon-btn close" onClick={onClose} title={tr("Close (Esc)")}>
         <X size={18} />
       </button>
+      <CardSteps cardId={card.id} />
       {card.archived && (
         <div className="archived-banner">
           <Archive size={14} />{" "}{tr("This card is archived.")}

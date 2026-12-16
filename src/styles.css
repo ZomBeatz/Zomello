@@ -598,6 +598,10 @@ html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px;
 .card-detail { padding: 0 0 20px; }
 .detail-cover { height: 64px; border-radius: 14px 14px 0 0; }
 .card-detail .close { position: absolute; top: 10px; right: 10px; background: var(--surface); }
+.card-steps { position: absolute; top: 10px; right: 48px; display: flex; gap: 2px; z-index: 1; }
+.card-steps .icon-btn { background: var(--surface); }
+.card-detail:has(.card-steps) .detail-head { padding-right: 124px; }
+.card-steps .icon-btn:disabled { opacity: .35; cursor: default; }
 .archived-banner { display: flex; align-items: center; gap: 10px; background: var(--warn); color: #fff; padding: 8px 20px; font-weight: 500; }
 .detail-head { padding: 20px 24px 8px; display: flex; flex-direction: column; gap: 4px; padding-right: 56px; }
 .detail-title { font-size: 20px; font-weight: 700; }
@@ -1576,7 +1580,7 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
   .detail-cover { border-radius: 0; }
   .detail-head { padding: 16px 16px 6px; padding-right: 52px; }
   .detail-grid { grid-template-columns: 1fr; padding: 6px 16px 0; gap: 18px; }
-  .card-detail .close { top: max(10px, var(--safe-top)); }
+  .card-detail .close, .card-steps { top: max(10px, var(--safe-top)); }
 
   .toasts { left: 12px; right: 12px; transform: none; bottom: max(12px, var(--safe-bottom)); }
   .sel-hint, .hide-phone { display: none !important; }

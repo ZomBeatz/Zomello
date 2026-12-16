@@ -2,6 +2,7 @@ import { addDays } from "date-fns";
 import { archiveCard } from "./actions";
 import { useStore } from "./store";
 import { cardsOnScreen, hoveredCardId } from "./components/CardTile";
+import { stepCard } from "./cardStep";
 import { copyPicked } from "./cardClipboard";
 import { featureOn, viewShown } from "./features";
 import { toISO } from "./utils";
@@ -56,6 +57,7 @@ export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   {
     group: tr("In a card"),
     items: [
+      [tr("J  or  K"), tr("Next or previous card on the board")],
       [tr("Alt ←"), tr("Back to the card you came from")],
       [tr("Ctrl Enter"), tr("Add the note you typed")],
       [tr("Esc"), tr("Close")],
@@ -112,6 +114,11 @@ export function handleShortcut(e: KeyboardEvent) {
     return;
   }
   if (ctrl || e.altKey) return;
+  // With a card open (and no menu over it), J and K go to the next and previous card on the board.
+  if ((key === "j" || key === "k") && st.openCardId && !document.querySelector(".ctx-menu, .popover") && [...document.querySelectorAll(".modal-backdrop")].pop()?.querySelector(".card-modal")) {
+    if (stepCard(key === "j" ? 1 : -1)) e.preventDefault();
+    return;
+  }
   if (modalOpen) return;
 
   if (e.key === "Escape" && st.selected.length) return st.clearSelected();
