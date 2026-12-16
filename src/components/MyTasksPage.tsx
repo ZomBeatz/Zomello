@@ -12,6 +12,7 @@ import { openCardMenu } from "./ContextMenu";
 import { useWhen, withWhen } from "./WhenChip";
 import { toggleDone } from "../blocked";
 import { tr, trx } from "../i18n";
+import { useIsPhone } from "../mobile";
 
 type GroupMode = "due" | "board" | "progress" | "priority";
 
@@ -19,6 +20,7 @@ export function MyTasksPage() {
   const data = useStore((s) => s.data);
   const { createCard } = useStore.getState();
   const me = data.settings.me;
+  const phone = useIsPhone();
   const intro = useIntro("mytasks");
   const [group, setGroup] = useState<GroupMode>("due");
   const [includeUnassigned, setIncludeUnassigned] = useState(false);
@@ -139,7 +141,7 @@ export function MyTasksPage() {
         <div className="list-add">
           <Plus size={16} />
           <input
-            placeholder={tr("Add a task for {n}{n2}… (Enter)", { n: me || "me", n2: group === "due" ? tr(", due today") : "" })}
+            placeholder={phone ? tr("Add a task…") : tr("Add a task for {n}{n2}… (Enter)", { n: me || "me", n2: group === "due" ? tr(", due today") : "" })}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}

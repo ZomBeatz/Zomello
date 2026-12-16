@@ -7,6 +7,7 @@ import { byOrder, cardSpan, prettyDate, toISO, todayISO } from "../utils";
 import { Empty, useIntro } from "./ui";
 import { TaskRow } from "./MyTasksPage";
 import { isHalloween } from "../undead";
+import { useIsPhone } from "../mobile";
 import { myDayLists } from "../myDay";
 import { useWhen, withWhen } from "./WhenChip";
 import { tr, trx, format } from "../i18n";
@@ -18,6 +19,7 @@ import { tr, trx, format } from "../i18n";
  */
 export function MyDayPage() {
   const data = useStore((s) => s.data);
+  const phone = useIsPhone();
   const { createCard, updateCard } = useStore.getState();
   const me = data.settings.me;
   const intro = useIntro("myday");
@@ -113,7 +115,7 @@ export function MyDayPage() {
         <div className="list-add">
           <Plus size={16} />
           <input
-            placeholder={tr("Add a task to My Day… (Enter)")}
+            placeholder={phone ? tr("Add a task…") : tr("Add a task to My Day… (Enter)")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
