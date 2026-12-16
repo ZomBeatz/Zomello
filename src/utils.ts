@@ -12,6 +12,19 @@ export const uid = (): string => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
 
+/**
+ * The same UUID-shaped id every time for the same text (four FNV-1a hashes side by side). For things two
+ * devices may each make on their own, like a repeating task's next instance, so the server keeps one.
+ */
+export const stableId = (seed: string): string => {
+  const h = [0x811c9dc5, 0x01000193, 0x9e3779b9, 0x85ebca6b].map((start, k) => {
+    let x = start >>> 0;
+    for (let i = 0; i < seed.length; i++) x = Math.imul(x ^ seed.charCodeAt(i) ^ (k * 0x5bd1e995), 0x01000193) >>> 0;
+    return x.toString(16).padStart(8, "0");
+  }).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+
 export const todayISO = () => format(new Date(), "yyyy-MM-dd");
 export const toISO = (d: Date) => format(d, "yyyy-MM-dd");
 export const fromISO = (s: string) => parseISO(s);

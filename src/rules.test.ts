@@ -329,3 +329,34 @@ describe("board templates", () => {
     expect(st().data.boards[plain].labels.map((l) => l.name)).toContain("Red");
   });
 });
+
+describe("repeating tasks", () => {
+  it("makes the same next card when the task is completed on two devices", () => {
+    const b = board("Repeats");
+    const id = st().createCard(b.todo, "Water plants", { dueDate: "2026-12-14", recurrence: { freq: "weekly", interval: 1, weekdays: [], until: null } as Card["recurrence"] });
+    // The other device still has the task open: keep a copy of the data from before it was completed.
+    const before = st().data;
+    const others = (ids: string[]) => ids.filter((x) => x !== id && st().data.cards[x].title === "Water plants");
+    st().updateCard(id, { progress: "completed" });
+    const first = others(Object.keys(st().data.cards));
+    expect(first).toHaveLength(1);
+    // Now the second device completes it too, then its change arrives on top of the first one's.
+    const afterFirst = st().data;
+    useStore.setState({ data: before });
+    st().updateCard(id, { progress: "completed" });
+    const second = others(Object.keys(st().data.cards));
+    useStore.setState({ data: { ...afterFirst, cards: { ...afterFirst.cards, ...st().data.cards } } });
+    expect(second).toEqual(first);
+    expect(others(Object.keys(st().data.cards))).toHaveLength(1);
+    expect(card(first[0]).dueDate).toBe("2026-12-21");
+  });
+
+  it("doesn't make another one when it's reopened and completed again", () => {
+    const b = board("Repeats 2");
+    const id = st().createCard(b.todo, "Pay rent", { dueDate: "2026-12-01", recurrence: { freq: "monthly", interval: 1, weekdays: [], until: null } as Card["recurrence"] });
+    st().updateCard(id, { progress: "completed" });
+    st().updateCard(id, { progress: "notStarted", recurrence: { freq: "monthly", interval: 1, weekdays: [], until: null } as Card["recurrence"] });
+    st().updateCard(id, { progress: "completed" });
+    expect(Object.values(st().data.cards).filter((c) => c.title === "Pay rent")).toHaveLength(2);
+  });
+});

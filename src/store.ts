@@ -13,7 +13,7 @@ import { loadDeviceData, sendDeviceChanges, setDeviceBase } from "./deviceWindow
 import { isRemote } from "./remote";
 import { isServer, mergeOps, pushChanges, rebaseSnapshot, setBase, type Ops } from "./server";
 import {
-  blockLoopReason, byOrder, defaultPriority, emptyFilter, fromISO, inverseLink, isBlocked, isLate, nextRecurrenceDate, PALETTE, subtaskLoopReason, toISO, todayISO, uid,
+  blockLoopReason, byOrder, defaultPriority, emptyFilter, fromISO, inverseLink, isBlocked, isLate, nextRecurrenceDate, PALETTE, subtaskLoopReason, toISO, todayISO, stableId, uid,
   withoutServerBits,
 } from "./utils";
 import { tr } from "./i18n";
@@ -607,7 +607,9 @@ function nextOccurrence(c: Card): Card | null {
       : null;
   return {
     ...structuredClone(c),
-    id: uid(),
+    // Not random: if the task is completed on two devices (one not caught up yet), both make this same card
+    // and the server keeps one, rather than two copies of the next repeat.
+    id: stableId(`${c.id} next ${due}`),
     dueDate: due,
     startDate,
     progress: "notStarted",
@@ -710,7 +712,8 @@ function patchCard(cards: Record<ID, Card>, id: ID, patch: Partial<Card>): Recor
   }
   if (next.progress === "completed" && prev.progress !== "completed" && next.recurrence) {
     const spawn = nextOccurrence(next);
-    if (spawn) out[spawn.id] = spawn;
+    // Already here (completed before, then reopened and completed again): keep that one and its changes.
+    if (spawn && !out[spawn.id]) out[spawn.id] = spawn;
     next = { ...next, recurrence: null };
   }
   out[id] = next;
