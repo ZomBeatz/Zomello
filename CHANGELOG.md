@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.8
+
+**Feature tips, servers in one window, easier phones, and fixes from your feedback.**
+
+- **Did you know?** Home shows a short tip about a feature you may not have found yet, with Next tip and No more tips. Help has the whole list, with a filter.
+- **Servers open in the main window** (desktop app): joining a Zomello Server takes the main window's place, and This computer's boards in the server's sidebar brings you back. Middle-click a server, or choose Open in its own window, to open it beside.
+- **Repeating tasks no longer duplicate on a server:** completing one on two devices, one not caught up yet, made two copies of the next repeat. Now there's one.
+- **Menus open on iPhone and iPad** when you press and hold, even when iOS takes the touch over. iPads with a keyboard or trackpad no longer start selecting text instead.
+- **Next and previous card:** with a card open, the arrows at the top (or J and K) open the next or previous card on the board.
+- **Phones:** the board's name is in the top bar (tap it to rename), long task rows wrap instead of running off the screen, and Home, Settings and Search fit small phones.
+- **Pasting a public Trello board's link works again** in the desktop and phone apps (it had stopped since 0.7.2).
+- **Trello templates by link:** paste a template's link from Trello's template gallery and get it as a board.
+- Fixes for older iPhones (iOS 15.0 to 15.3).
+
 ## 0.7.7
 
 **Two-step sign-in, two screens, and getting around long boards.**

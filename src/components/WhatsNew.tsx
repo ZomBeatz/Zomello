@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { ArrowRightLeft, Bot, BellRing, Columns3, LayoutTemplate, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Lightbulb, LayoutTemplate, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { isServer } from "../server";
 import { openAccount } from "../social";
 import { DiscordMark } from "./DiscordCard";
@@ -10,7 +10,7 @@ import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
 import { featureOn } from "../features";
 import { logLine } from "../logs";
-import { openExternal } from "../storage";
+import { isDesktopApp, openExternal } from "../storage";
 import { copyText } from "../clipboard";
 import { Modal } from "./ui";
 import { tr, trx } from "../i18n";
@@ -26,6 +26,22 @@ export const WHATS_NEW: {
 } = {
   version: WHATS_NEW_VERSION,
   items: [
+    {
+      icon: <Lightbulb size={18} />,
+      title: tr("Did you know?"),
+      text: tr("Home shows a short tip about a feature you may not have found yet. Next tip shows another, and Help has the whole list."),
+    },
+    {
+      icon: <ChevronsUpDown size={18} />,
+      title: tr("Next and previous card"),
+      text: tr("With a card open, the arrows at the top (or J and K) open the next or previous card on the board, so you can go through a bucket without closing the window."),
+    },
+    {
+      icon: <AppWindow size={18} />,
+      title: tr("Servers open in the same window"),
+      text: tr("Joining a Zomello Server takes the main window's place, and This computer's boards in the server's sidebar brings you back. Middle-click a server to open it in its own window instead."),
+      show: () => isDesktopApp,
+    },
     {
       icon: <ShieldCheck size={18} />,
       title: tr("Two-step sign-in"),

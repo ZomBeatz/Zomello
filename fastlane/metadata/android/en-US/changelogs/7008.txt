@@ -1,0 +1,1 @@
+Feature tips on Home, and servers open in the main window on computers. Repeating tasks no longer duplicate on a server. Menus open on iPhone and iPad. Next and previous card in the card window (or J and K). Phones: the board's name in the top bar, rows that wrap, and small screens fit. Pasting a Trello board link works again in the apps, and Trello template links import too.
