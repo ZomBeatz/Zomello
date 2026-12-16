@@ -498,7 +498,7 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .stat-value { font-size: 28px; font-weight: 700; }
 .stat-value small { font-size: 14px; color: var(--muted); font-weight: 500; }
 .panel { background: var(--surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
-.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
 .chart-row { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 10px; padding: 4px 0; }
 .chart-label { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chart-track { height: 16px; }
@@ -514,7 +514,7 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 
 /* ---------- home ---------- */
 .home h1 { margin-top: 4px; }
-.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 20px; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 20px; }
 .panel.danger h3 { color: var(--danger); }
 .panel.warn h3 { color: var(--warn); }
 .home-list { list-style: none; margin: 0; padding: 0; }
@@ -669,7 +669,8 @@ html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px;
 /* ---------- search ---------- */
 .search-modal { overflow: hidden; }
 .search-input { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
-.search-input > input { flex: 1; border: none; font-size: 16px; padding: 4px 0; background: transparent; box-shadow: none; }
+.search-input > label { flex-shrink: 0; white-space: nowrap; }
+.search-input > input { flex: 1; min-width: 0; border: none; font-size: 16px; padding: 4px 0; background: transparent; box-shadow: none; }
 .search-results { list-style: none; padding: 6px; margin: 0; max-height: 60vh; overflow-y: auto; }
 .search-results li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
 .search-results li.sel { background: var(--accent-soft); }
@@ -999,7 +1000,7 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 button.board-tag:hover { filter: brightness(1.2); }
 
 /* shortcuts */
-.shortcut-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 28px; }
+.shortcut-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 8px 28px; }
 .shortcut-groups h4 { margin: 10px 0 6px; color: var(--text); }
 .shortcut-groups dl { margin: 0; }
 .shortcut-groups dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -1524,6 +1525,19 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
   .board-header .btn.sm { padding: 5px 6px; }
   /* A task with no date doesn't keep an empty date column (more room for its title). */
   .task-rows .due-text.due-null { display: none; }
+  /* Home lists stay one line each: the board's name gives way before the task's does. */
+  .home-task > .grow { min-width: 45%; }
+  .home-task .board-tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .home-task .due-text, .task-rows .due-text { white-space: nowrap; flex-shrink: 0; }
+  /* A text box beside a button shrinks to fit instead of pushing the button off the screen. */
+  .row > input:not([type="checkbox"]):not([type="radio"]) { min-width: 0; flex: 1 1 auto; }
+  /* The board's name is in the top bar on phones, so the header keeps its room for the buttons. */
+  .board-header > .board-swatch, .board-header > .board-icon, .board-header > .board-title-wrap { display: none; }
+  /* Long rows wrap: the title keeps its room, tags and badges go to a second line, the date stays right. */
+  .task-rows li { flex-wrap: wrap; row-gap: 4px; }
+  .task-rows li > .grow { flex: 1 1 0; min-width: 45%; }
+  .task-rows li > .due-text { margin-left: auto; }
+  .task-rows .board-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   /* Calendar: the month gets the full width; tasks without a date go underneath it. */
   .calendar-wrap { flex-direction: column; padding: 10px 12px; overflow-y: auto; }
   .calendar { flex: none; }
@@ -1817,6 +1831,9 @@ html[data-reducemotion] .bassdrop-mark .bd-bars rect { animation: none !importan
 .conn-spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .phone-bar-home { display: flex; align-items: center; gap: 8px; text-align: left; }
+.phone-bar-home { min-width: 0; }
+.phone-bar-home .phone-bar-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-bar-home > button { display: flex; flex-shrink: 0; }
 
 /* While a card is dragged on a phone, snapping would fight the drag. */
 body.dragging-card .board-content { scroll-snap-type: none; }

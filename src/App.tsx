@@ -24,7 +24,7 @@ import { ShortcutList } from "./components/ShortcutList";
 import { SearchPalette } from "./components/SearchPalette";
 import { QuickAdd } from "./components/QuickAdd";
 import { BoardCustomize } from "./components/BoardCustomize";
-import { ConfirmHost, Modal } from "./components/ui";
+import { ConfirmHost, InlineEdit, Modal } from "./components/ui";
 import { LinkedSheetHost } from "./components/LinkedSheet";
 import { ContextMenuHost } from "./components/ContextMenu";
 import { LogoMark } from "./components/Logo";
@@ -422,15 +422,27 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
   // Settings > Appearance > Side menu can hide Quick add, here too.
   const hideQuickAdd = useStore((s) => !!s.data.settings.sideHidden?.includes("quickadd"));
+  const board = useStore((s) => (s.route.page === "board" ? s.data.boards[s.route.boardId] : undefined));
   return (
     <header className="phone-bar">
       <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
         <Menu size={20} />
       </button>
-      <button className="phone-bar-home grow" onClick={() => useStore.getState().navigate({ page: "home" })} aria-label={tr("Home")}>
-        <LogoMark size={26} />
-        <span className="phone-bar-title">{tr("Zomello")}</span>
-      </button>
+      {board ? (
+        // On a board, its name goes here, where there is room for it; tap it to rename. The logo still goes Home.
+        <div className="phone-bar-home grow">
+          <button onClick={() => useStore.getState().navigate({ page: "home" })} aria-label={tr("Home")}>
+            <LogoMark size={26} />
+          </button>
+          {board.icon && <span className="board-icon">{board.icon}</span>}
+          <InlineEdit className="phone-bar-title" value={board.title} onSave={(title) => useStore.getState().updateBoard(board.id, { title })} />
+        </div>
+      ) : (
+        <button className="phone-bar-home grow" onClick={() => useStore.getState().navigate({ page: "home" })} aria-label={tr("Home")}>
+          <LogoMark size={26} />
+          <span className="phone-bar-title">{tr("Zomello")}</span>
+        </button>
+      )}
       {isServer && (
         <button className="icon-btn phone-inbox" onClick={() => useSocial.setState({ inboxOpen: true })} aria-label={tr("Inbox")}>
           <Inbox size={19} />
