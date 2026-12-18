@@ -960,11 +960,17 @@ function Lightbox({
   onClose: () => void;
 }) {
   const [i, setI] = useState(Math.max(0, images.findIndex((a) => a.id === startId)));
+  const [zoomed, setZoomed] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const a = images[i];
+  const step = (d: number) => {
+    setZoomed(false);
+    setI((x) => (x + d + images.length) % images.length);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") setI((x) => (x + 1) % images.length);
-      else if (e.key === "ArrowLeft") setI((x) => (x - 1 + images.length) % images.length);
+      if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
       else if (e.key === "Escape") {
         e.stopImmediatePropagation(); // close only the preview, not the card
         onClose();
@@ -973,13 +979,29 @@ function Lightbox({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images.length, onClose]);
   if (!a) return null;
   return createPortal(
-    <div className="lightbox" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <img src={storedSrc(a.url)} alt={a.name} />
+    <div className={zoomed ? "lightbox zoomed" : "lightbox"}>
+      {/* Tap the picture to see it full size (and scroll around it); swipe sideways for the next one. */}
+      <div
+        className="lightbox-stage"
+        onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+        onTouchStart={(e) => (swipe.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)}
+        onTouchEnd={(e) => {
+          const from = swipe.current;
+          swipe.current = null;
+          if (!from || zoomed || images.length < 2) return;
+          const dx = e.changedTouches[0].clientX - from.x;
+          const dy = e.changedTouches[0].clientY - from.y;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+        }}
+      >
+        <img src={storedSrc(a.url)} alt={a.name} onClick={() => setZoomed((z) => !z)} title={zoomed ? tr("Fit to screen") : tr("Full size")} />
+      </div>
       <div className="lightbox-bar">
-        <span className="ellipsis grow">
+        <span className="ellipsis grow lightbox-name">
           {a.name} <span className="muted">· {fileSize(a.size)}{images.length > 1 ? tr(" · {i} of {total}", { i: i + 1, total: images.length }) : ""}</span>
         </span>
         <button className="btn sm" onClick={() => onCover(a.id)}>
@@ -997,10 +1019,10 @@ function Lightbox({
       </div>
       {images.length > 1 && (
         <>
-          <button className="lightbox-nav prev" onClick={() => setI((i - 1 + images.length) % images.length)} title={tr("Previous (←)")}>
+          <button className="lightbox-nav prev" onClick={() => step(-1)} title={tr("Previous (←)")}>
             <ChevronLeft size={28} />
           </button>
-          <button className="lightbox-nav next" onClick={() => setI((i + 1) % images.length)} title={tr("Next (→)")}>
+          <button className="lightbox-nav next" onClick={() => step(1)} title={tr("Next (→)")}>
             <ChevronRight size={28} />
           </button>
         </>
