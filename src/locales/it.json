@@ -2864,6 +2864,10 @@
     "ends {ago}": "scade {ago}",
     "never used": "mai usata",
     "{n} permissions": "{n} permessi",
-    "“{name}” is ready": "“{name}” è pronta"
+    "“{name}” is ready": "“{name}” è pronta",
+    "Let another app or an AI helper use the boards and buckets you pick, with only the permissions you give it. Everything a key does is listed, and it turns off with one click.": "Permetti a un'altra app o a un assistente IA di usare le bacheche e le colonne che scegli, solo con i permessi che le dai. Tutto ciò che fa una chiave è elencato, e si disattiva con un clic.",
+    "Make a key": "Crea una chiave",
+    "Photos on phones": "Foto sul telefono",
+    "A picture fills the screen, and Download is easy to tap. Tap the picture for full size, and swipe for the next one.": "L'immagine riempie lo schermo e Scarica è facile da toccare. Tocca l'immagine per vederla a grandezza reale e scorri per passare alla successiva."
   }
 }

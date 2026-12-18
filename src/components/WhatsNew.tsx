@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Lightbulb, LayoutTemplate, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Image, Lightbulb, LayoutTemplate, Plug, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { isServer } from "../server";
 import { openAccount } from "../social";
 import { DiscordMark } from "./DiscordCard";
@@ -26,6 +26,24 @@ export const WHATS_NEW: {
 } = {
   version: WHATS_NEW_VERSION,
   items: [
+    {
+      icon: <Plug size={18} />,
+      title: tr("Access keys for other apps"),
+      text: tr("Let another app or an AI helper use the boards and buckets you pick, with only the permissions you give it. Everything a key does is listed, and it turns off with one click."),
+      action: {
+        label: tr("Make a key"),
+        run: () => {
+          useStore.getState().navigate({ page: "settings" });
+          setTimeout(() => document.getElementById("set-keys")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+        },
+      },
+      show: () => isServer,
+    },
+    {
+      icon: <Image size={18} />,
+      title: tr("Photos on phones"),
+      text: tr("A picture fills the screen, and Download is easy to tap. Tap the picture for full size, and swipe for the next one."),
+    },
     {
       icon: <Lightbulb size={18} />,
       title: tr("Did you know?"),

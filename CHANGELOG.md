@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.9
+
+**Access keys for other apps and AI helpers, and an easier photo viewer on phones.**
+
+- **Access keys and an API** (Zomello Server): Settings > Access keys lets another app or an AI helper use the boards and buckets you pick, with separate permissions for reading, adding, changing, moving, completing, commenting, archiving and deleting cards.
+- **Keys are kept on a short leash:** a key never reaches more than you can, needs your password to make or widen, can be limited to certain websites or end on a date, lists everything it does, and turns off with one click. Admins choose who can make keys.
+- **Request forms take requests from other apps:** an app can read a form's questions and send requests to it as JSON, so feedback from another app lands straight on a board.
+- **Photos on phones:** the picture fills the screen, the buttons sit above the phone's own so Download is easy to tap, tap the picture for full size, and swipe for the next one.
+
 ## 0.7.8
 
 **Feature tips, servers in one window, easier phones, and fixes from your feedback.**
