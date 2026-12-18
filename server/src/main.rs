@@ -204,7 +204,9 @@ fn env(name: &str) -> Option<String> {
 /// State-changing requests must come from this site's own pages (a simple guard against other
 /// sites submitting forms or scripts on a signed-in person's behalf).
 async fn same_origin(req: Request, next: Next) -> Response {
-    if req.method() != Method::GET && req.method() != Method::HEAD {
+    // A form's JSON route is meant for other sites: it takes no sign-in, so there's nothing to borrow.
+    let open = req.uri().path().starts_with("/form/") && (req.uri().path().ends_with("/json") || req.uri().path().ends_with("/info"));
+    if req.method() != Method::GET && req.method() != Method::HEAD && !open {
         if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
             let host = req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
             let origin_host = origin.split("://").nth(1).unwrap_or(origin);
@@ -275,6 +277,8 @@ fn router(app: App) -> Router {
         .route("/api/admin/reports/{id}/{action}", post(social::resolve))
         .route("/form/{token}", get(forms::show_form).post(forms::send_form).layer(DefaultBodyLimit::max(forms::BODY_LIMIT)))
         .route("/form/{token}/logo", get(forms::logo))
+        .route("/form/{token}/info", get(forms::form_info).options(forms::form_preflight))
+        .route("/form/{token}/json", post(forms::send_json).options(forms::form_preflight))
         .route("/api/invites", get(sharing::my_invites))
         .route("/api/invites/{id}", delete(sharing::cancel_invite))
         .route("/api/invites/{id}/{answer}", post(sharing::answer_invite))

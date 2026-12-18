@@ -486,39 +486,44 @@ pub async fn send_form(State(app): State<App>, Path(token): Path<String>, req: R
     let Some((board, mut form)) = find_form(&app.db.lock().unwrap(), &token) else { return StatusCode::NOT_FOUND.into_response() };
     form["fileMb"] = json!((file_cap(&app) / (1024 * 1024)).max(1));
     let top_html = top(&app.db.lock().unwrap(), &board, &form, &token);
-    // The form again with a message, filled in with what was sent.
-    let again = |msg: &str, status: StatusCode, sent: &Sent| {
-        let msg = if sent.files.is_empty() { msg.to_string() } else { format!("{msg} {}", word(&form, "filesAgain", "Please attach your files again.")) };
-        page(&form, &top_html, &form_html(&form, &msg, Some(sent)), status)
-    };
     let sent = match read_sent(req, &app, &form).await {
         Ok(s) => s,
         Err(Refused::Say(msg, sent)) => return page(&form, &top_html, &form_html(&form, &msg, Some(&sent)), StatusCode::BAD_REQUEST),
         Err(Refused::Status(s)) => return s.into_response(),
     };
-    let thanks = || {
-        page(&form, &top_html, &format!("<p>{}</p><p><a href=\"\">{}</a></p>", esc(word(&form, "thanks", "Thanks, we got it!")), esc(word(&form, "another", "Send another"))), StatusCode::OK)
-    };
+    match take(&app, &board, &form, &sent).await {
+        Ok(_) => page(&form, &top_html, &format!("<p>{}</p><p><a href=\"\">{}</a></p>", esc(word(&form, "thanks", "Thanks, we got it!")), esc(word(&form, "another", "Send another"))), StatusCode::OK),
+        // The form again with the message, filled in with what was sent.
+        Err((status, msg)) => {
+            let msg = if sent.files.is_empty() { msg } else { format!("{msg} {}", word(&form, "filesAgain", "Please attach your files again.")) };
+            page(&form, &top_html, &form_html(&form, &msg, Some(&sent)), status)
+        }
+    }
+}
+
+/// Checks what was sent and makes the card. `Ok(None)`: a robot filled it in, so nothing was made.
+async fn take(app: &App, board: &str, form: &Value, sent: &Sent) -> Result<Option<String>, (StatusCode, String)> {
+    let bad = |msg: &str| Err((StatusCode::BAD_REQUEST, msg.to_string()));
     let name = if form["name"] == "off" { String::new() } else { sent.get("name", 80) };
     let what = sent.get("what", 200);
     let details = if form["details"] == false { String::new() } else { sent.get("details", 4000) };
     // Filled in by a robot: say thanks and drop it.
     if !sent.get("website", 10).is_empty() {
-        return thanks();
+        return Ok(None);
     }
     if what.is_empty() || (name.is_empty() && form["name"].as_str().unwrap_or("required") == "required") {
-        return again("Please fill in everything marked *.", StatusCode::BAD_REQUEST, &sent);
+        return bad("Please fill in everything marked *.");
     }
-    let b = board_data(&app.db.lock().unwrap(), &board);
+    let b = board_data(&app.db.lock().unwrap(), board);
     let board_fields: Vec<Value> = b["fields"].as_array().cloned().unwrap_or_default();
     let mut lines = vec![];
     if !name.is_empty() {
-        lines.push(line(word(&form, "from", "From"), &name));
+        lines.push(line(word(form, "from", "From"), &name));
     }
     let mut values = Map::new();
     for q in form["questions"].as_array().into_iter().flatten() {
         let field = q["field"].as_str().and_then(|id| board_fields.iter().find(|f| f["id"] == id));
-        match answer(&form, q, &sent, field.and_then(|f| f["type"].as_str()), field) {
+        match answer(form, q, sent, field.and_then(|f| f["type"].as_str()), field) {
             Ok((words, value)) => {
                 if !words.is_empty() {
                     lines.push(line(q["label"].as_str().unwrap_or(""), &words));
@@ -527,7 +532,7 @@ pub async fn send_form(State(app): State<App>, Path(token): Path<String>, req: R
                     values.insert(f["id"].as_str().unwrap_or("").into(), v);
                 }
             }
-            Err(msg) => return again(&msg, StatusCode::BAD_REQUEST, &sent),
+            Err(msg) => return bad(&msg),
         }
     }
     let incoming: u64 = sent.files.iter().map(|(_, b)| b.len() as u64).sum();
@@ -542,35 +547,145 @@ pub async fn send_form(State(app): State<App>, Path(token): Path<String>, req: R
             )
             .unwrap_or(0);
         if recent >= HOURLY_REQUESTS {
-            return again(word(&form, "busy", "Too many requests right now. Please try again in an hour."), StatusCode::TOO_MANY_REQUESTS, &sent);
+            return Err((StatusCode::TOO_MANY_REQUESTS, word(form, "busy", "Too many requests right now. Please try again in an hour.").to_string()));
         }
-        if incoming > 0 && form_bytes_lately(&app, &db, &board) + incoming > HOURLY_BYTES {
-            return again("Too many files were sent here in the last hour. Please try again later, or send it without files.", StatusCode::TOO_MANY_REQUESTS, &sent);
+        if incoming > 0 && form_bytes_lately(app, &db, board) + incoming > HOURLY_BYTES {
+            return Err((StatusCode::TOO_MANY_REQUESTS, "Too many files were sent here in the last hour. Please try again later, or send it without files.".into()));
         }
     }
     // Files first (outside the lock), then the card that holds them.
     let mut attached = vec![];
     let ms = now() * 1000;
     for (file, bytes) in &sent.files {
-        match files::store_bytes(&app, file, bytes, &format!("form:{board}")).await {
+        match files::store_bytes(app, file, bytes, &format!("form:{board}")).await {
             Ok(rel) => attached.push(json!({ "id": random_hex(6), "name": if file.is_empty() { "file" } else { file }, "url": rel, "size": bytes.len(), "addedAt": ms, "stored": true })),
             Err(e) => {
                 for a in &attached {
-                    files::remove_upload(&app, a["url"].as_str().unwrap_or("")).await;
+                    files::remove_upload(app, a["url"].as_str().unwrap_or("")).await;
                 }
                 let msg = if crate::out_of_space(&e) { "This server is out of space, so it can't take files right now. Please send it without files." } else { "Your files couldn't be saved. Please try again." };
-                return again(msg, StatusCode::INSUFFICIENT_STORAGE, &sent);
+                return Err((StatusCode::INSUFFICIENT_STORAGE, msg.into()));
             }
         }
     }
     let request = Request_ { name, what: &what, lines: &lines, details: &details, values, attached: &attached, ms };
-    if let Err(msg) = save_request(&app, &board, &form, request) {
-        for a in &attached {
-            files::remove_upload(&app, a["url"].as_str().unwrap_or("")).await;
+    match save_request(app, board, form, request) {
+        Ok(id) => Ok(Some(id)),
+        Err(msg) => {
+            for a in &attached {
+                files::remove_upload(app, a["url"].as_str().unwrap_or("")).await;
+            }
+            Err((StatusCode::INTERNAL_SERVER_ERROR, msg.into()))
         }
-        return again(msg, StatusCode::INTERNAL_SERVER_ERROR, &sent);
     }
-    thanks()
+}
+
+/// JSON for other apps' pages: any site may read it (nothing private is in it, and no one is signed in).
+fn open_json(status: StatusCode, v: Value) -> Response {
+    (status, [(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"), (header::CACHE_CONTROL, "no-store"), (header::X_CONTENT_TYPE_OPTIONS, "nosniff")], Json(v)).into_response()
+}
+
+fn no_form() -> Response {
+    open_json(StatusCode::NOT_FOUND, json!({ "ok": false, "error": "This form is off, or the link is wrong." }))
+}
+
+/// OPTIONS /form/{token}/json and /info: lets another site's page send JSON here.
+pub async fn form_preflight() -> Response {
+    (
+        StatusCode::NO_CONTENT,
+        [
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+            (header::ACCESS_CONTROL_ALLOW_METHODS, "GET, POST, OPTIONS"),
+            (header::ACCESS_CONTROL_ALLOW_HEADERS, "content-type"),
+            (header::ACCESS_CONTROL_MAX_AGE, "86400"),
+        ],
+    )
+        .into_response()
+}
+
+/// GET /form/{token}/info: what the form asks, for an app that fills it in for someone.
+/// Only what the public page already shows.
+pub async fn form_info(State(app): State<App>, Path(token): Path<String>) -> Response {
+    let Some((_, f)) = find_form(&app.db.lock().unwrap(), &token) else { return no_form() };
+    let questions: Vec<Value> = f["questions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|q| {
+            let mut o = json!({ "id": q["id"], "label": q["label"], "type": q["type"].as_str().unwrap_or("short"), "required": q["required"] == true });
+            if q["options"].is_array() {
+                o["options"] = q["options"].clone();
+            }
+            o
+        })
+        .collect();
+    open_json(
+        StatusCode::OK,
+        json!({
+            "title": f["title"].as_str().unwrap_or(""), "intro": f["intro"].as_str().unwrap_or(""),
+            "name": f["name"].as_str().unwrap_or("required"), "details": f["details"] != false,
+            "labels": { "name": word(&f, "name", "Your name"), "what": word(&f, "what", "What do you need?"), "details": word(&f, "details", "Details (optional)") },
+            "questions": questions
+        }),
+    )
+}
+
+/// One answer sent as JSON, as the fields the page would send: a choice is the option's number.
+fn json_answer(q: &Value, v: &Value, fields: &mut Vec<(String, String)>) -> Result<(), String> {
+    let key = format!("q_{}", q["id"].as_str().unwrap_or(""));
+    let label = q["label"].as_str().unwrap_or("");
+    let options: Vec<&str> = q["options"].as_array().into_iter().flatten().filter_map(|o| o.as_str()).collect();
+    // An option by its words (any case) or its number.
+    let pick = |v: &Value| -> Result<String, String> {
+        let i = match v {
+            Value::Number(n) => n.as_u64().map(|n| n as usize).filter(|&n| n < options.len()),
+            Value::String(s) => options.iter().position(|o| o.trim().eq_ignore_ascii_case(s.trim())),
+            _ => None,
+        };
+        i.map(|i| i.to_string()).ok_or_else(|| format!("\u{201c}{label}\u{201d} has no option {v}. It has: {}.", options.join(", ")))
+    };
+    match (q["type"].as_str().unwrap_or("short"), v) {
+        (_, Value::Null) => {}
+        ("choice", _) => fields.push((key, pick(v)?)),
+        ("checks", Value::Array(a)) => {
+            for x in a {
+                fields.push((key.clone(), pick(x)?));
+            }
+        }
+        ("checks", _) => fields.push((key, pick(v)?)),
+        (_, Value::String(s)) => fields.push((key, s.chars().take(5000).collect())),
+        (_, Value::Number(n)) => fields.push((key, n.to_string())),
+        _ => return Err(format!("\u{201c}{label}\u{201d} needs text.")),
+    }
+    Ok(())
+}
+
+/// POST /form/{token}/json: the same as sending the form, from another app.
+/// `{ name, what, details, answers: { questionId: value } }`, answered with `{ ok, card }` or `{ ok: false, error }`.
+pub async fn send_json(State(app): State<App>, Path(token): Path<String>, body: Bytes) -> Response {
+    let Some((board, form)) = find_form(&app.db.lock().unwrap(), &token) else { return no_form() };
+    let refuse = |status: StatusCode, msg: &str| open_json(status, json!({ "ok": false, "error": msg }));
+    if body.len() > 60_000 {
+        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "That's too long.");
+    }
+    let Ok(req) = serde_json::from_slice::<Value>(&body) else { return refuse(StatusCode::BAD_REQUEST, "Send JSON, like {\"what\": \"...\"}.") };
+    let mut fields = vec![];
+    for k in ["name", "what", "details", "website"] {
+        if let Some(s) = req[k].as_str() {
+            fields.push((k.to_string(), s.chars().take(5000).collect()));
+        }
+    }
+    for q in form["questions"].as_array().into_iter().flatten() {
+        if let Some(v) = q["id"].as_str().and_then(|id| req["answers"].get(id)) {
+            if let Err(msg) = json_answer(q, v, &mut fields) {
+                return refuse(StatusCode::BAD_REQUEST, &msg);
+            }
+        }
+    }
+    match take(&app, &board, &form, &Sent { fields, files: vec![] }).await {
+        Ok(card) => open_json(StatusCode::OK, json!({ "ok": true, "card": card })),
+        Err((status, msg)) => refuse(status, &msg),
+    }
 }
 
 /// What someone sent, ready to become a card.
@@ -585,7 +700,7 @@ struct Request_<'a> {
 }
 
 /// The new card, and the people who hear about it.
-fn save_request(app: &App, board: &str, form: &Value, r: Request_) -> Result<(), &'static str> {
+fn save_request(app: &App, board: &str, form: &Value, r: Request_) -> Result<String, &'static str> {
     let Request_ { name, what, lines, details, values, attached, ms } = r;
     let b = board_data(&app.db.lock().unwrap(), board);
     let db = app.db.lock().unwrap();
@@ -629,7 +744,7 @@ fn save_request(app: &App, board: &str, form: &Value, r: Request_) -> Result<(),
             social::notify(app, &db, &m, "request", board, card["id"].as_str(), &from, "");
         }
     }
-    Ok(())
+    Ok(card["id"].as_str().unwrap_or("").to_string())
 }
 
 /// How much a board's form took in files in the last hour.

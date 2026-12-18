@@ -1434,3 +1434,59 @@ async fn public_links_show_a_board_read_only() {
     assert_ne!(again, token, "turning it on again makes a new link");
     assert_eq!(t.req("GET", "/api/public/not-a-token", None, None, None).await.status, 404);
 }
+
+#[tokio::test]
+async fn forms_take_json_from_other_apps() {
+    let t = T::new();
+    let (pat, _, _) = t.people().await;
+    t.board(&pat, "e").await;
+    let f = t
+        .post("/api/boards/e/form", &pat, json!({ "listId": "e-l", "title": "Feedback", "name": "optional",
+            "questions": [{ "id": "kind", "label": "Feedback type", "type": "choice", "options": ["Bug", "Feature", "Question", "Other"], "required": true },
+                          { "id": "tags", "label": "Areas", "type": "checks", "options": ["Login", "Board"] }] }))
+        .await
+        .json();
+    let path = f["path"].as_str().unwrap().to_string();
+    let other = Some("https://contoso.sharepoint.com");
+
+    let info = t.req("GET", &format!("{path}/info"), None, None, other).await;
+    let i = info.json();
+    assert_eq!((i["title"].as_str(), i["name"].as_str(), i["details"].as_bool()), (Some("Feedback"), Some("optional"), Some(true)));
+    assert_eq!(i["questions"][0]["options"], json!(["Bug", "Feature", "Question", "Other"]));
+    assert!(i.get("listId").is_none() && i.get("defaults").is_none(), "nothing the page doesn't show");
+
+    // Another site's page may ask first, then send.
+    let pre = t.router.clone().oneshot(axum::http::Request::builder().method("OPTIONS").uri(format!("{path}/json")).header("origin", "https://contoso.sharepoint.com").header("access-control-request-method", "POST").body(Body::empty()).unwrap()).await.unwrap();
+    assert_eq!(pre.status(), 204);
+    assert_eq!(pre.headers()["access-control-allow-origin"], "*");
+    assert!(pre.headers()["access-control-allow-headers"].to_str().unwrap().contains("content-type"));
+
+    let json_path = format!("{path}/json");
+    let send = |body: Value| t.req("POST", &json_path, None, Some(body), other);
+    let r = send(json!({ "name": "Kim", "what": "Login is slow", "details": "Takes a minute", "answers": { "kind": "bug", "tags": ["Login", 1] }, "source": "echelon" })).await;
+    assert!(r.ok(), "{}", r.text);
+    let id = r.json()["card"].as_str().unwrap().to_string();
+    let card = t.card(&pat, &id).await;
+    assert_eq!(card["title"], "Login is slow");
+    let d = card["description"].as_str().unwrap();
+    assert!(d.contains("Feedback type: Bug") && d.contains("Areas: Login, Board") && d.contains("Takes a minute") && d.contains("Kim"), "{d}");
+
+    let r = send(json!({ "what": "Hi", "answers": { "kind": "Praise" } })).await;
+    assert_eq!(r.status, 400);
+    assert!(r.json()["error"].as_str().unwrap().contains("Bug, Feature"), "{}", r.text);
+    assert_eq!(send(json!({ "what": "No type" })).await.status, 400, "required questions still count");
+    assert_eq!(send(json!({ "details": "no title" })).await.json()["ok"], false);
+    let robot = send(json!({ "what": "Buy now", "website": "spam", "answers": { "kind": "Bug" } })).await.json();
+    assert_eq!((robot["ok"].as_bool(), robot["card"].is_null()), (Some(true), true));
+    let bad = t.req("POST", "/form/nope/json", None, Some(json!({ "what": "x" })), other).await;
+    assert_eq!((bad.status, bad.json()["ok"].as_bool()), (404, Some(false)));
+    assert_eq!(t.req("GET", "/form/nope/info", None, None, other).await.status, 404);
+    // The plain form still can't be sent from another site.
+    assert_eq!(t.req("POST", &path, None, Some(json!({})), other).await.status, 403);
+
+    // The same hourly limit as the page.
+    for n in 1..30 {
+        assert!(send(json!({ "what": format!("Item {n}"), "answers": { "kind": 0 } })).await.ok());
+    }
+    assert_eq!(send(json!({ "what": "One more", "answers": { "kind": 0 } })).await.status, 429);
+}
