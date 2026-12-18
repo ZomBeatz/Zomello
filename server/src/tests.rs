@@ -1490,3 +1490,133 @@ async fn forms_take_json_from_other_apps() {
     }
     assert_eq!(send(json!({ "what": "One more", "answers": { "kind": 0 } })).await.status, 429);
 }
+
+impl T {
+    /// An /api/v1 request with an access key (and maybe a sign-in cookie or a website, to see they don't help).
+    async fn key_req(&self, method: &str, path: &str, key: &str, body: Option<Value>, origin: Option<&str>, cookie: Option<&str>) -> Res {
+        let mut b = axum::http::Request::builder().method(method).uri(path).header("host", "zomello.test");
+        if !key.is_empty() {
+            b = b.header("authorization", format!("Bearer {key}"));
+        }
+        if let Some(o) = origin {
+            b = b.header("origin", o);
+        }
+        if let Some(c) = cookie {
+            b = b.header("cookie", c);
+        }
+        let req = match body {
+            Some(v) => b.header("content-type", "application/json").body(Body::from(v.to_string())).unwrap(),
+            None => b.body(Body::empty()).unwrap(),
+        };
+        let res = self.router.clone().oneshot(req).await.unwrap();
+        let status = res.status().as_u16();
+        let text = String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).to_string();
+        Res { status, cookie: None, text }
+    }
+}
+
+#[tokio::test]
+async fn access_keys_reach_only_what_they_were_given() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "b").await;
+    t.board(&pat, "other").await;
+    t.board(&sam, "s").await;
+    t.share(&sam, "s", "pat", &pat).await;
+    // A second bucket on b, with a card the feedback key mustn't reach.
+    t.post("/api/sync", &pat, json!({ "upserts": { "lists": [{ "id": "b-2", "boardId": "b", "title": "Private", "order": 1 }],
+        "cards": [{ "id": "b-secret", "boardId": "b", "listId": "b-2", "title": "Secret", "attachments": [] }] } })).await;
+    macro_rules! make { ($who:expr, $body:expr) => { t.post("/api/keys", $who, $body) }; }
+
+    // Only admins make keys, unless the admin lets everyone; and it takes your password.
+    let grants = json!([{ "board": "b", "buckets": ["b-l"], "permissions": ["cards.create"] }]);
+    assert_eq!(make!(&sam, json!({ "name": "x", "password": "sam-pass-123", "grants": [{ "board": "s", "permissions": ["cards.read"] }] })).await.status, 403);
+    assert_eq!(make!(&pat, json!({ "name": "Feedback", "password": "wrong", "grants": grants })).await.status, 403);
+    assert_eq!(make!(&pat, json!({ "name": "x", "password": "secret-pass-1", "grants": [{ "board": "nope", "permissions": ["cards.read"] }] })).await.status, 400, "only boards you're on");
+    assert_eq!(make!(&pat, json!({ "name": "x", "password": "secret-pass-1", "grants": [{ "board": "b", "permissions": ["everything"] }] })).await.status, 400);
+    assert_eq!(make!(&pat, json!({ "name": "x", "password": "secret-pass-1", "grants": [{ "board": "b", "buckets": ["s-l"], "permissions": ["cards.read"] }] })).await.status, 400, "a bucket from another board");
+    let fb = make!(&pat, json!({ "name": "Feedback", "password": "secret-pass-1", "grants": grants, "origins": ["https://contoso.sharepoint.com"] })).await.json();
+    let fb_key = fb["secret"].as_str().unwrap().to_string();
+    let fb_id = fb["key"]["id"].as_str().unwrap().to_string();
+    assert!(fb_key.starts_with("zmk_") && !t.get("/api/keys", &pat).await.text.contains(&fb_key), "the secret is shown once");
+
+    // A feedback key adds cards to its bucket, and sees nothing.
+    macro_rules! k { ($m:expr, $p:expr, $b:expr) => { t.key_req($m, &$p, &fb_key, $b, None, None) }; }
+    let me = k!("GET", "/api/v1", None).await.json();
+    assert_eq!(me["boards"].as_array().unwrap().len(), 1);
+    assert_eq!(me["boards"][0]["buckets"], json!([{ "id": "b-l", "title": "To do" }]));
+    let r = k!("POST", "/api/v1/boards/b/cards", Some(json!({ "title": "Login is slow", "description": "From Echelon", "priority": "high" }))).await;
+    assert_eq!(r.status, 201, "{}", r.text);
+    let new_id = r.json()["card"]["id"].as_str().unwrap().to_string();
+    assert!(r.json()["card"].get("title").is_none(), "no cards.read, so the answer shows only the id");
+    let saved = t.card(&pat, &new_id).await;
+    assert_eq!((saved["title"].as_str(), saved["priority"].as_str(), saved["listId"].as_str()), (Some("Login is slow"), Some("high"), Some("b-l")));
+    assert_eq!(saved["activity"][0]["by"], "Pat (Feedback)");
+    assert_eq!(k!("POST", "/api/v1/boards/b/cards", Some(json!({ "title": "x", "bucket": "b-2" }))).await.status, 400, "not its bucket");
+    assert_eq!(k!("POST", "/api/v1/boards/b/cards", Some(json!({ "title": "x", "assignees": ["Pat"] }))).await.status, 403, "assigning needs cards.assign");
+    assert_eq!(k!("GET", "/api/v1/boards/b/cards", None).await.status, 403);
+    assert_eq!(k!("GET", "/api/v1/boards/b", None).await.status, 403);
+    assert_eq!(k!("GET", "/api/v1/cards/b-c", None).await.status, 403);
+    assert_eq!(k!("GET", "/api/v1/cards/b-secret", None).await.status, 404, "outside its buckets, as if it weren't there");
+    assert_eq!(k!("PATCH", "/api/v1/cards/b-c", Some(json!({ "title": "Hacked" }))).await.status, 403);
+    assert_eq!(k!("DELETE", "/api/v1/cards/b-c", None).await.status, 403);
+    assert_eq!(k!("POST", "/api/v1/boards/other/cards", Some(json!({ "title": "x" }))).await.status, 404);
+    assert_eq!(t.card(&pat, "b-c").await["title"], "Paint fence");
+
+    // Websites: only the ones it was made for. Sign-in cookies don't count here, and keys don't count elsewhere.
+    macro_rules! from { ($o:expr) => { t.key_req("GET", "/api/v1", &fb_key, None, Some($o), None) }; }
+    assert_eq!(from!("https://evil.example").await.status, 403);
+    assert!(from!("https://contoso.sharepoint.com").await.ok());
+    assert_eq!(t.key_req("GET", "/api/v1", "", None, None, Some(&pat)).await.status, 401);
+    assert_eq!(t.key_req("GET", "/api/data", &fb_key, None, None, None).await.status, 401);
+    assert_eq!(t.key_req("GET", "/api/v1", "zmk_0000", None, None, None).await.status, 401);
+
+    // A helper key: reads and works on two boards, but can't delete.
+    let helper = make!(&pat, json!({ "name": "Claude", "password": "secret-pass-1", "grants": [
+        { "board": "b", "permissions": ["board.read", "cards.read", "comments.read", "cards.edit", "cards.move", "cards.complete", "comments.write"] },
+        { "board": "s", "permissions": ["cards.read"] }
+    ] })).await.json()["secret"].as_str().unwrap().to_string();
+    macro_rules! h { ($m:expr, $p:expr, $b:expr) => { t.key_req($m, &$p, &helper, $b, None, None) }; }
+    let board = h!("GET", "/api/v1/boards/b", None).await.json();
+    assert_eq!(board["buckets"].as_array().unwrap().len(), 2);
+    let all = h!("GET", "/api/v1/boards/b/cards", None).await.json();
+    assert_eq!(all["cards"].as_array().unwrap().len(), 3);
+    assert_eq!(h!("GET", "/api/v1/boards/b/cards?q=secret", None).await.json()["cards"][0]["id"], "b-secret");
+    let r = h!("PATCH", "/api/v1/cards/b-c", Some(json!({ "title": "Paint the fence", "bucket": "Private", "progress": "completed", "addChecklist": ["Buy paint"] }))).await;
+    assert!(r.ok(), "{}", r.text);
+    let c = r.json()["card"].clone();
+    assert_eq!((c["title"].as_str(), c["bucket"]["title"].as_str(), c["progress"].as_str()), (Some("Paint the fence"), Some("Private"), Some("completed")));
+    assert_eq!(c["checklist"][0]["text"], "Buy paint");
+    assert!(h!("POST", "/api/v1/cards/b-c/comments", Some(json!({ "text": "Done, see photos" }))).await.ok());
+    let c = h!("GET", "/api/v1/cards/b-c", None).await.json();
+    assert_eq!((c["comments"][0]["text"].as_str(), c["comments"][0]["author"].as_str()), (Some("Done, see photos"), Some("Pat")));
+    assert_eq!(h!("PATCH", "/api/v1/cards/b-c", Some(json!({ "archived": true }))).await.status, 403);
+    assert_eq!(h!("DELETE", "/api/v1/cards/b-c", None).await.status, 403);
+    // A change that needs one missing permission saves nothing.
+    assert_eq!(h!("PATCH", "/api/v1/cards/b-c", Some(json!({ "title": "Half", "assignees": ["Pat"] }))).await.status, 403);
+    assert_eq!(t.card(&pat, "b-c").await["title"], "Paint the fence");
+    // Sam sees what the key did, as Pat's change.
+    assert!(h!("GET", "/api/v1/boards/s/cards", None).await.ok());
+    assert_eq!(h!("PATCH", "/api/v1/cards/s-c", Some(json!({ "title": "x" }))).await.status, 403, "read only on Sam's board");
+
+    // Off the board, the key is off it too.
+    let pat_id = t.id_of(&pat).await;
+    assert!(t.req("DELETE", &format!("/api/boards/s/members/{pat_id}"), Some(&sam), None, Some("http://zomello.test")).await.ok());
+    assert_eq!(h!("GET", "/api/v1/boards/s/cards", None).await.status, 404);
+
+    // The log, turning a key off, and the admin's switch.
+    let log = t.get(&format!("/api/keys/{fb_id}/log"), &pat).await.json();
+    assert!(log.as_array().unwrap().iter().any(|l| l["status"] == 201 && l["method"] == "POST"));
+    assert_eq!(t.get(&format!("/api/keys/{fb_id}/log"), &sam).await.status, 404, "not Sam's key");
+    assert_eq!(t.req("PATCH", &format!("/api/keys/{fb_id}"), Some(&pat), Some(json!({ "disabled": true })), Some("http://zomello.test")).await.status, 200);
+    assert_eq!(k!("GET", "/api/v1", None).await.status, 401);
+    assert_eq!(t.req("PATCH", &format!("/api/keys/{fb_id}"), Some(&pat), Some(json!({ "disabled": false })), Some("http://zomello.test")).await.status, 403, "turning it back on takes the password");
+    assert!(t.post("/api/admin/api-keys", &pat, json!({ "policy": "off" })).await.ok());
+    assert_eq!(h!("GET", "/api/v1", None).await.status, 401);
+    assert_eq!(t.post("/api/admin/api-keys", &sam, json!({ "policy": "everyone" })).await.status, 403);
+    assert!(t.post("/api/admin/api-keys", &pat, json!({ "policy": "everyone" })).await.ok());
+    assert!(h!("GET", "/api/v1", None).await.ok());
+    assert!(make!(&sam, json!({ "name": "Sam's", "password": "sam-pass-123", "grants": [{ "board": "s", "permissions": ["cards.read"] }] })).await.ok());
+    assert!(t.req("DELETE", &format!("/api/keys/{fb_id}"), Some(&pat), None, Some("http://zomello.test")).await.ok());
+    assert_eq!(k!("GET", "/api/v1", None).await.status, 401);
+}

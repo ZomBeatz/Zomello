@@ -153,33 +153,33 @@ pub async fn data(State(app): State<App>, headers: HeaderMap) -> ApiResult {
 #[derive(Deserialize, Default)]
 pub struct Kinds {
     #[serde(default)]
-    boards: Vec<Value>,
+    pub boards: Vec<Value>,
     #[serde(default)]
-    lists: Vec<Value>,
+    pub lists: Vec<Value>,
     #[serde(default)]
-    cards: Vec<Value>,
+    pub cards: Vec<Value>,
 }
 
 #[derive(Deserialize, Default)]
 pub struct IdKinds {
     #[serde(default)]
-    boards: Vec<String>,
+    pub boards: Vec<String>,
     #[serde(default)]
-    lists: Vec<String>,
+    pub lists: Vec<String>,
     #[serde(default)]
-    cards: Vec<String>,
+    pub cards: Vec<String>,
 }
 
 #[derive(Deserialize)]
 pub struct SyncReq {
     #[serde(default)]
-    client: String,
+    pub client: String,
     #[serde(default)]
-    upserts: Kinds,
+    pub upserts: Kinds,
     #[serde(default)]
-    deletes: IdKinds,
+    pub deletes: IdKinds,
     /// Your own settings, view state, templates and saved filters.
-    user: Option<Value>,
+    pub user: Option<Value>,
 }
 
 fn id_of(v: &Value) -> Option<String> {
@@ -210,6 +210,15 @@ fn adds_foreign_file(app: &App, db: &Connection, user: &str, old: Option<&str>, 
 /// and listed in `rejected` (the app then reloads to get back in step).
 pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<SyncReq>) -> ApiResult {
     let user = auth::require(&app, &headers)?;
+    let rejected = apply(&app, &user, req)?;
+    Ok(Json(json!({ "ok": true, "rejected": rejected })).into_response())
+}
+
+/// Saves a batch of changes as `user`, with the same rules as the app's own (api.rs uses it too).
+/// Returns the changes that weren't kept, and why.
+pub fn apply(app: &App, user: &db::User, req: SyncReq) -> Result<Vec<Value>, ApiError> {
+    let app = app.clone();
+    let user = user.clone();
     let t = now();
     let mut rejected: Vec<Value> = vec![];
     let mut touched: BTreeSet<String> = BTreeSet::new(); // boards whose people should hear about this
@@ -391,7 +400,7 @@ pub async fn sync(State(app): State<App>, headers: HeaderMap, Json(req): Json<Sy
     if let Some(doc) = req.user {
         app.send(Event { users: vec![user.id.clone()], kind: "user", from: req.client, json: doc.to_string() });
     }
-    Ok(Json(json!({ "ok": true, "rejected": rejected })).into_response())
+    Ok(rejected)
 }
 
 #[derive(Deserialize)]

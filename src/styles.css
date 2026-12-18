@@ -2910,3 +2910,25 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 @media (max-width: 600px) { .public-lists { flex-direction: column; align-items: stretch; } .public-list { flex: none; } }
 
 .warn-text { color: var(--warn); display: flex; align-items: center; gap: 6px; margin: 0; }
+
+/* ---------- access keys (Settings) ---------- */
+.key-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.key-list li { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.key-list li.off { opacity: .6; }
+.key-list .chip { margin-left: 6px; }
+.modal.key-modal { padding: 20px; }
+.key-modal h3 { margin-top: 0; }
+.key-editor input:not([type=checkbox]), .key-editor textarea, .key-editor select { width: 100%; box-sizing: border-box; }
+.key-editor .step-title { display: block; margin: 14px 0 6px; }
+.key-boards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow: auto; }
+.key-board-detail { margin: 6px 0 4px 24px; display: flex; flex-direction: column; gap: 8px; }
+.key-perms { display: flex; flex-direction: column; gap: 6px; }
+.key-perms .seg { flex-wrap: wrap; align-self: flex-start; }
+.key-perm-list { display: grid; gap: 2px; }
+.key-perm-list label { align-items: flex-start; }
+.key-perm-list code { font-size: 11px; }
+.key-secret { display: block; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; word-break: break-all; user-select: all; }
+.key-log { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow: auto; font-size: 13px; }
+.key-log li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.key-log li.refused b { color: var(--danger, #d33); }
+.modal-actions { justify-content: flex-end; margin-top: 16px; }

@@ -21,6 +21,7 @@ import { DevicesPanel } from "./DevicesPanel";
 import { ServersPanel } from "./ServersPanel";
 import { DesktopPanel } from "./DesktopPanel";
 import { AccountPanel } from "./AccountPanel";
+import { AccessKeysPanel } from "./AccessKeys";
 import { TeamsPanel } from "./TeamsPanel";
 import { isServer } from "../server";
 import { LogoMark } from "./Logo";
@@ -128,7 +129,7 @@ export function SettingsPage() {
           <LanguageLabel />
         </button>
         {[
-          ...(isServer ? [["account", tr("Account")], ["teams", tr("Teams")]] : []),
+          ...(isServer ? [["account", tr("Account")], ["teams", tr("Teams")], ["keys", tr("Access keys")]] : []),
           ["appearance", tr("Appearance")],
           ["features", tr("Features")],
           ["accessibility", tr("Accessibility")],
@@ -150,6 +151,7 @@ export function SettingsPage() {
 
       {isServer && <AccountPanel />}
       {isServer && <TeamsPanel />}
+      {isServer && <AccessKeysPanel />}
 
       <section className="panel" id="set-appearance">
         <h3>{tr("Appearance")}</h3>

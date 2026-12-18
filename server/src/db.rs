@@ -248,6 +248,7 @@ fn migrate(db: &Connection) -> rusqlite::Result<()> {
     )?;
     // 0.7.7: two-step sign-in (totp.rs).
     crate::totp::migrate(db)?;
+    crate::api::migrate(db)?;
     // Devices that get notifications while Zomello is closed (push.rs): one per session, gone with it.
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS push_devices (

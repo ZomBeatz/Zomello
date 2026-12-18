@@ -90,6 +90,46 @@ export const accountLink = {
   use: (token: string, password: string) => api(`/api/account-link/${encodeURIComponent(token)}`, { method: "POST", json: { password } }),
 };
 
+/** Access keys: what a key may do on one board ("*": every board you're on). */
+export interface KeyGrant {
+  board: string;
+  /** null: every bucket. */
+  buckets: string[] | null;
+  permissions: string[];
+}
+export interface AccessKey {
+  id: string;
+  owner: string | null;
+  ownerId: string;
+  name: string;
+  /** Last 4 characters of the key, to tell keys apart. */
+  hint: string;
+  grants: KeyGrant[];
+  origins: string[];
+  created: number;
+  expires: number | null;
+  lastUsed: number | null;
+  disabled: boolean;
+}
+export interface KeyLogLine {
+  at: number;
+  method: string;
+  path: string;
+  status: number;
+  origin: string | null;
+}
+export type KeyPolicy = "off" | "admins" | "everyone";
+export const accessKeys = {
+  list: (all = false) => api<{ policy: KeyPolicy; canMake: boolean; keys: AccessKey[]; permissions: string[] }>(`/api/keys${all ? "?all=1" : ""}`),
+  create: (k: { name: string; password: string; grants: KeyGrant[]; origins: string[]; expiresDays: number }) =>
+    api<{ secret: string; key: AccessKey }>("/api/keys", { method: "POST", json: k }),
+  update: (id: string, patch: Partial<{ name: string; password: string; grants: KeyGrant[]; origins: string[]; expiresDays: number; disabled: boolean }>) =>
+    api<AccessKey>(`/api/keys/${id}`, { method: "PATCH", json: patch }),
+  remove: (id: string) => api(`/api/keys/${id}`, { method: "DELETE" }),
+  log: (id: string) => api<KeyLogLine[]>(`/api/keys/${id}/log`),
+  setPolicy: (policy: KeyPolicy) => api(`/api/admin/api-keys`, { method: "POST", json: { policy } }),
+};
+
 /** The devices you're signed in on. */
 export interface Session {
   id: string;

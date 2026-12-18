@@ -37,6 +37,7 @@ mod access;
 mod admin;
 mod auth;
 mod calendar;
+mod api;
 mod chat;
 mod db;
 mod discovery;
@@ -205,7 +206,9 @@ fn env(name: &str) -> Option<String> {
 /// sites submitting forms or scripts on a signed-in person's behalf).
 async fn same_origin(req: Request, next: Next) -> Response {
     // A form's JSON route is meant for other sites: it takes no sign-in, so there's nothing to borrow.
-    let open = req.uri().path().starts_with("/form/") && (req.uri().path().ends_with("/json") || req.uri().path().ends_with("/info"));
+    // So is /api/v1: it only takes access keys, never a sign-in cookie.
+    let path = req.uri().path();
+    let open = path.starts_with("/form/") && (path.ends_with("/json") || path.ends_with("/info")) || path == "/api/v1" || path.starts_with("/api/v1/");
     if req.method() != Method::GET && req.method() != Method::HEAD && !open {
         if let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
             let host = req.headers().get(header::HOST).and_then(|v| v.to_str().ok()).unwrap_or("");
@@ -277,6 +280,20 @@ fn router(app: App) -> Router {
         .route("/api/admin/reports/{id}/{action}", post(social::resolve))
         .route("/form/{token}", get(forms::show_form).post(forms::send_form).layer(DefaultBodyLimit::max(forms::BODY_LIMIT)))
         .route("/form/{token}/logo", get(forms::logo))
+        .route("/api/keys", get(api::list).post(api::create_key))
+        .route("/api/keys/{id}", patch(api::update_key).delete(api::delete_key))
+        .route("/api/keys/{id}/log", get(api::key_log))
+        .route("/api/admin/api-keys", post(api::set_policy))
+        .merge(
+            Router::new()
+                .route("/api/v1", get(api::me))
+                .route("/api/v1/boards/{id}", get(api::board))
+                .route("/api/v1/boards/{id}/cards", get(api::cards).post(api::create))
+                .route("/api/v1/cards/{id}", get(api::card).patch(api::update).delete(api::remove))
+                .route("/api/v1/cards/{id}/comments", post(api::comment))
+                .route("/api/v1/{*rest}", axum::routing::any(|| async { err(StatusCode::NOT_FOUND, "No such API route.").into_response() }))
+                .route_layer(middleware::from_fn_with_state(app.clone(), api::gate)),
+        )
         .route("/form/{token}/info", get(forms::form_info).options(forms::form_preflight))
         .route("/form/{token}/json", post(forms::send_json).options(forms::form_preflight))
         .route("/api/invites", get(sharing::my_invites))
