@@ -1,14 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.7.10
 
-**More room for your boards on phones and foldables, from your feedback on Discord.**
+**More room for your boards on phones, including dual-screen and folding phones, from your feedback on Discord.**
 
-- **The status bar steps aside when the phone is sideways** (Android): on phones and foldables Zomello now hides the status bar when you turn the phone sideways, so the empty bar at the top no longer takes room from the boards. Swipe down from the top to see it. Settings > Appearance > Status bar can always show it, always hide it, or hide it when sideways on tablets too.
+- **The status bar steps aside when the phone is sideways** (iPhone and Android): on phones held sideways, like the iPhone Duo whose status area is tall, Zomello hides the status bar so the empty bar at the top no longer takes room from the boards. Swipe down from the top to see it. Tablets keep it. Settings > Appearance > Status bar can always show it, always hide it, or hide it when sideways on tablets too.
 - **Archive, Settings and Help in one menu** on phones, including dual-screen and folding phones held sideways: tap your name (or Settings and more) at the bottom of the side menu. Settings > Appearance > Archive, Settings and Help can keep them in one menu everywhere, or as rows everywhere.
 - **Turn off what you don't use in the side menu:** Settings > Appearance > Side menu now covers Search, Home, My Day, My Tasks and Inbox too, as well as the other places in the phone app (This phone, Computer, servers), which then share one Other places row.
 - **Top bar buttons, your way** (phones): Settings > Appearance > Top bar shows or hides Inbox, Search and Quick add, or puts them in one ⋯ menu.
-- **The status bar steps aside on iPhone too:** on an iPhone held sideways (like the iPhone Duo, whose status area is tall), Zomello hides the status bar so the boards get that room. Swipe down from the top to see it. iPads keep it unless you choose otherwise in Settings > Appearance > Status bar.
 
 ## 0.7.9
 

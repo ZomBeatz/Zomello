@@ -1,0 +1,1 @@
+More room for your boards on phones: Archive, Settings and Help share one menu, Settings > Appearance can turn off side menu rows (and other places) and top bar buttons, or put them in one menu. Held sideways, phones hide the status bar (swipe down to see it). Fixes for dual-screen and folding phones.

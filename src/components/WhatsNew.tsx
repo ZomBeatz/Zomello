@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Image, Lightbulb, LayoutTemplate, Plug, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Image, Lightbulb, LayoutTemplate, PanelLeft, Plug, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { canSetStatusBar } from "../statusBar";
 import { isServer } from "../server";
 import { openAccount } from "../social";
 import { DiscordMark } from "./DiscordCard";
@@ -26,6 +27,24 @@ export const WHATS_NEW: {
 } = {
   version: WHATS_NEW_VERSION,
   items: [
+    {
+      icon: <PanelLeft size={18} />,
+      title: tr("More room for your boards"),
+      text: tr("On phones, Archive, Settings and Help share one menu at the bottom of the side menu. Settings > Appearance can also turn off the menu rows and top bar buttons you don't use."),
+      action: {
+        label: tr("Choose what shows"),
+        run: () => {
+          useStore.getState().navigate({ page: "settings" });
+          setTimeout(() => document.getElementById("set-appearance")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+        },
+      },
+    },
+    {
+      icon: <Smartphone size={18} />,
+      title: tr("The status bar steps aside"),
+      text: tr("Hold your phone sideways and the status bar hides, so the boards get that room. Swipe down from the top to see it."),
+      show: canSetStatusBar,
+    },
     {
       icon: <Plug size={18} />,
       title: tr("Access keys for other apps"),
