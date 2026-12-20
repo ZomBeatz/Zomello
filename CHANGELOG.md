@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.11
+
+**Links work again in the phone app on a Zomello Server.**
+
+- **Links open on phones** (Android, and likely iPhone and iPad): on a server's boards in the phone app, email, Discord, and links in comments and checklists did nothing. They now open in the phone's browser, mail or phone app.
+
 ## 0.7.10
 
 **More room for your boards on phones, including dual-screen and folding phones, from your feedback on Discord.**

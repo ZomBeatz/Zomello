@@ -1,0 +1,1 @@
+Links work again on a Zomello Server's boards in the app: email, Discord, and links in comments and checklists open in your phone's browser or mail app.
