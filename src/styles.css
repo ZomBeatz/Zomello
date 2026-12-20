@@ -2936,3 +2936,17 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .key-log li { display: flex; gap: 6px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .key-log li.refused b { color: var(--danger, #d33); }
 .modal-actions { justify-content: flex-end; margin-top: 16px; }
+
+/* ---------- side menu on short screens (a phone or foldable held sideways) ---------- */
+.nav-places { display: contents; }
+.nav-places.icon-row { display: flex; flex-wrap: wrap; gap: 2px; padding-bottom: 4px; flex: none; }
+.nav-places.icon-row > .nav-item { flex: 1 1 0; min-width: 34px; height: 34px; justify-content: center; padding: 6px 4px; position: relative; }
+.nav-places.icon-row > .nav-item .label { display: none; }
+.nav-places.icon-row > .nav-item .unread { position: absolute; top: 0; right: 2px; }
+.sidebar.short .brand { padding: 2px 8px 6px; }
+.sidebar.short .brand .logo-btn svg { width: 32px; height: 32px; }
+/* The focus timer as an icon beside your menu, in one row. */
+.sidebar.short .sidebar-foot { flex-direction: row; align-items: center; }
+.sidebar.short .sidebar-foot > * { min-width: 0; }
+.sidebar.short .sidebar-foot > :last-child { flex: 1 1 auto; }
+.sidebar.short .sidebar-foot > :not(:last-child) .label { display: none; }

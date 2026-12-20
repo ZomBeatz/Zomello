@@ -32,7 +32,7 @@ import { sendBoard } from "../transfer";
 import { sendBoardToPhone } from "../phoneTransfer";
 import { deviceWord, isDesktopApp, isMobileApp } from "../storage";
 import { useFeature } from "../features";
-import { sideShown, useFootMenu } from "../layout";
+import { sideShown, useFootMenu, useShortScreen } from "../layout";
 import { Avatar } from "./ui";
 import { tr, trx } from "../i18n";
 
@@ -90,6 +90,8 @@ export function Sidebar() {
   const hideArchive = !show("archive");
   // Archive, Settings and Help in one menu at the bottom (phones and short screens, unless set otherwise).
   const footMenu = useFootMenu();
+  // Held sideways, the places share one row of icons so the boards get the height.
+  const iconRow = useShortScreen() && !collapsed;
   const focusRunning = useStore((s) => !!s.focus);
   const homeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const burst = useRef<{ from: Route | null; last: number }>({ from: null, last: 0 });
@@ -97,7 +99,7 @@ export function Sidebar() {
 
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
   const NavItem = ({ icon, label, onClick, on, kbd, count }: { icon: React.ReactNode; label: string; onClick: () => void; on?: boolean; kbd?: string; count?: number }) => (
-    <button className={`nav-item ${on ? "active" : ""}`} onClick={onClick} title={collapsed ? label : undefined}>
+    <button className={`nav-item ${on ? "active" : ""}`} onClick={onClick} title={collapsed || iconRow ? label : undefined} aria-label={label}>
       {icon}
       <span className="label">{label}</span>
       {kbd && <kbd className="label">{kbd}</kbd>}
@@ -106,7 +108,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${iconRow ? "short" : ""}`}>
       <div className="brand">
         <button
           className="logo-btn"
@@ -151,6 +153,7 @@ export function Sidebar() {
             <ChevronUp size={14} />
           </button>
         </div>
+<div className={iconRow ? "nav-places icon-row" : "nav-places"}>
         {!hideQuickAdd && (
           <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title={tr("Quick add (N)")}>
             <Zap size={16} />
@@ -173,6 +176,7 @@ export function Sidebar() {
         {isServer && (show("inbox") || unseen > 0) && (
           <NavItem icon={<Inbox size={16} />} label={tr("Inbox")} count={unseen} onClick={() => useSocial.setState({ inboxOpen: true })} />
         )}
+        </div>
 
         {starred.length > 0 && (
           <>

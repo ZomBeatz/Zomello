@@ -23,6 +23,20 @@ export function useTightScreen(): boolean {
   return tight;
 }
 
+/** A short screen: a phone or foldable held sideways. The side menu's places then share one row of icons. */
+export const SHORT_QUERY = "(max-height: 560px), (max-height: 720px) and (pointer: coarse)";
+
+export function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => window.matchMedia(SHORT_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(SHORT_QUERY);
+    const h = () => setShort(mq.matches);
+    mq.addEventListener("change", h);
+    return () => mq.removeEventListener("change", h);
+  }, []);
+  return short;
+}
+
 /** Archive, Settings and Help in one menu: "on", "off", or by default on phones and short screens. */
 export function footMenuOn(setting: Settings["footMenu"], tight: boolean): boolean {
   return setting === "on" || (setting !== "off" && tight);
