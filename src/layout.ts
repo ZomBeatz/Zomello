@@ -7,7 +7,9 @@ import type { Settings, SideItem, TopButton } from "./types";
  * Phones and short screens (a phone or foldable held sideways) have little room, so by default Archive,
  * Settings and Help share one menu there; bigger screens keep them as rows unless you choose otherwise.
  */
-export const TIGHT_QUERY = "(max-width: 680px), (max-height: 560px)";
+// A touch screen up to 720px tall counts too: a dual-screen or folding phone held sideways is about 645px tall
+// (the iPhone Duo), and its status bar takes 80px more of that. Computers (a mouse) keep the rows at that height.
+export const TIGHT_QUERY = "(max-width: 680px), (max-height: 560px), (max-height: 720px) and (pointer: coarse)";
 
 /** A phone-sized or short screen, kept up to date. */
 export function useTightScreen(): boolean {
