@@ -165,6 +165,11 @@ export interface Card {
 }
 
 /** A column on a board. Planner calls these "buckets". */
+/** Side menu rows that Settings > Appearance can turn off ("places": the other places' sections in the phone app). */
+export type SideItem = "quickadd" | "search" | "home" | "myday" | "mytasks" | "inbox" | "places" | "focus" | "archive";
+/** The buttons in a phone's top bar. */
+export type TopButton = "inbox" | "search" | "quickadd";
+
 export type SortMode = "custom" | "due" | "alpha" | "priority" | "created" | "updated" | "progress";
 
 export interface List {
@@ -458,7 +463,18 @@ export interface Settings {
   /** When the welcome guide was finished (ms), so Home can offer more features after a while. */
   onboardedAt?: number;
   /** Side menu items turned off in Settings > Appearance, to make room. Archive is still in Settings > Data. */
-  sideHidden?: ("quickadd" | "focus" | "archive")[];
+  sideHidden?: SideItem[];
+  /**
+   * Archive, Settings and Help (and Admin) in one menu at the bottom of the side menu, opened from your name
+   * (or "Settings and more"): "on", "off", or unset for phones and short screens only (see layout.ts).
+   */
+  footMenu?: "on" | "off";
+  /** Phones: buttons turned off in the top bar. Unset: Quick add follows the side menu's Quick add. */
+  topHidden?: TopButton[];
+  /** Phones: the top bar's buttons in one ⋯ menu. */
+  topMenu?: boolean;
+  /** Android app: the phone's status bar. Unset ("auto"): hidden when sideways on phones and foldables (see MainActivity). */
+  statusBar?: "auto" | "show" | "landscape" | "hide";
   /** Page intros put away with "dismiss" (e.g. "myday", "mytasks"). */
   hiddenIntros?: string[];
   /** The welcome guide has been seen (or skipped). */

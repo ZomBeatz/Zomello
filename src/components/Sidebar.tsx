@@ -32,6 +32,7 @@ import { sendBoard } from "../transfer";
 import { sendBoardToPhone } from "../phoneTransfer";
 import { deviceWord, isDesktopApp, isMobileApp } from "../storage";
 import { useFeature } from "../features";
+import { sideShown, useFootMenu } from "../layout";
 import { Avatar } from "./ui";
 import { tr, trx } from "../i18n";
 
@@ -81,9 +82,14 @@ export function Sidebar() {
   const [renaming, setRenaming] = useState<ID | null>(null);
   const [dancing, setDancing] = useState(false);
   const style = useStore((s) => s.data.settings.style);
-  const hideQuickAdd = useStore((s) => !!s.data.settings.sideHidden?.includes("quickadd"));
-  const hideFocus = useStore((s) => !!s.data.settings.sideHidden?.includes("focus"));
-  const hideArchive = useStore((s) => !!s.data.settings.sideHidden?.includes("archive"));
+  // Rows turned off in Settings > Appearance > Side menu, to make room for the boards.
+  const shown = useStore((s) => s.data.settings.sideHidden);
+  const show = (item: Parameters<typeof sideShown>[1]) => sideShown({ sideHidden: shown }, item);
+  const hideQuickAdd = !show("quickadd");
+  const hideFocus = !show("focus");
+  const hideArchive = !show("archive");
+  // Archive, Settings and Help in one menu at the bottom (phones and short screens, unless set otherwise).
+  const footMenu = useFootMenu();
   const focusRunning = useStore((s) => !!s.focus);
   const homeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const burst = useRef<{ from: Route | null; last: number }>({ from: null, last: 0 });
@@ -152,12 +158,21 @@ export function Sidebar() {
             <kbd className="label">N</kbd>
           </button>
         )}
-        <NavItem icon={<Search size={16} />} label={tr("Search")} kbd="Ctrl K" onClick={() => setOverlay({ searchOpen: true })} />
-        <NavItem icon={<Home size={16} />} label={tr("Home")} on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
-        <NavItem icon={<Sun size={16} />} label={tr("My Day")} on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />
-        <NavItem icon={<UserCheck size={16} />} label={tr("My Tasks")} on={route.page === "mytasks"} onClick={() => navigate({ page: "mytasks" })} />
+        {/* Each can be turned off; the page you're on still shows its row. */}
+        {show("search") && <NavItem icon={<Search size={16} />} label={tr("Search")} kbd="Ctrl K" onClick={() => setOverlay({ searchOpen: true })} />}
+        {(show("home") || route.page === "home") && (
+          <NavItem icon={<Home size={16} />} label={tr("Home")} on={route.page === "home"} onClick={() => navigate({ page: "home" })} />
+        )}
+        {(show("myday") || route.page === "myday") && (
+          <NavItem icon={<Sun size={16} />} label={tr("My Day")} on={route.page === "myday"} onClick={() => navigate({ page: "myday" })} />
+        )}
+        {(show("mytasks") || route.page === "mytasks") && (
+          <NavItem icon={<UserCheck size={16} />} label={tr("My Tasks")} on={route.page === "mytasks"} onClick={() => navigate({ page: "mytasks" })} />
+        )}
 
-        {isServer && <NavItem icon={<Inbox size={16} />} label={tr("Inbox")} count={unseen} onClick={() => useSocial.setState({ inboxOpen: true })} />}
+        {isServer && (show("inbox") || unseen > 0) && (
+          <NavItem icon={<Inbox size={16} />} label={tr("Inbox")} count={unseen} onClick={() => useSocial.setState({ inboxOpen: true })} />
+        )}
 
         {starred.length > 0 && (
           <>
@@ -303,7 +318,7 @@ export function Sidebar() {
             </div>
           );
           // Phones and tablets: inside a heading per place (This phone, Computer…).
-          if (placesMode && !isDeviceWindow) return <PlaceSections here={tree} />;
+          if (placesMode && !isDeviceWindow) return <PlaceSections here={tree} others={show("places")} />;
           return (
             <>
               <div className="nav-heading">
@@ -349,17 +364,24 @@ export function Sidebar() {
         {/* Hidden in Settings > Appearance; a countdown that's running still shows. */}
         {(!hideFocus || focusRunning) && <FocusWidget collapsed={collapsed} />}
         <RunningTimer collapsed={collapsed} />
-        {(!hideArchive || route.page === "archive") && (
-          <NavItem icon={<Archive size={16} />} label={tr("Archive")} on={route.page === "archive"} onClick={() => navigate({ page: "archive" })} />
+        {footMenu ? (
+          // One row instead of four or five: your name (or Settings and more) opens Archive, Settings, Help…
+          <FootMenu collapsed={collapsed} hideArchive={hideArchive} />
+        ) : (
+          <>
+            {(!hideArchive || route.page === "archive") && (
+              <NavItem icon={<Archive size={16} />} label={tr("Archive")} on={route.page === "archive"} onClick={() => navigate({ page: "archive" })} />
+            )}
+            {isServer && me?.isAdmin && (
+              <NavItem icon={<Shield size={16} />} label={tr("Admin")} on={route.page === "admin"} onClick={() => navigate({ page: "admin" })} />
+            )}
+            {!isDeviceWindow && (
+              <NavItem icon={<Settings size={16} />} label={tr("Settings")} on={route.page === "settings"} onClick={() => navigate({ page: "settings" })} />
+            )}
+            <NavItem icon={<CircleHelp size={16} />} label={tr("Help")} kbd="?" onClick={() => setOverlay({ helpOpen: true })} />
+            {isServer && me && <AccountButton collapsed={collapsed} />}
+          </>
         )}
-        {isServer && me?.isAdmin && (
-          <NavItem icon={<Shield size={16} />} label={tr("Admin")} on={route.page === "admin"} onClick={() => navigate({ page: "admin" })} />
-        )}
-        {!isDeviceWindow && (
-          <NavItem icon={<Settings size={16} />} label={tr("Settings")} on={route.page === "settings"} onClick={() => navigate({ page: "settings" })} />
-        )}
-        <NavItem icon={<CircleHelp size={16} />} label={tr("Help")} kbd="?" onClick={() => setOverlay({ helpOpen: true })} />
-        {isServer && me && <AccountButton collapsed={collapsed} />}
       </div>
     </aside>
   );
@@ -823,6 +845,82 @@ function NoSectionDrop() {
 }
 
 /** Zomello Server: who's signed in, with account settings and sign-out. */
+/** Go to Settings > Account (from the account menus). */
+function openAccountSettings() {
+  useStore.getState().navigate({ page: "settings" });
+  setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ behavior: "smooth" }), 100);
+}
+
+async function signOut() {
+  await logout().catch(() => {});
+  location.hash = "";
+  location.reload();
+}
+
+/**
+ * Archive, Admin, Settings and Help in one menu, so the boards get the room (Settings > Appearance > Side menu).
+ * Signed in to a Zomello Server, it opens from your name and has your account too; otherwise it's "Settings and more".
+ */
+function FootMenu({ collapsed, hideArchive }: { collapsed: boolean; hideArchive: boolean }) {
+  const name = useStore((s) => s.data.settings.me);
+  const page = useStore((s) => s.route.page);
+  const { navigate, setOverlay } = useStore.getState();
+  const account = isServer && !!me;
+  const label = account ? name : tr("Settings and more");
+  const go = (close: () => void, run: () => void) => () => (close(), run());
+  return (
+    <Popover
+      className="foot-menu"
+      trigger={(_, t) => (
+        <button
+          className={`nav-item account-btn ${["archive", "settings", "admin"].includes(page) ? "active" : ""}`}
+          onClick={t}
+          title={collapsed ? label : account ? tr("Your account, Settings, Archive and Help") : tr("Settings, Archive and Help")}
+          aria-haspopup="menu"
+        >
+          {account ? <Avatar name={name} size={20} /> : <Settings size={16} />}
+          <span className="label ellipsis">{label}</span>
+        </button>
+      )}
+    >
+      {(close) => (
+        <div className="menu" role="menu">
+          {account && <span className="menu-heading">{trx("Signed in as @{username}", { username: me?.username })}</span>}
+          {!isDeviceWindow && (
+            <button className="menu-item" onClick={go(close, () => navigate({ page: "settings" }))}>
+              <Settings size={14} /> <span>{tr("Settings")}</span>
+            </button>
+          )}
+          {(!hideArchive || page === "archive") && (
+            <button className="menu-item" onClick={go(close, () => navigate({ page: "archive" }))}>
+              <Archive size={14} /> <span>{tr("Archive")}</span>
+            </button>
+          )}
+          {isServer && me?.isAdmin && (
+            <button className="menu-item" onClick={go(close, () => navigate({ page: "admin" }))}>
+              <Shield size={14} /> <span>{tr("Admin")}</span>
+            </button>
+          )}
+          <button className="menu-item" onClick={go(close, () => setOverlay({ helpOpen: true }))}>
+            <CircleHelp size={14} /> <span>{tr("Help")}</span>
+          </button>
+          {account && (
+            <>
+              <div className="menu-sep" />
+              <button className="menu-item" onClick={go(close, openAccountSettings)}>
+                <UserCog size={14} /> <span>{tr("Your account")}</span>
+              </button>
+              <button className="menu-item" onClick={go(close, () => void signOut())}>
+                <LogOut size={14} /> <span>{tr("Sign out")}</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
 function AccountButton({ collapsed }: { collapsed: boolean }) {
   const name = useStore((s) => s.data.settings.me);
   return (
@@ -841,19 +939,16 @@ function AccountButton({ collapsed }: { collapsed: boolean }) {
             className="menu-item"
             onClick={() => {
               close();
-              useStore.getState().navigate({ page: "settings" });
-              setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ behavior: "smooth" }), 100);
+              openAccountSettings();
             }}
           >
             <UserCog size={14} /> <span>{tr("Your account")}</span>
           </button>
           <button
             className="menu-item"
-            onClick={async () => {
+            onClick={() => {
               close();
-              await logout().catch(() => {});
-              location.hash = "";
-              location.reload();
+              void signOut();
             }}
           >
             <LogOut size={14} /> <span>{tr("Sign out")}</span>

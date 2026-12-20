@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tipsFor } from "./tips";
 import { installScreens } from "./screens";
 import { DemoBanner } from "./components/DemoBanner";
@@ -9,7 +9,7 @@ import { installOpenedFiles } from "./boardFile";
 import { goToPlace, missedPlace } from "./places";
 import { installPlaceLists } from "./placeLists";
 import { installTransfers } from "./transfer";
-import { Menu, Plus, Search, Smartphone, X } from "lucide-react";
+import { Menu, MoreHorizontal, Plus, Search, Smartphone, X } from "lucide-react";
 import { DiscordCard } from "./components/DiscordCard";
 import { useStore } from "./store";
 import { Sidebar } from "./components/Sidebar";
@@ -24,7 +24,10 @@ import { ShortcutList } from "./components/ShortcutList";
 import { SearchPalette } from "./components/SearchPalette";
 import { QuickAdd } from "./components/QuickAdd";
 import { BoardCustomize } from "./components/BoardCustomize";
-import { ConfirmHost, InlineEdit, Modal } from "./components/ui";
+import { ConfirmHost, InlineEdit, Modal, Popover } from "./components/ui";
+import { topHidden } from "./layout";
+import type { TopButton } from "./types";
+import { applyStatusBar } from "./statusBar";
 import { LinkedSheetHost } from "./components/LinkedSheet";
 import { ContextMenuHost } from "./components/ContextMenu";
 import { LogoMark } from "./components/Logo";
@@ -108,6 +111,11 @@ export default function App() {
   useEffect(() => {
     void useStore.getState().load();
   }, []);
+
+  // Android app: the phone's status bar, as chosen in Settings > Appearance (hidden when sideways by default).
+  useEffect(() => {
+    if (loaded) applyStatusBar(settings.statusBar);
+  }, [loaded, settings.statusBar]);
 
   // Desktop app: turn the tray on if wanted. Started at login without it? Then show the window after all.
   useEffect(() => {
@@ -416,13 +424,29 @@ export default function App() {
   );
 }
 
-/** Top bar on phone-sized screens: opens the sidebar drawer, search and quick add. */
+/**
+ * Top bar on phone-sized screens: opens the sidebar drawer, the inbox, search and quick add. Settings >
+ * Appearance > Top bar can turn any of those buttons off, or put them in one ⋯ menu.
+ */
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const { setSearchOpen, setOverlay } = useStore.getState();
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
-  // Settings > Appearance > Side menu can hide Quick add, here too.
-  const hideQuickAdd = useStore((s) => !!s.data.settings.sideHidden?.includes("quickadd"));
+  const hidden = useStore((s) => topHidden(s.data.settings));
+  const inOneMenu = useStore((s) => !!s.data.settings.topMenu);
   const board = useStore((s) => (s.route.page === "board" ? s.data.boards[s.route.boardId] : undefined));
+  type Button = { key: TopButton; label: string; icon: ReactNode; count: number; onClick: () => void };
+  const buttons = ([
+    isServer && !hidden.includes("inbox") && {
+      key: "inbox",
+      label: tr("Inbox"),
+      icon: <Inbox size={19} />,
+      count: unseen,
+      onClick: () => useSocial.setState({ inboxOpen: true }),
+    },
+    !hidden.includes("search") && { key: "search", label: tr("Search"), icon: <Search size={19} />, count: 0, onClick: () => setSearchOpen(true) },
+    !hidden.includes("quickadd") && { key: "quickadd", label: tr("Quick add"), icon: <Plus size={20} />, count: 0, onClick: () => setOverlay({ quickAddOpen: true }) },
+  ] as (Button | false)[]).filter((b): b is Button => !!b);
+  const badge = (n: number) => n > 0 && <span className="unread">{n > 99 ? "99+" : n}</span>;
   return (
     <header className="phone-bar">
       <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
@@ -443,19 +467,35 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
           <span className="phone-bar-title">{tr("Zomello")}</span>
         </button>
       )}
-      {isServer && (
-        <button className="icon-btn phone-inbox" onClick={() => useSocial.setState({ inboxOpen: true })} aria-label={tr("Inbox")}>
-          <Inbox size={19} />
-          {unseen > 0 && <span className="unread">{unseen > 99 ? "99+" : unseen}</span>}
-        </button>
-      )}
-      <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label={tr("Search")}>
-        <Search size={19} />
-      </button>
-      {!hideQuickAdd && (
-        <button className="icon-btn" onClick={() => setOverlay({ quickAddOpen: true })} aria-label={tr("Quick add")}>
-          <Plus size={20} />
-        </button>
+      {inOneMenu && buttons.length > 1 ? (
+        <Popover
+          align="right"
+          trigger={(_, toggle) => (
+            <button className="icon-btn phone-inbox" onClick={toggle} aria-label={tr("More")}>
+              <MoreHorizontal size={20} />
+              {badge(buttons.reduce((n, b) => n + b.count, 0))}
+            </button>
+          )}
+        >
+          {(close) => (
+            <div className="menu">
+              {buttons.map((b) => (
+                <button key={b.key} className="menu-item" onClick={() => (close(), b.onClick())}>
+                  {b.icon}
+                  <span className="grow">{b.label}</span>
+                  {badge(b.count)}
+                </button>
+              ))}
+            </div>
+          )}
+        </Popover>
+      ) : (
+        buttons.map((b) => (
+          <button key={b.key} className={`icon-btn ${b.key === "inbox" ? "phone-inbox" : ""}`} onClick={b.onClick} aria-label={b.label}>
+            {b.icon}
+            {badge(b.count)}
+          </button>
+        ))
       )}
     </header>
   );

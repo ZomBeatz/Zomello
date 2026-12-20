@@ -4,12 +4,16 @@ import { inZomelloApp } from "./places";
 import { tr } from "./i18n";
 
 /**
- * Phones and tablets keep their own look. Your computer's (or a server's) boards shown in the phone app
+ * Phones and tablets keep their own look (and their own side menu and top bar). Your computer's (or a server's) boards shown in the phone app
  * come with that place's settings, theme included; the phone's look is laid over them on the way in and
  * the place's own put back on the way out, so neither changes the other. Changing the look while on
  * another place's boards changes the phone's.
  */
-export const LOOK_KEYS = ["theme", "style", "accent", "density", "a11y", "unlockedStyles", "catSings"] as const;
+// The side menu and top bar (and the status bar) are the phone's too: room is tight there and not on a computer.
+export const LOOK_KEYS = [
+  "theme", "style", "accent", "density", "a11y", "unlockedStyles", "catSings",
+  "sideHidden", "footMenu", "topHidden", "topMenu", "statusBar",
+] as const;
 type Look = Partial<Pick<Settings, (typeof LOOK_KEYS)[number]>>;
 
 /** On another place's page inside the phone app (where the phone's look applies, not the place's). */

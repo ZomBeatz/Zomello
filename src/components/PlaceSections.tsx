@@ -4,7 +4,7 @@ import { DndContext, useDraggable, type DragEndEvent, type DragMoveEvent } from 
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { useDragSensors } from "../mobile";
 import { openContextMenu, type MenuEntry } from "./ContextMenu";
-import { askChoice } from "./ui";
+import { askChoice, Popover } from "./ui";
 import { relaySend } from "../transfer";
 import { usePlaces, type PlaceBoard } from "../placeLists";
 import { goToPhone, goToPlace } from "../places";
@@ -22,7 +22,7 @@ import { tr } from "../i18n";
  *           Board 1
  *   ▸ Computer              (another place: its boards as last seen; tap one to go there)
  */
-export function PlaceSections({ here }: { here: ReactNode }) {
+export function PlaceSections({ here, others = true }: { here: ReactNode; others?: boolean }) {
   const places = usePlaces();
   const [folded, setFolded] = useState<string[]>(() => {
     try {
@@ -81,6 +81,42 @@ export function PlaceSections({ here }: { here: ReactNode }) {
     document.querySelectorAll(".place-section.drop-into").forEach((n) => n !== el && n.classList.remove("drop-into"));
     el?.classList.add("drop-into");
   };
+
+  // Other places turned off (Settings > Appearance > Side menu): just the boards of the place you're on, and
+  // one row that lists the others, so there's room for the boards on a small screen.
+  if (!others) {
+    const elsewhere = all.filter((p) => p.key !== me);
+    return (
+      <div className="place-sections compact">
+        <div className="nav-heading">
+          <span className="label">{tr("Boards")}</span>
+        </div>
+        {here}
+        {elsewhere.length > 0 && (
+          <Popover
+            trigger={(_, toggle) => (
+              <button className="nav-item place-switch" onClick={toggle} aria-haspopup="menu">
+                <ArrowRightLeft size={16} />
+                <span className="label ellipsis">{tr("Other places")}</span>
+                <span className="count">{elsewhere.length}</span>
+              </button>
+            )}
+          >
+            {(close) => (
+              <div className="menu" role="menu">
+                {elsewhere.map((p) => (
+                  <button key={p.key} className="menu-item" onClick={() => (close(), go(p.key))}>
+                    {p.icon}
+                    <span>{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Popover>
+        )}
+      </div>
+    );
+  }
 
   return (
     <DndContext
