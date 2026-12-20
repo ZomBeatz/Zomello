@@ -431,7 +431,11 @@ export default function App() {
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const { setSearchOpen, setOverlay } = useStore.getState();
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
-  const hidden = useStore((s) => topHidden(s.data.settings));
+  // Select the saved lists themselves: topHidden() can make a new list on each call, which as a store
+  // selector would re-render forever.
+  const sideHidden = useStore((s) => s.data.settings.sideHidden);
+  const topHiddenSaved = useStore((s) => s.data.settings.topHidden);
+  const hidden = topHidden({ sideHidden, topHidden: topHiddenSaved });
   const inOneMenu = useStore((s) => !!s.data.settings.topMenu);
   const board = useStore((s) => (s.route.page === "board" ? s.data.boards[s.route.boardId] : undefined));
   type Button = { key: TopButton; label: string; icon: ReactNode; count: number; onClick: () => void };
