@@ -473,7 +473,7 @@ export interface Settings {
   topHidden?: TopButton[];
   /** Phones: the top bar's buttons in one ⋯ menu. */
   topMenu?: boolean;
-  /** Android app: the phone's status bar. Unset ("auto"): hidden when sideways on phones and foldables (see MainActivity). */
+  /** The phone app: the status bar. Unset ("auto"): hidden when sideways on phones and foldables, not tablets (statusBar.ts). */
   statusBar?: "auto" | "show" | "landscape" | "hide";
   /** Page intros put away with "dismiss" (e.g. "myday", "mytasks"). */
   hiddenIntros?: string[];

@@ -19,6 +19,7 @@ mod places;
 // Phones and tablets only (the desktop app shows notifications while it runs).
 #[cfg_attr(not(mobile), allow(dead_code))]
 mod push;
+mod status_bar;
 mod private;
 mod people;
 mod portable;
@@ -666,6 +667,7 @@ pub fn run() {
         push::push_token,
         push::push_set_key,
         push::push_take_link,
+        status_bar::set_status_bar,
         logs::log_write,
         logs::log_read,
         logs::log_clear

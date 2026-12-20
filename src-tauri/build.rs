@@ -75,6 +75,7 @@ fn main() {
                 "backup_open",
                 "backup_pending",
                 "set_app_icon",
+                "set_status_bar",
     ])))
     .expect("failed to run tauri-build");
 }

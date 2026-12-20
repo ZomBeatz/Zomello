@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "places",
-  "description": "Phones and tablets: your computer's or a Zomello Server's page shown in the app may hear the Back button (and close the app from its home page), read the menu's lists of boards, save its own, and hand boards to the phone (or take ones sent to it), switch to another place in the phone's list, and sign up for the server's notifications while Zomello is closed (iPhone and iPad). Nothing else.",
+  "description": "Phones and tablets: your computer's or a Zomello Server's page shown in the app may hear the Back button (and close the app from its home page), read the menu's lists of boards, save its own, and hand boards to the phone (or take ones sent to it), switch to another place in the phone's list, sign up for the server's notifications while Zomello is closed (iPhone and iPad), and show or hide the status bar as set in Settings (iPhone and iPad). Nothing else.",
   "platforms": [
     "android",
     "iOS"
@@ -30,6 +30,7 @@
     "allow-push-register",
     "allow-push-token",
     "allow-push-set-key",
-    "allow-push-take-link"
+    "allow-push-take-link",
+    "allow-set-status-bar"
   ]
 }
