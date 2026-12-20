@@ -21,7 +21,7 @@
   <a href="https://docs.zombeatzmedia.com/zomello/"><img alt="Read the guide" src="https://img.shields.io/badge/Read_the-Guide-5b6375?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
   <a href="https://zombeatz.github.io/Zomello/"><img alt="Try the online demo" src="https://img.shields.io/badge/Try_it-Online_demo-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
   <a href="https://docs.zombeatzmedia.com/zomello/help-test"><img alt="Join the Zomello beta" src="https://img.shields.io/badge/Zomello_beta-Sign_up-8b5cf6?style=for-the-badge&logo=googleforms&logoColor=white"></a>
-  <a href="https://discord.gg/7gpsQyM7T7"><img alt="Join the Discord" src="https://img.shields.io/discord/1582280083597426752?label=Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge"></a>
+  <a href="https://discord.zombeatzmedia.com"><img alt="Join the Discord" src="https://img.shields.io/discord/1582280083597426752?label=Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge"></a>
   <a href="#zomello-server"><img alt="Zomello Server with Docker" src="https://img.shields.io/badge/Server-Docker-ec6a3f?style=for-the-badge&logo=docker&logoColor=white"></a>
 </p>
 
@@ -237,7 +237,7 @@ Made something others could use? A pull request is always welcome, and you'll be
 
 ## Contact
 
-Found a bug, or have an idea? Tell us in **#zomello-feedback** on the [ZomBeatz Discord](https://discord.gg/7gpsQyM7T7), where you can also ask questions in #zomello-chat. Rather not use Discord? Use **Send feedback** in Zomello (Settings > About), or [open an issue](https://github.com/ZomBeatz/Zomello/issues/new/choose).
+Found a bug, or have an idea? Tell us in **#zomello-feedback** on the [ZomBeatz Discord](https://discord.zombeatzmedia.com), where you can also ask questions in #zomello-chat. Rather not use Discord? Use **Send feedback** in Zomello (Settings > About), or [open an issue](https://github.com/ZomBeatz/Zomello/issues/new/choose).
 
 Made by **ZomBeatz Media**, with help from [Claude Code](https://claude.com/claude-code) · [info@zombeatzmedia.com](mailto:info@zombeatzmedia.com)
 

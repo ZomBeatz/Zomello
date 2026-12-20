@@ -6,7 +6,7 @@ import { tr } from "./i18n";
 import { copyText } from "./clipboard";
 
 /** The ZomBeatz Media Discord (a permanent invite). Bugs and ideas go in #zomello-feedback, chat in #zomello-chat. */
-export const DISCORD = "https://discord.gg/7gpsQyM7T7";
+export const DISCORD = "https://discord.zombeatzmedia.com";
 const ISSUES = "https://github.com/ZomBeatz/Zomello/issues/new";
 
 /** The bug form's "Where does it happen?" answer for this copy of Zomello. */
