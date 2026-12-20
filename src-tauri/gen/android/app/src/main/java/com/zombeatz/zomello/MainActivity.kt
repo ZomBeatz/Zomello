@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Base64
@@ -17,7 +18,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 
 /** Launcher icons (activity aliases in AndroidManifest.xml) by style. */
@@ -82,6 +85,7 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    applyStatusBar()
     keepNotificationAction(intent)
     keepShared(intent)
     keepOpen(intent)
@@ -99,6 +103,31 @@ class MainActivity : TauriActivity() {
   override fun onResume() {
     super.onResume()
     Push.inFront = true
+  }
+
+  // The status bar (Settings > Appearance > Status bar): "show", "hide", "landscape" (hidden when sideways) or
+  // "auto": hidden when sideways on phones and foldables, where the room it takes at the top (on some foldables a
+  // tall, mostly empty bar) leaves little for the boards. Tablets keep it. A swipe down from the top shows it.
+  @Volatile private var statusBarMode = "auto"
+
+  private fun applyStatusBar() {
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    val config = resources.configuration
+    val sideways = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val hide = when (statusBarMode) {
+      "hide" -> true
+      "show" -> false
+      "landscape" -> sideways
+      else -> sideways && config.smallestScreenWidthDp < 720
+    }
+    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (hide) controller.hide(WindowInsetsCompat.Type.statusBars()) else controller.show(WindowInsetsCompat.Type.statusBars())
+  }
+
+  // Turning the phone, folding or unfolding (the activity isn't restarted for these, see AndroidManifest.xml).
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    applyStatusBar()
   }
 
   // A notification from a server (Push.kt) was tapped: the page opens what it's about (takePushLink).
@@ -196,6 +225,13 @@ class MainActivity : TauriActivity() {
     /** The system bars' sizes, as JSON: {"top":24,"right":0,"bottom":48,"left":0}. */
     @JavascriptInterface
     fun insets(): String = insetsJson
+
+    /** Show or hide the status bar: "auto", "show", "landscape" or "hide" (see applyStatusBar). */
+    @JavascriptInterface
+    fun setStatusBar(mode: String) {
+      statusBarMode = if (mode in setOf("auto", "show", "landscape", "hide")) mode else "auto"
+      runOnUiThread { applyStatusBar() }
+    }
 
     @JavascriptInterface
     fun hasLocalNetwork(): Boolean {

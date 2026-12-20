@@ -2104,6 +2104,10 @@ html[data-reducemotion] .partycat-mark { animation: none !important; }
 .place-section.here > .place-head svg:first-child { color: var(--accent); }
 .place-head .count { font-size: 12px; font-weight: 600; }
 .place-head:active { background: var(--surface-2); }
+/* Other places turned off (Settings > Appearance > Side menu): one row lists them. */
+.place-sections.compact { gap: 2px; }
+.place-sections.compact > .popover-anchor { display: flex; }
+.place-switch .count { margin-left: auto; }
 .place-tree { padding: 0 0 6px 8px; margin-left: 14px; border-left: 2px solid var(--border); }
 .place-section.here .place-tree { border-left-color: var(--accent-soft); }
 .place-elsewhere .nav-item { opacity: .85; }

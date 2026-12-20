@@ -32,6 +32,9 @@ import { NotificationsPanel } from "./NotifySettings";
 import { openNotificationSettings } from "../social";
 import { tr, trx, format } from "../i18n";
 import { LanguageLabel, LanguageRow } from "./LanguageRow";
+import { sideShown, toggled, topHidden } from "../layout";
+import { canSetStatusBar } from "../statusBar";
+import { placesMode } from "../placeLists";
 
 const A11Y_OPTIONS: { key: keyof A11ySettings; name: string; hint: string }[] = [
   { key: "highContrast", name: tr("High contrast"), hint: tr("Stronger borders and text; turns off card fading") },
@@ -322,6 +325,12 @@ export function SettingsPage() {
             {(
               [
                 ["quickadd", tr("Quick add (N still opens it)")],
+                ["search", tr("Search (Ctrl K still opens it)")],
+                ["home", tr("Home (the logo still goes Home)")],
+                ["myday", tr("My Day")],
+                ["mytasks", tr("My Tasks")],
+                ...(isServer ? [["inbox", tr("Inbox (it still shows when something new comes in)")] as const] : []),
+                ...(placesMode ? [["places", tr("Other places, like This phone or Computer (one Other places row lists them)")] as const] : []),
                 ["focus", tr("Focus timer")],
                 ["archive", tr("Archive (also in Settings > Data)")],
               ] as const
@@ -329,10 +338,9 @@ export function SettingsPage() {
               <label key={id} className="check-row">
                 <input
                   type="checkbox"
-                  checked={!settings.sideHidden?.includes(id)}
+                  checked={sideShown(settings, id)}
                   onChange={(e) => {
-                    const now = settings.sideHidden ?? [];
-                    const next = e.target.checked ? now.filter((x) => x !== id) : [...now, id];
+                    const next = toggled(settings.sideHidden, id, e.target.checked);
                     updateSettings({ sideHidden: next.length ? next : undefined });
                   }}
                 />
@@ -341,6 +349,58 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
+        <div className="field-row">
+          <label>{tr("Archive, Settings and Help")}</label>
+          <select
+            value={settings.footMenu ?? "auto"}
+            onChange={(e) => updateSettings({ footMenu: e.target.value === "auto" ? undefined : (e.target.value as "on" | "off") })}
+          >
+            <option value="auto">{tr("In one menu on phones and short screens")}</option>
+            <option value="on">{isServer ? tr("Always in one menu, under your name") : tr("Always in one menu")}</option>
+            <option value="off">{tr("Always as rows in the side menu")}</option>
+          </select>
+        </div>
+        <div className="field-row">
+          <label>{tr("Top bar (phones)")}</label>
+          <div className="col">
+            {(
+              [
+                ...(isServer ? [["inbox", tr("Inbox")] as const] : []),
+                ["search", tr("Search")],
+                ["quickadd", tr("Quick add")],
+              ] as const
+            ).map(([id, name]) => (
+              <label key={id} className="check-row">
+                <input
+                  type="checkbox"
+                  checked={!topHidden(settings).includes(id)}
+                  // Saved even when empty, so the side menu's Quick add no longer decides this one.
+                  onChange={(e) => updateSettings({ topHidden: toggled(topHidden(settings), id, e.target.checked) })}
+                />
+                {trx("Show {name}", { name })}
+              </label>
+            ))}
+            <label className="check-row">
+              <input type="checkbox" checked={!!settings.topMenu} onChange={(e) => updateSettings({ topMenu: e.target.checked || undefined })} />
+              {tr("Put them in one ⋯ menu")}
+            </label>
+          </div>
+        </div>
+        {canSetStatusBar() && (
+          <div className="field-row">
+            <label>{tr("Status bar")}</label>
+            <select
+              value={settings.statusBar ?? "auto"}
+              onChange={(e) => updateSettings({ statusBar: e.target.value === "auto" ? undefined : (e.target.value as "show" | "landscape" | "hide") })}
+            >
+              <option value="auto">{tr("Hide when sideways on phones and foldables")}</option>
+              <option value="landscape">{tr("Hide when sideways")}</option>
+              <option value="hide">{tr("Always hide")}</option>
+              <option value="show">{tr("Always show")}</option>
+            </select>
+            <span className="muted small">{tr("While it's hidden, swipe down from the top to see it.")}</span>
+          </div>
+        )}
         <p className="muted small">{tr("Each board also has its own look: open a board and press Customize (or B).")}</p>
       </section>
 
