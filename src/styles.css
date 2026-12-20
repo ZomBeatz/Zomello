@@ -2946,7 +2946,9 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .sidebar.short .brand { padding: 2px 8px 6px; }
 .sidebar.short .brand .logo-btn svg { width: 32px; height: 32px; }
 /* The focus timer as an icon beside your menu, in one row. */
-.sidebar.short .sidebar-foot { flex-direction: row; align-items: center; }
-.sidebar.short .sidebar-foot > * { min-width: 0; }
-.sidebar.short .sidebar-foot > :last-child { flex: 1 1 auto; }
-.sidebar.short .sidebar-foot > :not(:last-child) .label { display: none; }
+/* With Settings and more as one menu, the focus timer's button sits beside it as an icon. */
+.sidebar.foot-row .sidebar-foot { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.sidebar.foot-row .sidebar-foot > * { min-width: 0; flex: 1 1 100%; }
+.sidebar.foot-row .sidebar-foot > :has(> .focus-idle) { flex: none; }
+.sidebar.foot-row .sidebar-foot > :last-child { flex: 1 1 0; }
+.sidebar.foot-row .focus-idle .label { display: none; }

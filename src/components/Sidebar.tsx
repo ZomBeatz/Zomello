@@ -99,7 +99,7 @@ export function Sidebar() {
 
   const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
   const NavItem = ({ icon, label, onClick, on, kbd, count }: { icon: React.ReactNode; label: string; onClick: () => void; on?: boolean; kbd?: string; count?: number }) => (
-    <button className={`nav-item ${on ? "active" : ""}`} onClick={onClick} title={collapsed || iconRow ? label : undefined} aria-label={label}>
+    <button className={`nav-item ${on ? "active" : ""}`} onClick={onClick} title={collapsed || iconRow ? label : undefined}>
       {icon}
       <span className="label">{label}</span>
       {kbd && <kbd className="label">{kbd}</kbd>}
@@ -108,7 +108,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${iconRow ? "short" : ""}`}>
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${iconRow ? "short" : ""} ${iconRow && footMenu ? "foot-row" : ""}`}>
       <div className="brand">
         <button
           className="logo-btn"
@@ -153,7 +153,7 @@ export function Sidebar() {
             <ChevronUp size={14} />
           </button>
         </div>
-<div className={iconRow ? "nav-places icon-row" : "nav-places"}>
+        <div className={iconRow ? "nav-places icon-row" : "nav-places"}>
         {!hideQuickAdd && (
           <button className="nav-item quick-add-btn" onClick={() => setOverlay({ quickAddOpen: true })} title={tr("Quick add (N)")}>
             <Zap size={16} />
@@ -476,7 +476,7 @@ function FocusWidget({ collapsed }: { collapsed: boolean }) {
     return (
       <Popover
         trigger={(_, t) => (
-          <button className="nav-item" onClick={t} title={collapsed ? tr("Focus timer") : undefined}>
+          <button className="nav-item focus-idle" onClick={t} title={collapsed ? tr("Focus timer") : undefined} aria-label={tr("Focus timer")}>
             <Hourglass size={16} />
             <span className="label">{tr("Focus timer")}</span>
           </button>
