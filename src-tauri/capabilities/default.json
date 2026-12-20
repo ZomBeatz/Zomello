@@ -98,6 +98,7 @@
     "allow-backup-has-password",
     "allow-backup-open",
     "allow-backup-pending",
-    "allow-set-app-icon"
+    "allow-set-app-icon",
+    "allow-set-status-bar"
   ]
 }
