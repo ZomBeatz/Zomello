@@ -256,8 +256,18 @@ async function say(text: string) {
 export async function openExternal(target: string): Promise<void> {
   const plan = planLink(target);
   if (!inTauri) {
-    if (plan.kind === "web") window.open(plan.url, "_blank", "noopener");
-    else void say(tr("Files on your computer open from the Zomello app."));
+    if (plan.kind !== "web") return void say(tr("Files on your computer open from the Zomello app."));
+    // A server's (or computer's) page shown inside the phone app: the phone's web view ignores new windows,
+    // so the app hands the link to the phone's browser, mail or phone app (places.json allows just that).
+    if (hasAppBridge()) {
+      try {
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
+        return await openUrl(plan.url);
+      } catch {
+        // Not allowed here (a computer's server window): the window opens it below.
+      }
+    }
+    window.open(plan.url, "_blank", "noopener");
     return;
   }
   const { openUrl, openPath, revealItemInDir } = await import("@tauri-apps/plugin-opener");

@@ -136,4 +136,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber || echo "No release yet; the file is in the run's artifacts."
+        # The apps' run makes the draft release, often after these files are ready: wait for it (up to an hour).
+        run: |
+          for i in $(seq 1 120); do
+            if gh release view "${{ github.ref_name }}" > /dev/null 2>&1; then
+              gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber
+              exit 0
+            fi
+            echo "No release for ${{ github.ref_name }} yet; waiting for the apps' run to make it ($i)"
+            sleep 30
+          done
+          echo "::error::No release for ${{ github.ref_name }} after an hour. The file is in this run's artifacts; re-run this job once the release exists."
+          exit 1
