@@ -24,6 +24,8 @@ mod private;
 mod people;
 mod portable;
 mod uploads;
+#[cfg(desktop)]
+mod update;
 mod servers;
 
 const DATA_FILE: &str = "zomello.json";
@@ -620,6 +622,9 @@ pub fn run() {
         link::linked_connected,
         link::open_device_window,
         app_icon::set_app_icon,
+        update::can_update,
+        update::download_update,
+        update::apply_update,
         backup::device_backups,
         backup::device_backup_read,
         backup::device_backup_delete,
@@ -701,6 +706,7 @@ pub fn run() {
             logs::init(app.handle());
             #[cfg(desktop)]
             {
+                update::init(app.handle())?;
                 if let Some(window) = app.get_webview_window("main") {
                     enable_spellcheck(&window);
                     // Started at login: stay in the tray until opened (the page turns the tray on).

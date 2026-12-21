@@ -7,6 +7,7 @@ import { Avatar, ProgressIcon } from "../ui";
 import { openCardMenu } from "../ContextMenu";
 import { useWhen, withWhen } from "../WhenChip";
 import { setProgress, toggleDone } from "../../blocked";
+import { useIsPhone } from "../../mobile";
 import { tr } from "../../i18n";
 
 type SortKey = "title" | "bucket" | "progress" | "priority" | "start" | "due" | "updated";
@@ -18,6 +19,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
   const createCard = useStore((s) => s.createCard);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "bucket", dir: 1 });
   const [newTitle, setNewTitle] = useState("");
+  const phone = useIsPhone();
   const { when, chip } = useWhen(newTitle);
   const listIdx = useMemo(() => Object.fromEntries(lists.map((l, i) => [l.id, i])), [lists]);
   const listName = useMemo(() => Object.fromEntries(lists.map((l) => [l.id, l.title])), [lists]);
@@ -68,7 +70,57 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
           {chip}
         </div>
       )}
-      <table className="table">
+      {phone && rows.length > 0 && (
+        <>
+          <div className="phone-sort">
+            <select aria-label={tr("Sort by")} value={sort.key} onChange={(e) => setSort({ key: e.target.value as SortKey, dir: 1 })}>
+              {([["bucket", tr("Bucket")], ["title", tr("Task")], ["progress", tr("Progress")], ["priority", tr("Priority")], ["start", tr("Start")], ["due", tr("Due")], ["updated", tr("Recently updated")]] as [SortKey, string][]).map(([k, name]) => (
+                <option key={k} value={k}>{tr("Sort by")}: {name}</option>
+              ))}
+            </select>
+            <button className="icon-btn" aria-label={tr("Reverse the order")} title={tr("Reverse the order")} onClick={() => setSort((s) => ({ ...s, dir: -s.dir as 1 | -1 }))}>
+              {sort.dir === 1 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
+            </button>
+          </div>
+          <ul className="phone-rows">
+            {rows.map((c) => {
+              const cl = checklistStats(c);
+              const pri = priorityList(board).find((p) => p.id === c.priority);
+              return (
+                <li key={c.id} className={c.progress === "completed" ? "done" : ""} onContextMenu={(e) => openCardMenu(e, c.id)}>
+                  <button
+                    className="progress-toggle"
+                    aria-label={`${c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}: ${c.title}`}
+                    onClick={() => toggleDone(c)}
+                  >
+                    <ProgressIcon progress={c.progress} />
+                  </button>
+                  <button className="phone-row" onClick={() => openCard(c.id)}>
+                    <span className="title">{c.title}</span>
+                    <span className="meta">
+                      <span>{listName[c.listId] ?? tr("(archived)")}</span>
+                      {c.dueDate && <span className={`due-text due-${dueStatus(c)}`}>{prettyDateTime(c.dueDate, c.dueTime)}</span>}
+                      {pri && (board.priorities?.length || c.priority !== "medium") && (
+                        <span className="row gap-sm">
+                          <span className="dot" style={{ background: pri.color }} />
+                          {pri.name}
+                        </span>
+                      )}
+                      {cl.total > 0 && <span>{cl.done}/{cl.total}</span>}
+                    </span>
+                  </button>
+                  <span className="card-avatars">
+                    {c.assignees.slice(0, 2).map((a) => (
+                      <Avatar key={a} name={a} size={22} />
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {!phone && <table className="table">
         <thead>
           <tr>
             <th style={{ width: 36 }} />
@@ -162,7 +214,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
             );
           })}
         </tbody>
-      </table>
+      </table>}
       {rows.length === 0 && <p className="muted center pad">{tr("No tasks match.")}</p>}
     </div>
   );

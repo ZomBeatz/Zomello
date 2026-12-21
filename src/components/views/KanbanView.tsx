@@ -118,7 +118,7 @@ function useEdgePaging(enabled: boolean) {
  * short buckets). Trackpads, and Shift with the wheel, already go sideways. Arrows at the edges page along.
  */
 function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
-  const [edges, setEdges] = useState<{ left: boolean; right: boolean; stage: HTMLElement | null }>({ left: false, right: false, stage: null });
+  const [edges, setEdges] = useState<{ left: boolean; right: boolean; jump: boolean; stage: HTMLElement | null }>({ left: false, right: false, jump: false, stage: null });
   useEffect(() => {
     const k = kanban.current;
     const el = k?.closest<HTMLElement>(".board-content");
@@ -128,7 +128,11 @@ function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled:
       const left = el.scrollLeft > 4;
       const right = el.scrollLeft < max - 4;
       const stage = el.parentElement;
-      setEdges((e) => (e.left === left && e.right === right && e.stage === stage ? e : { left, right, stage }));
+      // Go to bucket is for buckets that don't all fit; "+ Add bucket" past the edge doesn't count.
+      const cols = [...k.querySelectorAll<HTMLElement>(":scope > .column, :scope > * > .column")];
+      const span = cols.length ? cols[cols.length - 1].getBoundingClientRect().right - cols[0].getBoundingClientRect().left : 0;
+      const jump = span > el.clientWidth;
+      setEdges((e) => (e.left === left && e.right === right && e.jump === jump && e.stage === stage ? e : { left, right, jump, stage }));
       k.classList.toggle("pannable", max > 4);
     };
     update();
@@ -203,14 +207,14 @@ function useBoardScroll(kanban: React.RefObject<HTMLDivElement | null>, enabled:
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("wheel", wheel);
       k.classList.remove("pannable");
-      setEdges({ left: false, right: false, stage: null });
+      setEdges({ left: false, right: false, jump: false, stage: null });
     };
   }, [kanban, enabled]);
   return edges;
 }
 
 /** Arrows at the board's left and right edges, while there's more that way: a click moves a screenful along. */
-function EdgeArrows({ left, right, stage }: { left: boolean; right: boolean; stage: HTMLElement | null }) {
+function EdgeArrows({ left, right, jump, stage }: { left: boolean; right: boolean; jump: boolean; stage: HTMLElement | null }) {
   if (!stage || (!left && !right)) return null;
   const page = (dir: number) => {
     const el = stage.querySelector<HTMLElement>(":scope > .board-content");
@@ -219,7 +223,7 @@ function EdgeArrows({ left, right, stage }: { left: boolean; right: boolean; sta
   };
   return createPortal(
     <>
-      <BucketJump stage={stage} />
+      {jump && <BucketJump stage={stage} />}
       {left && (
         <button className="board-edge left" title={tr("Scroll left")} aria-label={tr("Scroll left")} onClick={() => page(-1)}>
           <ChevronLeft size={20} />
@@ -646,7 +650,7 @@ function Column({
 
   if (list?.collapsed)
     return (
-      <div ref={sortable.setNodeRef} style={style} className="column collapsed" {...sortable.attributes}>
+      <div ref={sortable.setNodeRef} style={style} className="column collapsed" {...sortable.attributes} role="group" aria-label={list.title}>
         <button className="collapsed-inner" onClick={() => updateList(list.id, { collapsed: false })} title={tr("Expand")}>
           <span className="count">{ids.length}</span>
           <span className="vertical">{list.title}</span>
@@ -656,7 +660,7 @@ function Column({
 
   return (
     <div ref={sortable.setNodeRef} style={style} className={`column ${over ? "over-limit" : ""}`} data-list-id={list?.id}>
-      <div className="column-header" {...sortable.attributes} {...sortable.listeners}>
+      <div className="column-header" {...sortable.attributes} role="group" aria-label={group.title} {...sortable.listeners}>
         {group.color && <span className="dot" style={{ background: group.color }} />}
         {list ? (
           <InlineEdit className="column-title" value={list.title} onSave={(title) => updateList(list.id, { title })} />
@@ -954,11 +958,11 @@ function SortableCard({ card, board, disabled, bucketName }: { card: Card; board
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.35 : 1 }}
-      {...attributes}
       {...listeners}
       tabIndex={-1}
     >
-      <CardTile card={card} board={board} bucketName={bucketName} />
+      {/* No button role here (dnd-kit's default): the card holds buttons of its own. The tile says what it is. */}
+      <CardTile card={card} board={board} bucketName={bucketName} dragHelp={disabled ? undefined : attributes["aria-describedby"]} />
     </div>
   );
 }

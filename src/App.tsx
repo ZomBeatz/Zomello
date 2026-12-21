@@ -312,9 +312,12 @@ export default function App() {
       root.style.setProperty("--accent", settings.accent);
       // White or near-black text on it, whichever reads better.
       root.style.setProperty("--on-accent", textOn(settings.accent));
+      // Picked Zomello blue as the accent: the same darker shade under text as the default look.
+      root.style.setProperty("--accent-fill", settings.accent.toLowerCase() === "#2580c3" && textOn(settings.accent) === "#fff" ? "#1f72b0" : settings.accent);
     } else {
       root.style.removeProperty("--accent");
       root.style.removeProperty("--on-accent");
+      root.style.removeProperty("--accent-fill");
     }
     root.style.fontSize = DENSITY[settings.density];
     // Accessibility switches become data-* attributes the stylesheet keys off.

@@ -1,6 +1,6 @@
 import { colorName } from "../colorName";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
+import { applyUpdate, canCheckUpdates, checkForUpdate, downloadUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
 import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
@@ -167,13 +167,17 @@ export function SettingsPage() {
         ))}
       </nav>
 
+      {/* First, like its button above: someone who can't read the rest finds it. */}
+      <section className="panel" aria-label={tr("Language")}>
+        <LanguageRow />
+      </section>
+
       {isServer && <AccountPanel />}
       {isServer && <TeamsPanel />}
       {isServer && <AccessKeysPanel />}
 
       <section className="panel" id="set-appearance">
         <h3>{tr("Appearance")}</h3>
-        <LanguageRow />
         <div className="field-row">
           <label>{tr("Theme")}</label>
           <div className="seg">
@@ -728,7 +732,7 @@ function LogRow() {
 function UpdateRow() {
   const on = useStore((s) => s.data.settings.checkUpdates !== false);
   const skipped = useStore((s) => s.data.settings.skippedVersion);
-  const { latest, checking, failed } = useUpdates();
+  const { latest, checking, failed, canInstall, progress, ready } = useUpdates();
   if (!canCheckUpdates()) return null;
   const { updateSettings } = useStore.getState();
   const newer = updateAvailable(latest) ? latest : null;
@@ -746,9 +750,24 @@ function UpdateRow() {
           {newer ? (
             <>
               <b className="update-new">{tr("Zomello {version} is out.", { version: newer.version })}</b>
-              <button className="btn sm primary" onClick={() => openRelease(newer.url)}>
-                {isServer ? tr("How to update") : tr("Download")}
-              </button>
+              {ready ? (
+                <button className="btn sm primary" onClick={() => void applyUpdate()}>
+                  {tr("Restart to update")}
+                </button>
+              ) : canInstall ? (
+                <>
+                  <button className="btn sm primary" disabled={progress !== null} onClick={() => void downloadUpdate()}>
+                    {progress !== null ? tr("Downloading… {percent}%", { percent: progress }) : tr("Update now")}
+                  </button>
+                  <button className="btn ghost sm" onClick={() => openRelease(newer.url)}>
+                    {tr("See what's new")}
+                  </button>
+                </>
+              ) : (
+                <button className="btn sm primary" onClick={() => openRelease(newer.url)}>
+                  {isServer ? tr("How to update") : tr("Download")}
+                </button>
+              )}
               {skipped !== newer.version && (
                 <button className="btn ghost sm" onClick={() => updateSettings({ skippedVersion: newer.version })}>
                   {tr("Skip this version")}

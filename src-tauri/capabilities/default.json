@@ -99,6 +99,9 @@
     "allow-backup-open",
     "allow-backup-pending",
     "allow-set-app-icon",
-    "allow-set-status-bar"
+    "allow-set-status-bar",
+    "allow-can-update",
+    "allow-download-update",
+    "allow-apply-update"
   ]
 }

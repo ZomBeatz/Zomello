@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useDragSensors } from "../../mobile";
+import { useDragSensors, useIsPhone } from "../../mobile";
 import {
   addDays,
   addMonths,
@@ -22,7 +22,7 @@ import { useStore } from "../../store";
 import { cardSpan, fromISO, prettyTime, progressMeta, toISO } from "../../utils";
 import { ProgressIcon } from "../ui";
 import { openCardMenu } from "../ContextMenu";
-import { format, tr, trx } from "../../i18n";
+import { format, plural, tr, trx } from "../../i18n";
 
 type CalView = "month" | "week" | "day";
 const VIEW_KEY = "zomello-calendar-view";
@@ -249,6 +249,7 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
   const [dragging, setDragging] = useState<Card | null>(null);
   /** Where a timed card was grabbed, in minutes below its start (so it moves by that much, not to the pointer). */
   const grabOffset = useRef(0);
+  const phone = useIsPhone();
   const sensors = useDragSensors(5);
   const weekStartsOn = useStore((s) => s.data.settings.weekStartsOn);
 
@@ -399,7 +400,9 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
             </span>
           )}
         </div>
-        {view === "month" ? (
+        {view === "month" && phone ? (
+          <PhoneMonth days={days} month={cursor} multi={multi} byDay={byDay} eventsByDay={eventsByDay} colorOf={colorOf} chip={chip} onPick={setCursor} onAdd={lists.length ? addOn : undefined} />
+        ) : view === "month" ? (
           <MonthGrid
             days={days}
             month={cursor}
@@ -440,6 +443,73 @@ export function CalendarView({ board, lists, cards }: { board: Board; lists: Lis
         )}
       </DragOverlay>
     </DndContext>
+  );
+}
+
+/** Phones: seven columns are too narrow for names, so the month shows dots, and the day you tap lists its cards below. */
+function PhoneMonth({ days, month, multi, byDay, eventsByDay, colorOf, chip, onPick, onAdd }: {
+  days: Date[];
+  /** The day picked; its month is the one shown. */
+  month: Date;
+  multi: Card[];
+  byDay: Record<string, Card[]>;
+  eventsByDay: Record<string, FeedEvent[]>;
+  colorOf: (c: Card) => string;
+  chip: (c: Card) => React.ReactNode;
+  onPick: (d: Date) => void;
+  onAdd?: (iso: string) => void;
+}) {
+  const cardsOn = (d: Date) => {
+    const next = addDays(d, 1);
+    return [...multi.filter((c) => { const s = cardSpan(c)!; return s.start < next && s.end > d; }), ...(byDay[toISO(d)] ?? [])];
+  };
+  const iso = toISO(month);
+  const events = eventsByDay[iso] ?? [];
+  const cards = cardsOn(startOfDay(month));
+  return (
+    <div className="cal-phone">
+      <div className="cal-dots">
+      <div className="cal-grid head">
+        {days.slice(0, 7).map((d) => (
+          <div key={toISO(d)}>{format(d, "EEEEE")}</div>
+        ))}
+      </div>
+      <div className="cal-grid">
+        {days.map((d) => {
+          const id = toISO(d);
+          const colors = [...cardsOn(d).map(colorOf), ...(eventsByDay[id] ?? []).map((e) => e.feed.color)];
+          return (
+            <DropCell key={id} id={`day:${id}`} className={`cal-dot-day ${isSameMonth(d, month) ? "" : "other"} ${isToday(d) ? "today" : ""} ${id === iso ? "picked" : ""}`}>
+              <button aria-pressed={id === iso} aria-label={`${format(d, "EEEE, MMMM d")}: ${plural(colors.length, "card")}`} onClick={() => onPick(d)}>
+                <span className="num">{format(d, "d")}</span>
+                <span className="dots">
+                  {colors.slice(0, 3).map((c, i) => (
+                    <i key={i} style={{ background: c }} />
+                  ))}
+                  {colors.length > 3 && <small>+{colors.length - 3}</small>}
+                </span>
+              </button>
+            </DropCell>
+          );
+        })}
+      </div>
+      </div>
+      <div className="cal-phone-day">
+        <div className="row">
+          <h3 className="grow">{format(month, "EEEE, MMM d")}</h3>
+          {onAdd && (
+            <button className="btn sm" onClick={() => onAdd(iso)}>
+              <Plus size={14} />{" "}{tr("Add card")}
+            </button>
+          )}
+        </div>
+        {events.map((e, i) => (
+          <EventChip key={`${e.feed.id}-${i}-${e.start.getTime()}`} event={e} />
+        ))}
+        {cards.map(chip)}
+        {!events.length && !cards.length && <p className="muted small">{tr("Nothing on this day.")}</p>}
+      </div>
+    </div>
   );
 }
 

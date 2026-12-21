@@ -4,6 +4,8 @@ import { tr } from "./i18n";
 export function colorName(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return tr("Color");
+  // The logo's orange sits next to a plain orange in Settings: its own name tells them apart.
+  if (m[1].toLowerCase() === "ec6a3f") return tr("ZomBeatz orange");
   const n = parseInt(m[1], 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
   const max = Math.max(r, g, b);

@@ -29,7 +29,7 @@ export type Preset = "simple" | "standard" | "everything";
 /** Which groups each preset turns on. Everything not listed is off. */
 export const PRESETS: Record<Preset, { name: string; what: string; on: Feature[] }> = {
   simple: { name: tr("Simple"), what: tr("Boards, cards, checklists, labels, due dates, reminders and the calendar"), on: ["chat"] },
-  standard: { name: tr("Standard"), what: tr("Simple, plus planning extras, linked tasks, more views and board looks"), on: ["chat", "planning", "linking", "views", "looks"] },
+  standard: { name: tr("Standard"), what: tr("Adds start dates, repeating tasks, linked tasks, List, Timeline and Charts, and board backgrounds"), on: ["chat", "planning", "linking", "views", "looks"] },
   everything: { name: tr("Everything"), what: tr("Every feature Zomello has"), on: FEATURES.map((f) => f.id) },
 };
 

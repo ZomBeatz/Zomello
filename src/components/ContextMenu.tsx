@@ -36,6 +36,7 @@ import {
   UserPlus,
   ClipboardCopy,
   ListChecks,
+  MoreHorizontal,
   ZapOff,
   SlidersHorizontal,
 } from "lucide-react";
@@ -67,6 +68,8 @@ export interface MenuEntry {
   keepOpen?: boolean;
   /** Only shown while this feature group is on (Settings > Features). */
   feature?: Feature;
+  /** On touch screens, stays in the short menu; the rest goes under More. */
+  main?: boolean;
 }
 
 // ---- Host: one context menu at a time, opened from anywhere ----
@@ -225,9 +228,10 @@ function cardMenu(cardId: ID): MenuEntry[] {
   const at = (d: Date) => format(d, "yyyy-MM-dd'T'HH:mm");
   const tomorrow9 = setMinutes(setHours(addDays(today, 1), 9), 0);
 
-  return [
-    { label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => st.openCard(cardId) },
+  const items: MenuEntry[] = [
+    { main: true, label: tr("Open"), icon: <ExternalLink size={14} />, onClick: () => st.openCard(cardId) },
     {
+      main: true,
       label: st.selected.includes(cardId) ? tr("Unselect") : tr("Select"),
       icon: <ListChecks size={14} />,
       onClick: () => st.toggleSelected(cardId),
@@ -237,11 +241,13 @@ function cardMenu(cardId: ID): MenuEntry[] {
       ? [{ label: card.badges ? tr("Card display (custom)…") : tr("Card display…"), icon: <SlidersHorizontal size={14} />, onClick: () => openCardDisplay(cardId) }]
       : []),
     {
+      main: true,
       label: done ? tr("Mark incomplete") : tr("Mark complete"),
       icon: done ? <CircleDashed size={14} /> : <CheckCircle2 size={14} />,
       onClick: () => toggleDone(card),
     },
     {
+      main: true,
       label: card.myDay === toISO(today) ? tr("Remove from My Day") : tr("Add to My Day"),
       icon: <Sun size={14} />,
       onClick: () => set({ myDay: card.myDay === toISO(today) ? null : toISO(today) }),
@@ -253,6 +259,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
       submenu: PROGRESS.map((p) => ({ label: p.name, checked: card.progress === p.id, onClick: () => setProgress(cardId, p.id) })),
     },
     {
+      main: true,
       label: tr("Priority"),
       icon: <Flag size={14} />,
       submenu: priorityList(data.boards[card.boardId]).map((p) => ({
@@ -267,11 +274,13 @@ function cardMenu(cardId: ID): MenuEntry[] {
       })),
     },
     {
+      main: true,
       label: tr("Labels"),
       icon: <Tag size={14} />,
       submenu: () => <LiveLabelPicker cardId={cardId} />,
     },
     {
+      main: true,
       label: tr("Assign"),
       icon: <UserPlus size={14} />,
       submenu: boardPeople(data, card.boardId).length
@@ -292,6 +301,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
         : [{ label: <span className="muted">{tr("Add people in Settings")}</span> }],
     },
     {
+      main: true,
       label: tr("Due date"),
       icon: <Calendar size={14} />,
       submenu: [
@@ -342,6 +352,7 @@ function cardMenu(cardId: ID): MenuEntry[] {
     },
     { separator: true },
     {
+      main: true,
       label: tr("Move to bucket"),
       icon: <ArrowRightLeft size={14} />,
       submenu: lists.map((l) => ({
@@ -486,16 +497,28 @@ function cardMenu(cardId: ID): MenuEntry[] {
       },
     },
     {
+      main: true,
       label: tr("Archive"),
       icon: <Archive size={14} />,
       onClick: () => archiveCard(card),
     },
     {
-      label: "Delete",
+      main: true,
+      label: tr("Delete"),
       icon: <Trash2 size={14} />,
       danger: true,
       onClick: () => void deleteCard(card),
     },
+  ];
+  // A finger's menu: what people use most, on one screen without scrolling, and the rest one tap away.
+  if (!matchMedia("(max-width: 680px), (hover: none) and (pointer: coarse)").matches) return items;
+  const more = withFeatures(items.filter((i) => !i.main));
+  const end = items.findIndex((i) => i.danger) - 1;
+  const short = items.filter((i, n) => i.main || (i.separator && n < end));
+  return [
+    ...short.slice(0, -2),
+    ...(more.length ? [{ separator: true }, { label: tr("More"), icon: <MoreHorizontal size={14} />, submenu: more }] : []),
+    ...short.slice(-2),
   ];
 }
 

@@ -1,0 +1,10 @@
+{
+  "bundle": { "createUpdaterArtifacts": true },
+  "plugins": {
+    "updater": {
+      "pubkey": "PASTE THE PUBLIC KEY",
+      "endpoints": ["https://github.com/ZomBeatz/Zomello/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
+    }
+  }
+}

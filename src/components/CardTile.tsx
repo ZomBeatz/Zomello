@@ -56,12 +56,15 @@ export const CardTile = memo(function CardTile({
   board,
   bucketName,
   dragging,
+  dragHelp,
 }: {
   card: Card;
   board: Board;
   /** Shown when the board isn't grouped by bucket. */
   bucketName?: string;
   dragging?: boolean;
+  /** The id of the "how to drag" text screen readers get, when the card can be dragged. */
+  dragHelp?: string;
 }) {
   const openCard = useStore((s) => s.openCard);
   // Titles of the unfinished cards this one waits on (newline-joined, so the selector stays cheap to compare).
@@ -175,6 +178,9 @@ export const CardTile = memo(function CardTile({
       }}
       onKeyDown={(e) => e.key === "Enter" && openCard(card.id)}
       tabIndex={0}
+      role="group"
+      aria-label={card.title}
+      aria-describedby={dragHelp}
     >
       {coverImg ? (
         <img className="card-cover-img" src={storedSrc(coverImg.url)} alt="" draggable={false} />
@@ -210,7 +216,8 @@ export const CardTile = memo(function CardTile({
         >
           <ProgressIcon progress={card.progress} />
         </button>
-        <span className="card-title">{card.title}</span>
+        {/* The button that opens the card, for screen readers (a click bubbles up to the tile). A span: a real button can't be dragged everywhere. */}
+        <span className="card-title" role="button" tabIndex={-1}>{card.title}</span>
       </div>
 
       {/* "Details" mode: the actual information, under the title */}

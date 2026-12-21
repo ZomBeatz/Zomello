@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { isDemo } from "./demo";
 import { isServer, me } from "./server";
 import { isDesktopApp, notify, openExternal } from "./storage";
-import { useStore } from "./store";
+import { saveNow, useStore } from "./store";
 import { logLine } from "./logs";
 import { tr } from "./i18n";
 import { mayPop } from "./notifications";
@@ -18,6 +18,9 @@ import { whatsNewDue } from "./whatsNewVersion";
  * Server (who are the ones who can update it). Never in the store copies (Google Play, App Store, Mac App Store,
  * Microsoft Store), whose rules don't allow pointing to updates elsewhere: the two desktop store builds set
  * ZOMELLO_STORE=1, and phones and tablets never check.
+ *
+ * The Windows installer, the AppImage and the Mac download can also install the new version themselves
+ * (src-tauri/src/update.rs), always when the person asks: Download, then Restart to update.
  */
 
 const LATEST = "https://api.github.com/repos/ZomBeatz/Zomello/releases/latest";
@@ -43,6 +46,11 @@ interface Updates {
   checking: boolean;
   /** The last check failed (offline, or GitHub said no). */
   failed: boolean;
+  /** This copy can install the new version itself. */
+  canInstall: boolean;
+  /** Installing: how far the download is (0 to 100), or the version that's downloaded and waits for a restart. */
+  progress: number | null;
+  ready: string | null;
 }
 function lastCheck(): { at: number; latest: Updates["latest"] } {
   try {
@@ -52,7 +60,7 @@ function lastCheck(): { at: number; latest: Updates["latest"] } {
     return { at: 0, latest: null };
   }
 }
-export const useUpdates = create<Updates>(() => ({ latest: lastCheck().latest, checking: false, failed: false }));
+export const useUpdates = create<Updates>(() => ({ latest: lastCheck().latest, checking: false, failed: false, canInstall: false, progress: null, ready: null }));
 
 export const updateAvailable = (latest: Updates["latest"]) => !!latest && isNewer(latest.version, __APP_VERSION__);
 
@@ -78,6 +86,40 @@ export function openRelease(url = useUpdates.getState().latest?.url ?? RELEASES)
   openExternal(url).catch((e) => logLine("warn", `Update check: couldn't open the browser: ${e}`));
 }
 
+/** Downloads the new version (this copy only; see canInstall), then offers the restart. Falls back to the release page. */
+export async function downloadUpdate() {
+  if (useUpdates.getState().progress !== null) return;
+  const toast = useStore.getState().toast;
+  useUpdates.setState({ progress: 0 });
+  let stop: (() => void) | undefined;
+  try {
+    const [{ invoke }, { listen }] = await Promise.all([import("@tauri-apps/api/core"), import("@tauri-apps/api/event")]);
+    stop = await listen<number>("update-progress", (e) => useUpdates.setState({ progress: e.payload }));
+    const version = await invoke<string | null>("download_update");
+    if (!version) throw new Error("the release has no update file yet");
+    useUpdates.setState({ ready: version });
+    toast(tr("Zomello {version} is ready.", { version }), { key: "update", action: { label: tr("Restart to update"), run: () => void applyUpdate() } });
+  } catch (e) {
+    logLine("warn", `Update: ${e}`);
+    toast(tr("Zomello couldn't download the update. You can get it from GitHub instead."), { key: "update", action: { label: tr("Open GitHub"), run: () => openRelease() } });
+  } finally {
+    stop?.();
+    useUpdates.setState({ progress: null });
+  }
+}
+
+/** Saves, then puts the new version in place and restarts into it. */
+export async function applyUpdate() {
+  try {
+    await saveNow();
+    const { invoke } = await import("@tauri-apps/api/core");
+    await invoke("apply_update");
+  } catch (e) {
+    logLine("warn", `Update: ${e}`);
+    useStore.getState().toast(tr("Zomello couldn't install the update. You can get it from GitHub instead."), { key: "update", action: { label: tr("Open GitHub"), run: () => openRelease() } });
+  }
+}
+
 /** Tells you once per new version: a note in the app, and one from your system if notifications are allowed. */
 function tell(latest: NonNullable<Updates["latest"]>) {
   const s = useStore.getState();
@@ -86,7 +128,7 @@ function tell(latest: NonNullable<Updates["latest"]>) {
   const title = tr("Zomello {version} is out", { version: latest.version });
   s.toast(isServer ? tr("Zomello {version} is out. Update this server to get it.", { version: latest.version }) : title, {
     key: "update",
-    action: { label: tr("See what's new"), run: () => openRelease(latest.url) },
+    action: useUpdates.getState().canInstall ? { label: tr("Update now"), run: () => void downloadUpdate() } : { label: tr("See what's new"), run: () => openRelease(latest.url) },
   });
   if (isDesktopApp && mayPop(s.data.settings, "updates"))
     void notify(title, tr("You have {version}. Settings > About has the link.", { version: __APP_VERSION__ }), () => openRelease(latest.url));
@@ -95,6 +137,11 @@ function tell(latest: NonNullable<Updates["latest"]>) {
 /** Checks now if it's been a day, then keeps an eye on it while Zomello stays open. */
 export function watchUpdates(): () => void {
   let tried = 0;
+  if (isDesktopApp && canCheckUpdates())
+    void import("@tauri-apps/api/core")
+      .then(({ invoke }) => invoke<boolean>("can_update"))
+      .then((canInstall) => useUpdates.setState({ canInstall }))
+      .catch(() => {});
   const run = async () => {
     const s = useStore.getState().data.settings;
     if (!canCheckUpdates() || s.checkUpdates === false) return;

@@ -1,25 +1,19 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { AppWindow, ArrowRightLeft, Bot, BellRing, ChevronsUpDown, Columns3, Image, Lightbulb, LayoutTemplate, PanelLeft, Plug, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
-import { canSetStatusBar } from "../statusBar";
-import { isServer } from "../server";
-import { openAccount } from "../social";
-import { DiscordMark } from "./DiscordCard";
-import { openDiscord } from "../feedback";
-import { canCheckUpdates } from "../updates";
+import { BellRing, Eye, Smartphone, Sparkles } from "lucide-react";
+import { canCheckUpdates, isNewer } from "../updates";
 import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
-import { featureOn } from "../features";
 import { logLine } from "../logs";
-import { isDesktopApp, openExternal } from "../storage";
+import { openExternal } from "../storage";
 import { copyText } from "../clipboard";
 import { Modal } from "./ui";
 import { tr, trx } from "../i18n";
 
 /**
  * "New in Zomello": a short note shown once after updating to a new version, with the few things worth trying.
- * Update WHATS_NEW's items and WHATS_NEW_VERSION (src/whatsNewVersion.ts) for each release; the full list is the
- * guide's What's new page.
+ * Replace WHATS_NEW's items (two or three, only this version's) and WHATS_NEW_VERSION (src/whatsNewVersion.ts) for
+ * each release; "See everything new" opens the guide's What's new page for the rest.
  */
 export const WHATS_NEW: {
   version: string;
@@ -33,110 +27,17 @@ export const WHATS_NEW: {
       text: tr("Bucket, Priority and the dates now sit right under the card's title, so setting a due date no longer means scrolling past the description."),
     },
     {
-      icon: <PanelLeft size={18} />,
-      title: tr("More room for your boards"),
-      text: tr("On phones, Archive, Settings and Help share one menu at the bottom of the side menu. Settings > Appearance can also turn off the menu rows and top bar buttons you don't use."),
-      action: {
-        label: tr("Choose what shows"),
-        run: () => {
-          useStore.getState().navigate({ page: "settings" });
-          setTimeout(() => document.getElementById("set-appearance")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-        },
-      },
-    },
-    {
-      icon: <Smartphone size={18} />,
-      title: tr("The status bar steps aside"),
-      text: tr("Hold your phone sideways and the status bar hides, so the boards get that room. Swipe down from the top to see it."),
-      show: canSetStatusBar,
-    },
-    {
-      icon: <Plug size={18} />,
-      title: tr("Access keys for other apps"),
-      text: tr("Let another app or an AI helper use the boards and buckets you pick, with only the permissions you give it. Everything a key does is listed, and it turns off with one click."),
-      action: {
-        label: tr("Make a key"),
-        run: () => {
-          useStore.getState().navigate({ page: "settings" });
-          setTimeout(() => document.getElementById("set-keys")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-        },
-      },
-      show: () => isServer,
-    },
-    {
-      icon: <Image size={18} />,
-      title: tr("Photos on phones"),
-      text: tr("A picture fills the screen, and Download is easy to tap. Tap the picture for full size, and swipe for the next one."),
-    },
-    {
-      icon: <Lightbulb size={18} />,
-      title: tr("Did you know?"),
-      text: tr("Home shows a short tip about a feature you may not have found yet. Next tip shows another, and Help has the whole list."),
-    },
-    {
-      icon: <ChevronsUpDown size={18} />,
-      title: tr("Next and previous card"),
-      text: tr("With a card open, the arrows at the top (or J and K) open the next or previous card on the board, so you can go through a bucket without closing the window."),
-    },
-    {
-      icon: <AppWindow size={18} />,
-      title: tr("Servers open in the same window"),
-      text: tr("Joining a Zomello Server takes the main window's place, and This computer's boards in the server's sidebar brings you back. Middle-click a server to open it in its own window instead."),
-      show: () => isDesktopApp,
-    },
-    {
-      icon: <ShieldCheck size={18} />,
-      title: tr("Two-step sign-in"),
-      text: tr("Turn it on in Settings > Account: after your password, signing in asks for a code from an authenticator app like Bitwarden, Aegis or Google Authenticator. Backup codes cover a lost phone."),
-      action: { label: tr("Turn it on"), run: openAccount },
-      show: () => isServer,
-    },
-    {
-      icon: <Smartphone size={18} />,
-      title: tr("Ready for two screens"),
-      text: tr("On a dual-screen phone or a foldable, the board stays on one screen while a card or the chat opens on the other. Folding, unfolding and turning the phone are all fine while it's open."),
-    },
-    {
-      icon: <Columns3 size={18} />,
-      title: tr("Go to bucket"),
-      text: tr("On a wide board, Go to bucket at the bottom lists every bucket by name, one click away."),
-    },
-    {
-      icon: <Bot size={18} />,
-      title: tr("Ask AI, made simple"),
-      text: tr("One window in three steps: pick what you want, copy it into any AI, paste the answer back. You see every change and can untick any before applying. It can add cards, tidy up, or reorganize a whole board."),
-      action: { label: tr("Turn on AI tools"), run: () => useStore.getState().navigate({ page: "settings" }) },
-      show: () => !featureOn(useStore.getState().data.settings, "ai"),
-    },
-    {
-      icon: <Bot size={18} />,
-      title: tr("Ask AI, made simple"),
-      text: tr("One window in three steps: pick what you want, copy it into any AI, paste the answer back. You see every change and can untick any before applying. It can add cards, tidy up, or reorganize a whole board. Find Ask AI at the top of every board."),
-      show: () => featureOn(useStore.getState().data.settings, "ai"),
-    },
-    {
-      icon: <LayoutTemplate size={18} />,
-      title: tr("Plan a board with AI"),
-      text: tr("In All templates, or Start with on Home: say what the board is for, answer a few simple questions, and any AI drafts it for you to check."),
-    },
-    {
-      icon: <DiscordMark size={18} />,
-      title: tr("Bugs and ideas on Discord"),
-      text: tr("Report a bug or request a feature from Help, and see what's planned. Your Zomello version and device are copied for you."),
-      action: { label: tr("Join the Discord"), run: openDiscord },
-    },
-    {
-      icon: <ArrowRightLeft size={18} />,
-      title: tr("Move or copy cards to other boards"),
-      text: tr("Right-click a card (or several selected ones) > Move to board or Copy to board. On a computer, Ctrl C and Ctrl V work too: point at a bucket on any board and paste."),
+      icon: <Eye size={18} />,
+      title: tr("Easier to read"),
+      text: tr("Helper text is a darker grey, and buttons in dark mode have dark text."),
     },
     {
       icon: <BellRing size={18} />,
       title: tr("Hear about new versions"),
       text: tr("Zomello checks GitHub once a day and tells you when there's a new version. Nothing about you or your boards is sent. Rather not? Untick it here, or later in Settings > About."),
       control: () => <UpdatesTick />,
-      // Only on copies from GitHub (see updates.ts).
-      show: canCheckUpdates,
+      // Only on copies from GitHub (see updates.ts), and only for people who haven't had this choice yet (it came in 0.7.0).
+      show: () => canCheckUpdates() && isNewer("0.7.0", useStore.getState().data.settings.seenWhatsNew ?? "0"),
     },
   ],
 };
