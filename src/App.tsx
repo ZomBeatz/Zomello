@@ -308,8 +308,14 @@ export default function App() {
     else root.dataset.theme = settings.theme;
     if (settings.style === "classic") delete root.dataset.style;
     else root.dataset.style = settings.style;
-    if (settings.accent) root.style.setProperty("--accent", settings.accent);
-    else root.style.removeProperty("--accent");
+    if (settings.accent) {
+      root.style.setProperty("--accent", settings.accent);
+      // White or near-black text on it, whichever reads better.
+      root.style.setProperty("--on-accent", textOn(settings.accent));
+    } else {
+      root.style.removeProperty("--accent");
+      root.style.removeProperty("--on-accent");
+    }
     root.style.fontSize = DENSITY[settings.density];
     // Accessibility switches become data-* attributes the stylesheet keys off.
     for (const [k, v] of Object.entries(settings.a11y)) root.toggleAttribute(`data-${k.toLowerCase()}`, v);
@@ -710,4 +716,14 @@ function HelpTips() {
       )}
     </>
   );
+}
+
+/** White or near-black, whichever has more contrast on `hex` (WCAG relative luminance). */
+function textOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0601 ? "#fff" : "#0a0c10";
 }

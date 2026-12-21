@@ -1,6 +1,7 @@
 import { ShowOnCard } from "./CardDisplay";
 import { useState } from "react";
 import { useDragSensors } from "../mobile";
+import { dragWords } from "../dragWords";
 import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -55,7 +56,13 @@ export function ChecklistSection({ card, tools }: { card: Card; tools?: React.Re
           <span style={{ width: `${(cl.done / cl.total) * 100}%` }} />
         </div>
       )}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
+      <DndContext
+        accessibility={dragWords((id) => card.checklist.find((i) => i.id === id)?.text ?? "", (id) => card.checklist.find((i) => i.id === id)?.text ?? "", null)}
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      >
         <SortableContext items={card.checklist.map((i) => i.id)} strategy={verticalListSortingStrategy}>
           <ul className="checklist">
             {card.checklist.map((item, i) => (
@@ -199,7 +206,7 @@ function ChecklistRow({ card, item, before }: { card: Card; item: ChecklistItem;
         <button ref={setActivatorNodeRef} className="cl-grip" title={tr("Drag to reorder")} {...attributes} {...listeners}>
           <GripVertical size={14} />
         </button>
-        <input type="checkbox" checked={checked} onChange={() => tickItem(card.id, item.id)} />
+        <input type="checkbox" checked={checked} onChange={() => tickItem(card.id, item.id)} aria-label={linked ? linked.title : item.text} />
         {linked ? (
           <button className="linked-item grow" onClick={() => openCard(linked.id, { via: "checklist" })} title={tr("Open linked task")}>
             <Link2 size={13} />

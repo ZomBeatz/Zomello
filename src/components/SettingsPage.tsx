@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { colorName } from "../colorName";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canCheckUpdates, checkForUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
@@ -117,8 +118,22 @@ export function SettingsPage() {
     setPerson("");
   };
 
+  // Each row's label names its box for screen readers ("New boards open in"), unless the box has its own name.
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    pageRef.current?.querySelectorAll<HTMLElement>(".field-row").forEach((row, i) => {
+      const label = row.querySelector<HTMLLabelElement>(":scope > label");
+      if (!label) return;
+      if (!label.id) label.id = `set-row-${i}`;
+      row.querySelectorAll("select, input:not([type=checkbox]):not([type=radio])").forEach((el) => {
+        const named = el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby") || !!(el as HTMLInputElement).labels?.length;
+        if (!named) el.setAttribute("aria-labelledby", label.id);
+      });
+    });
+  });
+
   return (
-    <div className="page settings">
+    <div className="page settings" ref={pageRef}>
       <h1>{tr("Settings")}</h1>
       <nav className="settings-nav" ref={navRef} aria-label={tr("Settings sections")}>
         <button
@@ -261,10 +276,13 @@ export function SettingsPage() {
                 className={`swatch ${settings.accent === c ? "sel" : ""}`}
                 style={{ background: c }}
                 onClick={() => updateSettings({ accent: c })}
+                aria-label={colorName(c)}
+                aria-pressed={settings.accent === c}
+                title={colorName(c)}
               />
             ))}
             <label className="swatch custom" title={tr("Any color")}>
-              <input type="color" value={settings.accent ?? "#2580c3"} onChange={(e) => updateSettings({ accent: e.target.value })} />
+              <input type="color" aria-label={tr("Any color")} value={settings.accent ?? "#2580c3"} onChange={(e) => updateSettings({ accent: e.target.value })} />
             </label>
           </div>
         </div>
@@ -482,6 +500,8 @@ export function SettingsPage() {
               <InlineEdit value={p} onSave={(name) => useStore.getState().renamePerson(p, name)} />
               <button
                 className="icon-btn tiny"
+                aria-label={tr("Remove {name}", { name: p })}
+                title={tr("Remove {name}", { name: p })}
                 onClick={() => updateSettings({ people: settings.people.filter((x) => x !== p), me: settings.me === p ? "" : settings.me })}
               >
                 <X size={12} />

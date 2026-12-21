@@ -1,3 +1,4 @@
+import { colorName } from "../colorName";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, CircleDashed, CircleDot, CirclePause, Hourglass, X } from "lucide-react";
@@ -193,7 +194,7 @@ export function ColorPicker({
   return (
     <div className="swatches">
       {allowNone && (
-        <button className={`swatch none ${value === null ? "sel" : ""}`} onClick={() => onChange(null)} title={tr("None")}>
+        <button className={`swatch none ${value === null ? "sel" : ""}`} onClick={() => onChange(null)} title={tr("None")} aria-label={tr("None")} aria-pressed={value === null}>
           <X size={12} />
         </button>
       )}
@@ -203,6 +204,9 @@ export function ColorPicker({
           className={`swatch ${value === c ? "sel" : ""}`}
           style={{ background: c }}
           onClick={() => onChange(c)}
+          aria-label={colorName(c)}
+          aria-pressed={value === c}
+          title={colorName(c)}
         >
           {value === c && <Check size={12} color="#fff" />}
         </button>

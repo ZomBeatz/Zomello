@@ -66,6 +66,7 @@ import { useFeature } from "../../features";
 import { copyText } from "../../clipboard";
 import { workOrder } from "../../ai";
 import { tr, trx } from "../../i18n";
+import { dragWords } from "../../dragWords";
 
 const COL_PREFIX = "col:";
 /** The bucket names shown at the top of a phone while dragging a card: drop on one to move it there. */
@@ -498,8 +499,26 @@ export function KanbanView({
   const activeList =
     activeId && String(activeId).startsWith(COL_PREFIX) ? groups.find((g) => `${COL_PREFIX}${g.id}` === activeId) : null;
 
+  const groupTitle = (gid: string) => groups.find((g) => g.id === gid)?.title ?? "";
+  const accessibility = dragWords(
+    (id) => {
+      const s = String(id);
+      if (s.startsWith(COL_PREFIX)) return tr("the bucket {name}", { name: groupTitle(s.slice(COL_PREFIX.length)) });
+      return allCards[s]?.title ?? tr("the card");
+    },
+    (id) => {
+      const s = String(id);
+      if (s.startsWith(COL_PREFIX)) return groupTitle(s.slice(COL_PREFIX.length));
+      if (s.startsWith(CHIP_PREFIX)) return groupTitle(s.slice(CHIP_PREFIX.length));
+      const card = allCards[s];
+      if (card) return groups.find((g) => g.cards.some((c) => c.id === s))?.title ?? listNames[card.listId] ?? "";
+      return groupTitle(s);
+    },
+  );
+
   return (
     <DndContext
+      accessibility={accessibility}
       sensors={sensors}
       collisionDetection={collision}
       onDragStart={onDragStart}

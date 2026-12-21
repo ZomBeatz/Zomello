@@ -6,6 +6,7 @@ import { useStore } from "../../store";
 import { fromISO, isLate, plural, progressMeta } from "../../utils";
 import { openCardMenu } from "../ContextMenu";
 import { tr, trx, format } from "../../i18n";
+import { useIsPhone } from "../../mobile";
 
 const DAY_W = 34;
 const SPANS = { "2 weeks": 14, "6 weeks": 42, "3 months": 91 } as const;
@@ -14,7 +15,10 @@ export function TimelineView({ lists, cards }: { lists: List[]; cards: Card[] })
   const openCard = useStore((s) => s.openCard);
   const [span, setSpan] = useState<keyof typeof SPANS>("6 weeks");
   const weekStartsOn = useStore((s) => s.data.settings.weekStartsOn);
-  const [start, setStart] = useState(() => addDays(startOfWeek(new Date(), { weekStartsOn }), -7));
+  // A phone shows only a few days, so it opens on yesterday instead of a week back.
+  const phone = useIsPhone();
+  const home = () => (phone ? addDays(new Date(), -1) : addDays(startOfWeek(new Date(), { weekStartsOn }), -7));
+  const [start, setStart] = useState(home);
   const nDays = SPANS[span];
   const days = useMemo(() => Array.from({ length: nDays }, (_, i) => addDays(start, i)), [start, nDays]);
   const dayW = span === "3 months" ? 18 : DAY_W;
@@ -65,7 +69,7 @@ export function TimelineView({ lists, cards }: { lists: List[]; cards: Card[] })
         <button className="icon-btn" title={tr("Next week")} aria-label={tr("Next week")} onClick={() => setStart((d) => addDays(d, 7))}>
           <ChevronRight size={18} />
         </button>
-        <button className="btn sm" onClick={() => setStart(addDays(startOfWeek(new Date(), { weekStartsOn }), -7))}>
+        <button className="btn sm" onClick={() => setStart(home())}>
           {tr("Today")}
         </button>
         <div className="seg">

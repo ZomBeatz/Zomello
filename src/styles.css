@@ -38,6 +38,7 @@
     --text-2: #b4b9c8;
     --muted: #868c9f;
     --accent: #4fb0ec;
+    --on-accent: #0a0c10;
     --danger: #f87171;
     --warn: #fbbf24;
     --ok: #4ade80;
@@ -57,6 +58,7 @@
   --text-2: #b4b9c8;
   --muted: #868c9f;
   --accent: #4fb0ec;
+  --on-accent: #0a0c10;
   --danger: #f87171;
   --warn: #fbbf24;
   --ok: #4ade80;
@@ -169,7 +171,8 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
   margin: 0 -10px; opacity: 0; transition: opacity .2s;
 }
 .sidebar-fade.top { top: 0; margin-bottom: -36px; background: linear-gradient(var(--surface) 30%, transparent); }
-.sidebar-fade.bottom { bottom: 0; margin-top: -36px; background: linear-gradient(transparent, var(--surface) 70%); }
+/* Solid behind the More pill, so it never sits on top of a board's name. */
+.sidebar-fade.bottom { bottom: 0; margin-top: -36px; background: linear-gradient(transparent, var(--surface) 40%); }
 .sidebar-scroll.more-above .sidebar-fade.top, .sidebar-scroll.more-below .sidebar-fade.bottom { opacity: 1; }
 .sidebar-fade { display: flex; justify-content: center; }
 .sidebar-fade.top { align-items: flex-start; padding-top: 6px; }
@@ -472,6 +475,10 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-right: 1px solid var(--border);
 }
 .tl-row .tl-label-col { cursor: pointer; line-height: 34px; }
+@media (max-width: 680px) {
+  .timeline { padding: 10px 12px; }
+  .tl-label-col { width: 112px; padding: 0 8px; }
+}
 .tl-row .tl-label-col:hover { color: var(--accent); }
 .tl-day { display: flex; flex-direction: column; align-items: center; font-size: 11px; padding: 4px 0; flex-shrink: 0; }
 .tl-day.weekend { background: var(--surface-2); }
@@ -521,6 +528,9 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .home-list.panel { padding: 6px 16px; }
 .home-task { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13.5px; }
 .home-task:last-child { border-bottom: none; }
+/* Long names get two lines; the board tag gives way first. */
+.home-task > .grow { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.home-task .board-tag { min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
 .home-task:hover { background: var(--surface-2); }
 .board-tag { font-size: 11px; padding: 0 7px; border-radius: 9px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap; }
 .board-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
@@ -695,8 +705,15 @@ html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px;
 /* Touch screens scroll by swiping; desktop-size scrollbars would take room from every page. */
 @media (hover: none) and (pointer: coarse) { ::-webkit-scrollbar { width: 0; height: 0; } }
 
+.detail-keys { display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 1000px) {
   .detail-grid { grid-template-columns: 1fr; }
+  /* One column: Bucket, Progress, Priority and the dates come first, the rest of the side panel after Activity. */
+  .detail-grid { display: flex; flex-direction: column; }
+  .detail-main, .detail-side { display: contents; }
+  .detail-keys { order: -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px; }
+  .detail-keys > .field:has(.date-input) { grid-column: 1 / -1; }
+  .detail-side > :not(.detail-keys) { order: 1; }
   .sidebar { width: 200px; }
   .view-tabs button { padding: 6px 8px; }
 }
@@ -793,7 +810,7 @@ html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px;
 .brand .collapse-btn { margin-left: auto; }
 .quick-add-btn { background: var(--accent); color: var(--on-accent); margin-bottom: 6px; font-weight: 600; }
 .quick-add-btn:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.08); }
-.quick-add-btn kbd { margin-left: auto; background: #ffffff2a; color: #fff; border-color: #ffffff40; }
+.quick-add-btn kbd { margin-left: auto; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; border-color: color-mix(in srgb, currentColor 25%, transparent); }
 .nav-item kbd { margin-left: auto; }
 .nav-emoji { width: 16px; text-align: center; font-size: 14px; line-height: 1; }
 .sidebar { transition: width .15s; }
@@ -1346,9 +1363,11 @@ body[data-filedrag="card"] .drop-hint { display: flex; }
   .toolbar .btn .btn-label { display: none; }
   .group-by .gb-label { display: none; }
 }
-/* Phones: one row. The search box takes what's left after the buttons and a narrower Group by. */
+/* Phones: the filter box keeps a usable width; when the buttons and Group by don't fit beside it, they wrap to a second row. */
+@media (max-width: 680px) { .toolbar { flex-wrap: wrap; row-gap: 6px; } }
 @container board-toolbar (max-width: 480px) {
-  .toolbar .search-box { flex: 1 1 0; min-width: 72px; }
+  .toolbar .search-box { flex: 1 1 160px; min-width: 160px; overflow: hidden; }
+  .toolbar .search-box input { min-width: 0; width: 100%; }
   .toolbar > .grow { display: none; }
   .group-by select { max-width: 112px; }
 }
@@ -1604,6 +1623,10 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
 @media (hover: none) and (pointer: coarse) {
   .cl-grip, .cl-actions, .checklist li .icon-btn, .column-header .sort-btn, .cal-day-head .icon-btn,
   .label-picker li .icon-btn, .md-edit-btn { opacity: 1; }
+  .md-view:has(> .md-edit-btn) { padding-right: 40px; }
+  /* The complete circle stays small, but a finger has a bigger area to hit. */
+  .progress-toggle { position: relative; }
+  .progress-toggle::after { content: ""; position: absolute; inset: -8px; }
   .cl-gap { display: none; }
   .icon-btn.tiny { min-width: 30px; min-height: 30px; }
   input[type="checkbox"] { width: 20px; height: 20px; }

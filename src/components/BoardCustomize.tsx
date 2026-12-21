@@ -1,3 +1,4 @@
+import { colorName } from "../colorName";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import type { BadgeKey, BadgeMode, Board, BoardDisplay, CalendarFeed, CardSection, FieldDef, FieldType } from "../types";
@@ -170,6 +171,8 @@ export function BoardCustomize({ board }: { board: Board }) {
                 key={g}
                 className={`bg-swatch ${bg.type === "gradient" && bg.value === g ? "sel" : ""}`}
                 style={{ background: g }}
+                aria-label={tr("Gradient")}
+                aria-pressed={bg.type === "gradient" && bg.value === g}
                 onClick={() => set({ background: { type: "gradient", value: g } })}
               />
             ))}
@@ -178,12 +181,15 @@ export function BoardCustomize({ board }: { board: Board }) {
                 key={c}
                 className={`bg-swatch ${bg.type === "color" && bg.value === c ? "sel" : ""}`}
                 style={{ background: c }}
+                aria-label={colorName(c)}
+                aria-pressed={bg.type === "color" && bg.value === c}
                 onClick={() => set({ background: { type: "color", value: c } })}
               />
             ))}
             <label className="bg-swatch custom" title={tr("Pick any color")}>
               <input
                 type="color"
+                aria-label={tr("Pick any color")}
                 value={bg.type === "color" ? bg.value : "#1e293b"}
                 onChange={(e) => set({ background: { type: "color", value: e.target.value } })}
               />

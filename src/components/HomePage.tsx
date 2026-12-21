@@ -64,6 +64,8 @@ export function HomePage() {
     <li className="home-task" onClick={() => openCard(c.id)} onContextMenu={(e) => openCardMenu(e, c.id)}>
       <button
         className="progress-toggle"
+        title={c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}
+        aria-label={`${c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}: ${c.title}`}
         onClick={(e) => {
           e.stopPropagation();
           toggleDone(c);

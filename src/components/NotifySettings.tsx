@@ -79,7 +79,7 @@ export function NotificationsPanel() {
     <label className="check-row">
       <input type="checkbox" checked={r.digest} disabled={off} onChange={(e) => setReminders({ digest: e.target.checked })} />
       {tr("Daily summary of late and due-today tasks at")}
-      <input type="time" value={r.digestTime} disabled={off || !r.digest} onChange={(e) => e.target.value && setReminders({ digestTime: e.target.value })} />
+      <input type="time" aria-label={tr("Daily summary time")} value={r.digestTime} disabled={off || !r.digest} onChange={(e) => e.target.value && setReminders({ digestTime: e.target.value })} />
     </label>
   );
 
@@ -167,9 +167,9 @@ export function NotificationsPanel() {
           <label className="check-row">
             <input type="checkbox" checked={quiet.on} onChange={(e) => setNotify({ quiet: { ...quiet, on: e.target.checked } })} />
             {tr("No notifications from")}
-            <input type="time" value={quiet.from} disabled={!quiet.on} onChange={(e) => e.target.value && setNotify({ quiet: { ...quiet, from: e.target.value } })} />
+            <input type="time" aria-label={tr("Quiet hours start")} value={quiet.from} disabled={!quiet.on} onChange={(e) => e.target.value && setNotify({ quiet: { ...quiet, from: e.target.value } })} />
             {tr("to")}
-            <input type="time" value={quiet.to} disabled={!quiet.on} onChange={(e) => e.target.value && setNotify({ quiet: { ...quiet, to: e.target.value } })} />
+            <input type="time" aria-label={tr("Quiet hours end")} value={quiet.to} disabled={!quiet.on} onChange={(e) => e.target.value && setNotify({ quiet: { ...quiet, to: e.target.value } })} />
           </label>
           <p className="muted small">{tr("Card reminders and the daily summary still come. Everything else waits in the inbox or the chat.")}</p>
         </div>

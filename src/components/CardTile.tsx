@@ -201,6 +201,7 @@ export const CardTile = memo(function CardTile({
         <button
           className="progress-toggle"
           title={done ? tr("Mark not complete") : tr("Mark complete")}
+          aria-label={`${done ? tr("Mark not complete") : tr("Mark complete")}: ${card.title}`}
           onPointerDown={stop}
           onClick={(e) => {
             e.stopPropagation();

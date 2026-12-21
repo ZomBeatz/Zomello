@@ -3,6 +3,7 @@ import { useScreenLayout } from "../screens";
 import { useSocial } from "../social";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDragSensors, useIsPhone } from "../mobile";
+import { dragWords } from "../dragWords";
 import {
   Archive, ChevronDown, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, CircleHelp, LogOut, Shield, UserCog, Home, Hourglass, Pause, Play, Plus, Search, Settings, Star, Sun, UserCheck, Users, X, Zap, ExternalLink, AppWindow, Server as ServerIcon, Smartphone, Monitor, FolderPlus, LayoutTemplate, Lock,
 } from "lucide-react";
@@ -713,7 +714,13 @@ function BoardList({
   );
   if (shared) return items;
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} modifiers={[restrictToVerticalAxis]}>
+    <DndContext
+      accessibility={dragWords((id) => useStore.getState().data.boards[String(id)]?.title ?? "", (id) => useStore.getState().data.boards[String(id)]?.title ?? "", null)}
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={onDragEnd}
+      modifiers={[restrictToVerticalAxis]}
+    >
       {items}
     </DndContext>
   );
@@ -746,6 +753,11 @@ function BoardsDnd({ all, children }: { all: Board[]; children: ReactNode }) {
   return (
     <BoardsDndState.Provider value={state}>
       <DndContext
+        accessibility={dragWords(
+          (id) => useStore.getState().data.boards[String(id)]?.title ?? "",
+          (id) => useStore.getState().data.boards[String(id)]?.title ?? groupOf(String(id)) ?? "",
+          null,
+        )}
         sensors={sensors}
         collisionDetection={collide}
         modifiers={[restrictToVerticalAxis]}

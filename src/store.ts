@@ -273,12 +273,14 @@ function sampleData(): AppData {
   const cards = [
     newCard(board.id, todo.id, tr("Open me: how cards work"), 0, {
       description:
-        tr("A card is one task. Everything on it saves as you type.\n\n- **Mark complete** is at the top\n- Checklists, dates, people, labels, files and notes are below\n- Close with **Esc** or by clicking outside"),
+        isPhoneOrTablet
+          ? tr("A card is one task. Everything on it saves as you type.\n\n- **Mark complete** is at the top\n- Checklists, dates, people, labels, files and notes are below\n- Close with **✕** at the top")
+          : tr("A card is one task. Everything on it saves as you type.\n\n- **Mark complete** is at the top\n- Checklists, dates, people, labels, files and notes are below\n- Close with **Esc** or by clicking outside"),
       labelIds: [feature.id],
       checklist: [
         { id: uid(), text: tr("Open this card"), done: true },
         { id: uid(), text: tr("Tick this item"), done: false },
-        { id: uid(), text: tr("Add a due date on the right"), done: false },
+        { id: uid(), text: isPhoneOrTablet ? tr("Add a due date near the top") : tr("Add a due date on the right"), done: false },
       ],
     }),
     newCard(board.id, todo.id, tr("Drag me to In progress"), 1, {

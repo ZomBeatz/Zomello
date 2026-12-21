@@ -53,6 +53,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
         <div className="list-add">
           <Plus size={16} />
           <input
+            aria-label={tr("Add a task")}
             placeholder={tr("Add a task to \"{title}\"… (Enter)", { title: lists[0].title })}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
@@ -90,6 +91,8 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                 <td>
                   <button
                     className="progress-toggle"
+                    title={c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}
+                    aria-label={`${c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}: ${c.title}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleDone(c);
@@ -102,6 +105,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                 <td>
                   <select
                     value={c.listId}
+                    aria-label={`${tr("Bucket")}: ${c.title}`}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => updateCard(c.id, { listId: e.target.value })}
                   >
@@ -114,6 +118,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                 <td>
                   <select
                     value={c.progress}
+                    aria-label={`${tr("Progress")}: ${c.title}`}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => setProgress(c.id, e.target.value as Card["progress"])}
                   >
@@ -125,6 +130,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                 <td>
                   <select
                     value={c.priority}
+                    aria-label={`${tr("Priority")}: ${c.title}`}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => updateCard(c.id, { priority: e.target.value as Priority })}
                   >

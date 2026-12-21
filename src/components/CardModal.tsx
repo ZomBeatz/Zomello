@@ -3,7 +3,7 @@ import { cardNeighbors, stepCard } from "../cardStep";
 import { EFFORTS, boardPeople } from "../assign";
 import { ShowOnCard } from "./CardDisplay";
 import { HidePart, openCardParts, useCanShapeCards } from "./CardParts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { archiveCard, deleteCard as deleteCardAction } from "../actions";
 import {
   Activity as ActivityIcon,
@@ -269,7 +269,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
                 ))}
               <Popover
                 trigger={(_, toggle) => (
-                  <button className="label-toggle add" onClick={toggle}>
+                  <button className="label-toggle add" onClick={toggle} aria-label={tr("Add label")} title={card.labelIds.length ? tr("Add label") : undefined}>
                     <Plus size={13} /> {card.labelIds.length ? "" : tr("Add label")}
                   </button>
                 )}
@@ -512,6 +512,8 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
         </div>
 
         <aside className="detail-side">
+          {/* What people change most. On narrow screens these sit right under the title (styles.css). */}
+          <div className="detail-keys">
           <Field label={tr("Bucket")}>
             <select value={card.listId} onChange={(e) => set({ listId: e.target.value })}>
               {lists.map((l) => (
@@ -581,6 +583,7 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
               onTime={(dueTime) => set({ dueTime })}
             />
           </Field>
+          </div>
           <Field label={tr("Reminder")} hidden={!show("reminder")} tools={hide("reminder")}>
             <div className="row gap-sm">
               <input
@@ -705,10 +708,19 @@ function CardDetail({ card, onClose }: { card: Card; onClose: () => void }) {
 }
 
 function Field({ label, children, hidden, tools }: { label: string; children: React.ReactNode; hidden?: boolean; tools?: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const labelId = useId();
+  // Screen readers name each box by the label above it ("Due date", "Priority"), unless it has its own name.
+  useLayoutEffect(() => {
+    box.current?.querySelectorAll("select, input, textarea").forEach((el) => {
+      const named = el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby") || !!(el as HTMLInputElement).labels?.length;
+      if (!named) el.setAttribute("aria-labelledby", labelId);
+    });
+  });
   if (hidden) return null;
   return (
-    <div className="field">
-      <label>{label}</label>
+    <div className="field" ref={box}>
+      <label id={labelId}>{label}</label>
       {tools}
       {children}
     </div>

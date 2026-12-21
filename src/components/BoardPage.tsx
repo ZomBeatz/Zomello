@@ -416,7 +416,7 @@ function LabelManager({ board }: { board: Board }) {
           {board.labels.map((l) => (
             <div key={l.id} className="label-edit-row">
               <Popover
-                trigger={(_, toggle) => <button className="swatch" style={{ background: l.color }} onClick={toggle} />}
+                trigger={(_, toggle) => <button className="swatch" style={{ background: l.color }} onClick={toggle} aria-label={tr("Color")} title={tr("Color")} />}
               >
                 {(close) => (
                   <div className="menu">
@@ -506,7 +506,7 @@ function Toolbar({
       <div className="search-box">
         <Search size={15} />
         <input
-          placeholder={tr("Filter cards…")} spellCheck={false}
+          placeholder={tr("Filter cards…")} aria-label={tr("Filter cards…")} spellCheck={false}
           value={f.text}
           onChange={(e) => setFilter(board.id, { text: e.target.value })}
         />

@@ -8,7 +8,7 @@ import { useStore } from "../store";
 import { byOrder } from "../utils";
 import { isServer, loadData, updateProfile } from "../server";
 import { LogoMark } from "./Logo";
-import { deviceWord, isDesktopApp, isMobileApp, isPhoneOrTablet } from "../storage";
+import { deviceWord, isDesktopApp, isPhoneOrTablet } from "../storage";
 import { Modal } from "./ui";
 import { presetFeatures, PRESETS, type Preset } from "../features";
 import { LanguageLabel, LanguageSelect } from "./LanguageRow";
@@ -82,7 +82,7 @@ export function WelcomeGuide({ onClose }: { onClose: () => void }) {
                 <p className="muted">
                   {isServer
                     ? tr("Boards, cards and everything in between, on your own Zomello Server. Make your own boards, or work on boards people share with you.")
-                    : (isMobileApp ? tr("A free, open source planner. Everything stays on this device, and you don't need an account.") : tr("A free, open source planner. Everything stays on this computer, and you don't need an account."))}
+                    : tr("A free, open source planner. Everything stays on this device, and you don't need an account.")}
                 </p>
               </div>
             </div>
