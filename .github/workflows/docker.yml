@@ -1,13 +1,14 @@
 # Builds the Zomello Server Docker image on GitHub's machines and publishes it to GitHub's container
 # registry as ghcr.io/<your-github-name>/zomello-server, for PCs/VPSes (amd64) and Raspberry Pis (arm64).
-# Runs on every push to master/main, on version tags like v0.2.0, and from the Actions tab.
+# Tags: `latest` and `0.7.13` come from releases only (release.yml calls this once the other builds passed; a
+# pre-release gets its own number, not `latest`). `edge` is whatever is on main right now, for trying things out.
 name: Server image
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [master, main]
-    tags: ["v*"]
 
 jobs:
   image:
@@ -28,8 +29,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository_owner }}/zomello-server
+          flavor: latest=false
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
+            type=raw,value=edge,enable={{is_default_branch}}
             type=semver,pattern={{version}}
             type=sha,format=short
       - uses: docker/build-push-action@v6

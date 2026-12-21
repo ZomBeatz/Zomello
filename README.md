@@ -17,6 +17,7 @@
   <a href="https://github.com/ZomBeatz/Zomello/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-Download-2580c3?style=for-the-badge&logo=windows&logoColor=white"></a>
   <a href="https://github.com/ZomBeatz/Zomello/releases/latest"><img alt="Download for Linux" src="https://img.shields.io/badge/Linux-Download-2580c3?style=for-the-badge&logo=linux&logoColor=white"></a>
   <a href="https://github.com/ZomBeatz/Zomello/releases/latest"><img alt="Download for Android" src="https://img.shields.io/badge/Android-APK-2580c3?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.zombeatz.zomello%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZomBeatz%2FZomello%22%2C%22author%22%3A%22ZomBeatz%22%2C%22name%22%3A%22Zomello%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EZomello%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img alt="Get it on Obtainium, with automatic updates" src="https://img.shields.io/badge/Android-Obtainium-2580c3?style=for-the-badge&logo=obtainium&logoColor=white"></a>
   <a href="https://zombeatzmedia.com/zomello/"><img alt="Website: zombeatzmedia.com" src="https://img.shields.io/badge/Website-zombeatzmedia.com-ec6a3f?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
   <a href="https://docs.zombeatzmedia.com/zomello/"><img alt="Read the guide" src="https://img.shields.io/badge/Read_the-Guide-5b6375?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
   <a href="https://zombeatz.github.io/Zomello/"><img alt="Try the online demo" src="https://img.shields.io/badge/Try_it-Online_demo-22c55e?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
@@ -42,7 +43,7 @@
    | **Windows 10/11** | `Zomello_(version)_x64-setup.exe` | Open it. If Windows says *"Windows protected your PC"*, click **More info > Run anyway**. |
    | **Linux** | `.deb` (Ubuntu, Mint, Debian), `.rpm` (Fedora, openSUSE) or `.AppImage` (any) | Open it with your software installer. For the AppImage: right-click > Properties > allow running, then open it. |
    | **iPhone or iPad** | Nothing here: get it from the [App Store](https://apps.apple.com/app/zomello/id6826080954) | Updates come through the App Store. |
-   | **Android** | `Zomello.apk`, or [join the beta](https://docs.zombeatzmedia.com/zomello/help-test) to get it from Google Play with automatic updates | Open the APK on the phone and allow installing from your browser or Files app when asked. |
+   | **Android** | `Zomello.apk`, or [join the beta](https://docs.zombeatzmedia.com/zomello/help-test) to get it from Google Play with automatic updates | Open the APK on the phone and allow installing from your browser or Files app when asked. To get updates by themselves, [add Zomello to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.zombeatz.zomello%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FZomBeatz%2FZomello%22%2C%22author%22%3A%22ZomBeatz%22%2C%22name%22%3A%22Zomello%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EZomello%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D). |
 
 2. **Open Zomello.** A *Getting started* board walks you through the basics.
 3. No account or sign-up needed. Your boards are saved on your own device.

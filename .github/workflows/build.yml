@@ -1,6 +1,6 @@
 # Builds the Zomello apps on GitHub's machines: Windows, Linux, Mac and Android.
-# Run it from the Actions tab ("Run workflow"), or push a tag like v0.2.0.
-# Every run keeps the files under the run's "Artifacts"; a tag also makes a draft release with them.
+# Run it from the Actions tab ("Run workflow"). A version tag runs it as part of release.yml, which makes the
+# draft release first; the files are then added to it. Every run keeps them under the run's "Artifacts" too.
 #
 # Optional secrets (Settings → Secrets and variables → Actions):
 #   Android signing: ANDROID_KEYSTORE (base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
@@ -11,12 +11,13 @@
 #     Media (TEAMID)"), and for notarizing APPLE_ID, APPLE_PASSWORD (an app-specific password from
 #     account.apple.com) and APPLE_TEAM_ID. The same ones as Zom's MRP; organization secrets cover both.
 #     Without them the Mac build is ad-hoc signed: it works, but the Mac asks people to allow it first.
+#   Updates from inside the app: TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, with the matching
+#     public key in src-tauri/tauri.updater.conf.json. Without them the app links to the release instead.
 name: Build apps
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  workflow_call:
 
 jobs:
   desktop:
@@ -82,25 +83,30 @@ jobs:
             if [ -n "${!v}" ]; then { echo "$v<<END_$v"; printf '%s\n' "${!v}"; echo "END_$v"; } >> "$GITHUB_ENV"; fi
           done
 
-      # The release notes are this version's section of CHANGELOG.md (the same text Discord's announcement uses).
-      - name: Release notes from the changelog
-        if: github.ref_type == 'tag'
+      # The app only gets its updater when there's a key to sign updates with (src-tauri/src/update.rs).
+      - name: Updates from inside the app
         shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          notes=$(awk -v h="## $v" '$0 == h {on=1; next} on && /^## / {exit} on' CHANGELOG.md)
-          { echo "RELEASE_NOTES<<END_NOTES"; printf '%s\n' "${notes:-See CHANGELOG.md.}"; echo "END_NOTES"; } >> "$GITHUB_ENV"
+          if [ -n "$KEY" ] && ! grep -q "PASTE" src-tauri/tauri.updater.conf.json; then
+            echo "UPDATER_ARGS=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No update signing key (or no public key in tauri.updater.conf.json): this build can't update itself."
+          fi
 
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: "Zomello ${{ github.ref_name }}"
-          releaseBody: ${{ env.RELEASE_NOTES }}
+          releaseBody: "See CHANGELOG.md." # release.yml has already made the draft, with the real notes
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
       # Portable Windows copy: the app plus an empty "Zomello Data" folder, zipped. Unzip and run; with
       # that folder next to it, Zomello keeps everything there and installs nothing (src-tauri/src/portable.rs).
@@ -288,4 +294,4 @@ jobs:
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" out/Zomello.apk out/Zomello-fdroid-arm64.apk --clobber || echo "No release yet; the APK is in the run's artifacts."
+        run: gh release upload "${{ github.ref_name }}" out/Zomello.apk out/Zomello-fdroid-arm64.apk --clobber

@@ -31,7 +31,7 @@ After that, `git push` uploads new changes whenever you want.
 
 ### Part 2: Let GitHub build the server image (automatic)
 
-Every push starts **Actions > Server image**. It builds Zomello Server for normal PCs/VPSes and for Raspberry Pis, then publishes it as `ghcr.io/your-github-name/zomello-server`. The first build takes a while, roughly 30 to 60 minutes, because the Raspberry Pi version is built under emulation. Later builds reuse the unchanged parts.
+Every push to `main` and every version tag starts a build of the server image. A version tag moves `latest` (what the setup below uses), so `docker compose pull` only ever brings released versions; a push to `main` updates `edge`, for trying things out. It builds Zomello Server for normal PCs/VPSes and for Raspberry Pis, then publishes it as `ghcr.io/your-github-name/zomello-server`. The first build takes a while, roughly 30 to 60 minutes, because the Raspberry Pi version is built under emulation. Later builds reuse the unchanged parts.
 
 When it shows a green check, the image is under **Packages** on your GitHub profile.
 

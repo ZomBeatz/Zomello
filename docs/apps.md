@@ -80,7 +80,14 @@ npm run android
 
 It builds the app, installs it on the phone and opens it.
 
-**On GitHub:** **Actions > Build apps > Run workflow** builds Windows, Linux and the APK. Pushing a version tag (`git tag v0.2.0 && git push --tags`) also gathers them into a draft release.
+**On GitHub:** **Actions > Build apps > Run workflow** builds Windows, Linux and the APK. Pushing a version tag (`git tag v0.2.0 && git push --tags`) starts **Release**: it runs the tests, builds everything into a draft release and checks that every file is there. `AUTO_PUBLISH` at the top of `.github/workflows/release.yml` decides whether it then publishes by itself or waits for you to press Publish. Run `./scripts/check-release.sh v0.2.0` before tagging.
+
+**Updates from inside the app** (Windows installer, AppImage and Mac download) need a signing key, made once:
+1. `npx tauri signer generate -w ~/.tauri/zomello.key` and pick a password. Keep the key file and password somewhere safe and never in git: if they're lost, everyone has to download the next version by hand once.
+2. On GitHub, **Settings > Secrets and variables > Actions**: `TAURI_SIGNING_PRIVATE_KEY` (what's in `zomello.key`) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+3. Put what's in `zomello.key.pub` (it's public) in `src-tauri/tauri.updater.conf.json` as `pubkey`.
+
+Without the key, the app links to the release page instead.
 
 ## Known limits
 

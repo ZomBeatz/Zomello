@@ -19,7 +19,7 @@ ZOMELLO_FOSS=1 npx tauri android build --apk --target aarch64
 
 The real F-Droid APK comes from `scripts/fdroid-build.sh`: it builds in F-Droid's own build-server image with the
 same steps as F-Droid's recipe, so F-Droid's build of a release is byte for byte the same as ours (a reproducible
-build). Each tagged release's "Build apps" run uses it and attaches `Zomello-fdroid-arm64.apk`, signed with the same key
+build). Each tagged release uses it and attaches `Zomello-fdroid-arm64.apk`, signed with the same key
 as `Zomello.apk` but without zipalign or realigning (`apksigner --alignment-preserved`): F-Droid copies that signature
 onto its own build, which only works if nothing else in the file changed. Things that made the builds differ, fixed:
 git details in the APK (`vcsInfo` off), and an NDK named twice (F-Droid's `local.properties` and our `ndkPath`), which

@@ -1,0 +1,146 @@
+# Releases a version. Starts when a version tag (v0.7.13) is pushed, and does everything in order:
+# check the version and run the tests, make a draft release, build the apps and server files into it, build the
+# Docker image, check that every file is there, and then publish it (or leave the draft for you to publish).
+# If anything fails, the release stays a draft and nobody is told about it.
+#
+# A pre-release (v0.7.13-beta.1) goes the same way but never becomes "Latest", so the in-app note, the updater,
+# Docker's `latest` and winget don't see it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+env:
+  # THE SWITCH. "true": the release goes public by itself once everything passed.
+  #             "false": it waits as a finished draft until you press Publish.
+  AUTO_PUBLISH: "false"
+
+jobs:
+  check:
+    name: Check the version and run the tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: scripts/check-release.sh "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: tests
+      # (The server's own tests run with its build, in server.yml.)
+      - run: cargo test --locked
+        working-directory: src-tauri
+
+  draft:
+    name: Make the draft release
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then echo "Already there."; exit 0; fi
+          scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          pre=(); case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft "${pre[@]}" --title "Zomello $GITHUB_REF_NAME" --notes-file notes.md
+
+  apps:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+
+  server:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/server.yml
+    secrets: inherit
+
+  # After the rest, so Docker's `latest` never moves to a version whose other builds failed.
+  image:
+    needs: [apps, server]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    secrets: inherit
+
+  publish:
+    name: Check the files and publish
+    needs: [apps, server, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every file is there
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[] | select(.size > 0) | .name' > files.txt
+          cat files.txt
+          bad=0
+          need() { grep -qE "$1" files.txt || { echo "::error::Missing from the release: $2"; bad=1; }; }
+          need '_x64-setup\.exe$' "the Windows installer"
+          need '_x64-portable\.zip$' "the portable Windows zip"
+          need '\.AppImage$' "the AppImage"
+          need '\.deb$' "the .deb"
+          need '\.rpm$' "the .rpm"
+          need '\.dmg$' "the Mac .dmg"
+          need '^Zomello\.apk$' "the Android APK"
+          need '^Zomello-fdroid-arm64\.apk$' "the F-Droid APK"
+          for f in linux-x64 linux-arm64 macos-apple-silicon macos-intel windows-x64.exe; do need "^zomello-server-$f$" "zomello-server-$f"; done
+          # With the updater on: latest.json has to name every system, or people there never get the update. (The
+          # builds write it in turns; if one is missing, re-run that system's job.)
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && ! grep -q "PASTE" src-tauri/tauri.updater.conf.json; then
+            need '^latest\.json$' "latest.json"
+            if gh release download "$GITHUB_REF_NAME" -p latest.json; then
+              for p in windows-x86_64 linux-x86_64 darwin-aarch64 darwin-x86_64; do
+                jq -e --arg p "$p" '.platforms[$p].signature // "" | length > 0' latest.json > /dev/null || { echo "::error::latest.json has nothing for $p"; bad=1; }
+              done
+            fi
+          fi
+          exit $bad
+      - name: Publish
+        id: publish
+        run: |
+          if [ "$AUTO_PUBLISH" != "true" ]; then
+            echo "::notice::$GITHUB_REF_NAME is built and complete. Publish it here: https://github.com/$GITHUB_REPOSITORY/releases"
+            exit 0
+          fi
+          case "$GITHUB_REF_NAME" in
+            *-*) gh release edit "$GITHUB_REF_NAME" --draft=false --prerelease --latest=false ;;
+            *) gh release edit "$GITHUB_REF_NAME" --draft=false --latest ;;
+          esac
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+  # A release this workflow publishes doesn't start other workflows (GitHub's rule), so winget is called from here.
+  # When you press Publish yourself, winget.yml starts on its own.
+  winget:
+    needs: publish
+    if: needs.publish.outputs.published == 'true' && !contains(github.ref_name, '-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    secrets: inherit

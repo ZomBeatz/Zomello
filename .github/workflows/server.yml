@@ -1,12 +1,12 @@
 # Builds Zomello Server (one program with the web app inside) for Windows, macOS and Linux (PCs and
-# Raspberry Pis). Runs from the Actions tab, on version tags (adds the files to the draft release), and
-# whenever the server changes on master/main. The Docker image has its own workflow (docker.yml).
+# Raspberry Pis). Runs from the Actions tab, for version tags (release.yml calls it, and the files are added to
+# the draft release), and whenever the server changes on master/main. The Docker image has its own workflow (docker.yml).
 name: Server downloads
 
 on:
   workflow_dispatch:
+  workflow_call:
   push:
-    tags: ["v*"]
     branches: [master, main]
     paths: ["server/**", "src/**", "public/**", ".github/workflows/server.yml"]
 
@@ -136,15 +136,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # The apps' run makes the draft release, often after these files are ready: wait for it (up to an hour).
-        run: |
-          for i in $(seq 1 120); do
-            if gh release view "${{ github.ref_name }}" > /dev/null 2>&1; then
-              gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber
-              exit 0
-            fi
-            echo "No release for ${{ github.ref_name }} yet; waiting for the apps' run to make it ($i)"
-            sleep 30
-          done
-          echo "::error::No release for ${{ github.ref_name }} after an hour. The file is in this run's artifacts; re-run this job once the release exists."
-          exit 1
+        run: gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber

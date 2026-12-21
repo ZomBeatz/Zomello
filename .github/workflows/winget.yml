@@ -1,0 +1,31 @@
+# Sends a published release to winget (Windows' package manager): opens the pull request with the new version at
+# microsoft/winget-pkgs, from the ZomBeatz fork. Microsoft's bots and people review it there.
+#
+# Does nothing until the secret WINGET_TOKEN exists (a GitHub token that can open that pull request), and only
+# works once Zomello's first version has been accepted: https://github.com/microsoft/winget-pkgs/pull/506857
+name: winget
+
+on:
+  release:
+    types: [released]   # not pre-releases
+  workflow_call:
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        shell: bash
+        run: echo "::notice::No WINGET_TOKEN secret, so winget wasn't updated."
+      # Pinned to a commit (v2): it gets the token.
+      - if: env.HAS_TOKEN == 'true'
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
+        with:
+          identifier: ZomBeatz.Zomello
+          installers-regex: '_x64-setup\.exe$'
+          release-tag: ${{ github.event.release.tag_name || github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}
