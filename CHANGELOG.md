@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.12
+
+**An easier card on phones, clearer text, and better support for screen readers and keyboards, from a usability review.**
+
+- **The card on phones:** Bucket, Progress, Priority and the dates now sit right under the title, so you no longer scroll past the description to set a due date.
+- **Easier to read:** helper text is a darker grey, and text on the blue buttons in dark mode is dark, so both are easier to read.
+- **Screen readers name everything:** the card's boxes, checklist ticks, color swatches, the complete circles and the Settings rows now say what they are. Dragging with the keyboard (Shift+Space on the board) says which card moved and where.
+- **Small phone fixes:** the filter row wraps instead of squeezing, the demo bar is shorter, the tour says where things are on a phone, Timeline opens on today, and long card names on Home show on two lines.
+
 ## 0.7.11
 
 **Links work again in the phone app on a Zomello Server.**

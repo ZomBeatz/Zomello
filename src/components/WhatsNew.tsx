@@ -28,6 +28,11 @@ export const WHATS_NEW: {
   version: WHATS_NEW_VERSION,
   items: [
     {
+      icon: <Smartphone size={18} />,
+      title: tr("An easier card on phones"),
+      text: tr("Bucket, Priority and the dates now sit right under the card's title, so setting a due date no longer means scrolling past the description."),
+    },
+    {
       icon: <PanelLeft size={18} />,
       title: tr("More room for your boards"),
       text: tr("On phones, Archive, Settings and Help share one menu at the bottom of the side menu. Settings > Appearance can also turn off the menu rows and top bar buttons you don't use."),

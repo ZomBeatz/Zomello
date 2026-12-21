@@ -1,0 +1,1 @@
+Easier card on phones: Bucket, Priority and dates sit under the title. Darker helper text, clearer dark mode buttons, better screen reader names, and small phone fixes.
