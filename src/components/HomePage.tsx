@@ -10,7 +10,7 @@ import { openCardMenu, openContextMenu } from "./ContextMenu";
 import { boardMenu } from "./boardMenu";
 import { BASIC_START, BLANK_START, BOARD_TEMPLATES, QUICK_STARTS, type BoardTemplate } from "../boardTemplates";
 import { answerInvitation, useInvites } from "../invites";
-import { FEATURES, featureOn, useFeature } from "../features";
+import { FEATURES, featureOn, turnOnFeature, useFeature } from "../features";
 import { isServer, loadData as serverLoadData, OPEN_BOARDS_EVENT, openBoards, type OpenBoard } from "../server";
 import { toggleDone } from "../blocked";
 import { tipOfTheDay } from "../tips";
@@ -360,10 +360,7 @@ function DiscoverFeatures() {
             </span>
             <button
               className="btn sm"
-              onClick={() => {
-                st.updateSettings({ features: { ...settings.features, [f.id]: true } });
-                st.toast(tr("{name} is on. Settings > Features turns it off again.", { name: f.name }), { key: "discover" });
-              }}
+              onClick={() => turnOnFeature(f.id)}
             >
               {tr("Turn on")}
             </button>
@@ -374,7 +371,7 @@ function DiscoverFeatures() {
   );
 }
 
-/** One "Did you know?" a day, for features that are on but easy to miss (tips.ts). */
+/** One "Did you know?" a day: features that are easy to miss, or switched off (tips.ts). */
 function TipOfTheDay() {
   const settings = useStore((s) => s.data.settings);
   const [skip, setSkip] = useState(0);

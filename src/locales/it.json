@@ -2913,6 +2913,22 @@
     "Updates go in when you quit": "Gli aggiornamenti si installano quando esci",
     "New versions now download by themselves and are installed when you quit Zomello. Rather press Update now yourself? Untick it in Settings > About.": "Le nuove versioni ora si scaricano da sole e vengono installate quando chiudi Zomello. Preferisci premere tu Aggiorna ora? Togli la spunta in Impostazioni > Informazioni.",
     "Swipe on phones": "Scorri sul telefono",
-    "In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one.": "In Elenco, scorri una scheda verso destra per completarla, o verso sinistra per il suo menu. In Calendario, scorri il mese per passare al successivo."
+    "In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one.": "In Elenco, scorri una scheda verso destra per completarla, o verso sinistra per il suo menu. In Calendario, scorri il mese per passare al successivo.",
+    "A message for everyone on this board, for example: Office closed on Friday.": "Un messaggio per tutti su questa bacheca, ad esempio: Ufficio chiuso venerdì.",
+    "Add a board message…": "Aggiungi un messaggio alla bacheca…",
+    "Board message": "Messaggio della bacheca",
+    "Edit the board message": "Modifica il messaggio della bacheca",
+    "Edit the board message…": "Modifica il messaggio della bacheca…",
+    "Feature · {what}": "Funzione · {what}",
+    "Feature, switched off · Open Settings to turn it on": "Funzione disattivata · Apri le Impostazioni per attivarla",
+    "Hidden on this device until there's a new message. The board's ⋯ menu shows it again.": "Nascosto su questo dispositivo fino a un nuovo messaggio. Il menu ⋯ della bacheca lo mostra di nuovo.",
+    "Hide it on this device": "Nascondi su questo dispositivo",
+    "Other people and AI": "Altre persone e IA",
+    "Planning your work": "Pianificare il lavoro",
+    "Show it": "Mostra",
+    "Show the board message": "Mostra il messaggio della bacheca",
+    "Something everyone on a board should know? Add a board message from its ⋯ menu, and it shows at the top of the board.": "C'è qualcosa che tutti su una bacheca dovrebbero sapere? Aggiungi un messaggio dal suo menu ⋯ e apparirà in cima alla bacheca.",
+    "Your boards and cards": "Bacheche e schede",
+    "“{name}” is a feature that's switched off right now. What it's for: {what}.": "“{name}” è una funzione ora disattivata. A cosa serve: {what}."
   }
 }

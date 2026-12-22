@@ -67,4 +67,24 @@ describe("feature groups", () => {
     expect(F.sectionOffered(simple, ["repeat"], "repeat")).toBe(true);
     expect(F.sectionOffered({}, [], "time")).toBe(true);
   });
+
+  it("sorts every group under a heading in Settings", () => {
+    for (const f of F.FEATURES) expect(F.FEATURE_GROUPS.some((g) => g.id === f.group)).toBe(true);
+  });
+
+  it("finds features from Search by name or another word for them, on or off", () => {
+    expect(F.findFeatures("sprint").map((f) => f.id)).toEqual(["sprints"]);
+    expect(F.findFeatures("Recurring").map((f) => f.id)).toEqual(["planning"]);
+    expect(F.findFeatures("gantt").map((f) => f.id)).toEqual(["views"]);
+    expect(F.findFeatures("ti")).toEqual([]);
+  });
+
+  it("tells people about features a preset left off, but not about ones they switched off themselves", async () => {
+    const { tipsFor } = await import("./tips");
+    const off = (features: object) => tipsFor({ features } as never).map((t) => t.id).filter((id) => id.startsWith("off-"));
+    expect(off(F.presetFeatures("simple"))).toContain("off-time");
+    expect(off(F.presetFeatures("simple"))).not.toContain("off-ai");
+    expect(off(F.presetFeatures("simple"))).not.toContain("off-chat");
+    expect(off({ ...F.presetFeatures("everything"), time: false })).toEqual([]);
+  });
 });

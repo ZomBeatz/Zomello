@@ -226,6 +226,18 @@ async fn view_only_and_check_off_members() {
     assert_eq!(r["rejected"].as_array().map(|a| a.len()), Some(1));
     assert_eq!(t.card_title(&pat, "b1-c").await.as_deref(), Some("Paint fence"));
 
+    // Neither may write the board's message, and both see it.
+    let mut b = t.get("/api/data", &pat).await.json()["boards"]["b1"].clone();
+    b["notice"] = json!({ "text": "Office closed Friday", "at": 1 });
+    let r = t.post("/api/sync", &pat, json!({ "client": "t", "upserts": { "boards": [b.clone()] } })).await.json();
+    assert_eq!(r["rejected"].as_array().map(|a| a.len()).unwrap_or(0), 0);
+    for who in [&sam, &alex] {
+        b["notice"] = json!({ "text": "Not theirs to say", "at": 2 });
+        let r = t.post("/api/sync", who, json!({ "client": "t", "upserts": { "boards": [b.clone()] } })).await.json();
+        assert_eq!(r["rejected"].as_array().map(|a| a.len()), Some(1));
+        assert_eq!(t.get("/api/data", who).await.json()["boards"]["b1"]["notice"]["text"], "Office closed Friday");
+    }
+
     // A checker comments anywhere, completes their own cards, and can't rename.
     t.post("/api/sync", &pat, card("Paint fence", json!(["Alex"]), "notStarted", json!([]))).await;
     t.post("/api/sync", &alex, card("Alex's title", json!(["Alex"]), "completed", json!([{ "id": "n1", "text": "Done!" }]))).await;
@@ -1415,6 +1427,11 @@ async fn public_links_show_a_board_read_only() {
         "attachments": [{ "id": "f", "name": "secret.pdf" }], "assignees": ["Pat"], "comments": [{ "id": "n", "text": "private" }],
         "checklist": [{ "id": "i", "text": "Buy paint", "done": true }] }] } })).await;
     assert!(!t.post("/api/boards/b1/public", &sam, json!({ "on": true })).await.ok(), "only the owner makes a link");
+    // The board's message is for the people on it, not for the link.
+    let mut b = t.get("/api/data", &pat).await.json()["boards"]["b1"].clone();
+    b["notice"] = json!({ "text": "Door code is 4411", "at": 1 });
+    t.post("/api/sync", &pat, json!({ "client": "t", "upserts": { "boards": [b] } })).await;
+    assert_eq!(t.get("/api/data", &pat).await.json()["boards"]["b1"]["notice"]["text"], "Door code is 4411");
     let token = t.post("/api/boards/b1/public", &pat, json!({ "on": true })).await.json()["public"].as_str().unwrap().to_string();
     assert_eq!(t.get("/api/boards/b1/sharing", &pat).await.json()["public"], token.as_str());
 
@@ -1424,7 +1441,7 @@ async fn public_links_show_a_board_read_only() {
     assert_eq!(v["board"]["title"], "Board b1");
     assert_eq!(v["cards"][0]["title"], "Paint fence");
     assert_eq!(v["cards"][0]["checklist"][0], json!({ "text": "Buy paint", "done": true }));
-    for private in ["secret.pdf", "private", "\"Pat\"", "assignees", "ownerId"] {
+    for private in ["secret.pdf", "private", "4411", "notice", "\"Pat\"", "assignees", "ownerId"] {
         assert!(!r.text.contains(private), "{private} leaked: {}", r.text);
     }
 

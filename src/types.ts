@@ -318,6 +318,8 @@ export interface Board {
   style?: "simple" | "roles";
   roles?: BoardRole[];
   sprints?: Sprint[];
+  /** A message everyone on the board sees at its top (components/BoardNotice.tsx): when, and who wrote it. */
+  notice?: { text: string; at: number; by?: string } | null;
   order: number;
   createdAt: number;
 }

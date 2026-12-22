@@ -1,5 +1,5 @@
 import { useStore } from "./store";
-import { featureOn } from "./features";
+import { currentPreset, FEATURES, featureOn, turnOnFeature } from "./features";
 import { isServer } from "./server";
 import { isPhoneOrTablet } from "./storage";
 import { openAccount } from "./social";
@@ -7,7 +7,8 @@ import { tr } from "./i18n";
 import type { Settings } from "./types";
 
 /**
- * "Did you know?": the features that are on but easy to miss (shortcuts, menus, settings). Home shows one a day,
+ * "Did you know?": features that are easy to miss (shortcuts, menus, settings), and the ones that are switched off,
+ * with a button that turns them on. Home shows one a day,
  * Help lists them all. Only tips that fit this device and these settings are shown.
  */
 export interface Tip {
@@ -41,7 +42,18 @@ export const TIPS: Tip[] = [
   { id: "focus", text: tr("The Focus timer counts down a stretch of work on one card and logs the time to it."), fits: (s) => featureOn(s, "time") },
   { id: "backups", text: tr("Zomello keeps a backup every 30 minutes. Settings > Data & backups brings back any of them."), fits: () => !isServer, show: { label: tr("Open backups"), run: () => st().navigate({ page: "settings" }) } },
   { id: "board-file", text: tr("Send someone a copy of a board, attachments included: the board's ⋯ menu > Save as board file."), fits: () => !isServer },
+  { id: "board-message", text: tr("Something everyone on a board should know? Add a board message from its ⋯ menu, and it shows at the top of the board.") },
   { id: "phones", text: tr("Your boards on your phone too: Settings > Phones & tablets connects it to this computer."), fits: () => desk() && !isServer },
+  // What a preset left switched off, so people hear that it exists. Not for someone with their own mix: they chose.
+  // AI tools are only for people who go looking, and board chat only means something on a Zomello Server.
+  ...FEATURES.filter((f) => f.id !== "ai" && (f.id !== "chat" || isServer)).map(
+    (f): Tip => ({
+      id: `off-${f.id}`,
+      text: tr("“{name}” is a feature that's switched off right now. What it's for: {what}.", { name: f.name, what: f.what }),
+      show: { label: tr("Turn on"), run: () => turnOnFeature(f.id) },
+      fits: (s) => !featureOn(s, f.id) && !!currentPreset(s),
+    }),
+  ),
 ];
 
 export const tipsFor = (s: Settings) => TIPS.filter((t) => !t.fits || t.fits(s));

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Kanban, Search } from "lucide-react";
+import { Blocks, Kanban, Search } from "lucide-react";
 import { useStore } from "../store";
 import { byOrder, cardText, dueStatus, prettyDate } from "../utils";
 import { Modal, ProgressIcon } from "./ui";
+import { featureOn, findFeatures, openSettingsAt } from "../features";
 import { tr } from "../i18n";
 
 type Result =
+  | { kind: "feature"; id: string; title: string; sub: string }
   | { kind: "board"; id: string; title: string; color: string; sub: string }
   | { kind: "card"; id: string; title: string; color: string; sub: string; archived: boolean };
 
@@ -39,7 +41,14 @@ export function SearchPalette() {
         sub: `${data.boards[c.boardId].title} › ${data.lists[c.listId]?.title ?? "?"}${c.dueDate ? tr(" · due {prettyDate}", { prettyDate: prettyDate(c.dueDate) }) : ""}`,
         archived: c.archived,
       }));
-    return [...boards, ...cards];
+    // Features too, so one that's switched off can be found by typing its name. Your own things come first.
+    const features = findFeatures(t).map<Result>((f) => ({
+      kind: "feature",
+      id: f.id,
+      title: f.name,
+      sub: featureOn(data.settings, f.id) ? tr("Feature · {what}", { what: f.what }) : tr("Feature, switched off · Open Settings to turn it on"),
+    }));
+    return [...boards, ...cards.slice(0, 5), ...features, ...cards.slice(5)];
   }, [q, data, includeArchived]);
 
   useEffect(() => setSel(0), [q, includeArchived]);
@@ -47,7 +56,8 @@ export function SearchPalette() {
   const choose = (r: Result | undefined) => {
     if (!r) return;
     setSearchOpen(false);
-    if (r.kind === "board") navigate({ page: "board", boardId: r.id });
+    if (r.kind === "feature") openSettingsAt("features");
+    else if (r.kind === "board") navigate({ page: "board", boardId: r.id });
     else {
       navigate({ page: "board", boardId: data.cards[r.id].boardId });
       openCard(r.id);
@@ -86,7 +96,9 @@ export function SearchPalette() {
             onMouseEnter={() => setSel(i)}
             onClick={() => choose(r)}
           >
-            {r.kind === "board" ? (
+            {r.kind === "feature" ? (
+              <Blocks size={16} className="muted" />
+            ) : r.kind === "board" ? (
               <Kanban size={16} style={{ color: r.color }} />
             ) : (
               <span className={`due-${dueStatus(data.cards[r.id])}`}>

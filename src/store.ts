@@ -1108,6 +1108,7 @@ export const useStore = create<State>((set, get) => {
         starred: false,
         archived: false,
         createdAt: Date.now(),
+        notice: null, // said to the people on the first board
         labels: src.labels.map((l) => ({ ...l, id: labelMap.get(l.id)! })),
       };
       const listMap = new Map<ID, ID>();

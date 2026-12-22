@@ -28,7 +28,7 @@ import { isServer } from "../server";
 import { LogoMark } from "./Logo";
 import { padPressed, preloadPads, type Vowel } from "../partyCat";
 import { isRemote } from "../remote";
-import { currentPreset, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
+import { currentPreset, FEATURE_GROUPS, FEATURES, featureOn, PRESETS, presetFeatures, viewShown, type Preset } from "../features";
 import { NotificationsPanel } from "./NotifySettings";
 import { openNotificationSettings } from "../social";
 import { tr, trx, format } from "../i18n";
@@ -61,10 +61,14 @@ export function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   // The menu at the top takes more rows on narrow screens: jumps to a section land just below it.
   const navRef = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => nav.parentElement?.style.setProperty("--settings-nav-h", `${nav.offsetHeight}px`));
+    if (!nav) return;
+    // Measured before the page shows, so a link straight to a section lands right too.
+    const measure = () => nav.parentElement?.style.setProperty("--settings-nav-h", `${nav.offsetHeight}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
     ro.observe(nav);
     return () => ro.disconnect();
   }, []);
@@ -901,8 +905,11 @@ function FeaturesPanel() {
         {!preset && <span className="muted small feature-custom">{tr("Your own mix")}</span>}
       </div>
       <p className="muted small">{preset ? PRESETS[preset].what : tr("Some groups on, some off.")}</p>
+      {FEATURE_GROUPS.map((g) => (
+      <div key={g.id} className="feature-group" role="group" aria-label={g.name}>
+      <h4>{g.name}</h4>
       <div className="feature-list">
-        {FEATURES.map((f) => (
+        {FEATURES.filter((f) => f.group === g.id).map((f) => (
           <label key={f.id} className="check-row feature-row">
             <input
               type="checkbox"
@@ -916,6 +923,8 @@ function FeaturesPanel() {
           </label>
         ))}
       </div>
+      </div>
+      ))}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { refText } from "./refs";
 import type { Comment, ID, List } from "./types";
 import { uid } from "./utils";
 import { tr } from "./i18n";
-import { featureOn } from "./features";
+import { featureOn, openSettingsAt } from "./features";
 import { chatNotify, firstTime, howNotified, inboxKind, inFront, tell } from "./notifications";
 
 /** The people side of a Zomello Server: inbox, board chats, following, blocking and the house rules. */
@@ -265,20 +265,17 @@ export function openInboxItem(i: InboxItem) {
 
 /** Settings, at Notifications. */
 export function openNotificationSettings() {
-  useStore.getState().navigate({ page: "settings" });
-  setTimeout(() => document.getElementById("set-reminders")?.scrollIntoView({ block: "start" }), 50);
+  openSettingsAt("reminders");
 }
 
 /** Settings, at Your account (Zomello Server). */
 export function openAccount() {
-  useStore.getState().navigate({ page: "settings" });
-  setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ block: "start" }), 50);
+  openSettingsAt("account");
 }
 
 /** Settings, at Teams. */
 export function openTeams() {
-  useStore.getState().navigate({ page: "settings" });
-  setTimeout(() => document.getElementById("set-teams")?.scrollIntoView({ block: "start" }), 50);
+  openSettingsAt("teams");
 }
 
 /** Open a board's chat with a card ready to talk about. */

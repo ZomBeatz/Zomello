@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AppWindow, ArrowRightLeft, Archive, Lock, Bot, CalendarPlus, Check, ClipboardList, ClipboardCopy, ClipboardPaste, Copy, ExternalLink, FileDown, FolderOpen, FolderX, LayoutTemplate, LogOut, Palette, Pencil, Plus, Star, Trash2, Users } from "lucide-react";
+import { AppWindow, ArrowRightLeft, Archive, Lock, Bot, CalendarPlus, Check, ClipboardList, ClipboardCopy, ClipboardPaste, Copy, ExternalLink, FileDown, FolderOpen, FolderX, LayoutTemplate, LogOut, Megaphone, Palette, Pencil, Plus, Star, Trash2, Users } from "lucide-react";
 import { boardCategories } from "../utils";
 import type { Board } from "../types";
 import { useStore } from "../store";
@@ -21,6 +21,7 @@ import { placesMode, usePlaces } from "../placeLists";
 import { destinations, sendBoard } from "../transfer";
 import { tr, trx } from "../i18n";
 import { openRequestForm } from "../requestFormFocus";
+import { noticeMenu } from "./BoardNotice";
 
 /** The right-click menu for a board, the same in the sidebar and on Home. */
 export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): MenuEntry[] {
@@ -57,6 +58,7 @@ export function boardMenu(board: Board, opts: { onRename?: () => void } = {}): M
         st.setOverlay({ customizeBoardId: board.id });
       },
     },
+    ...noticeMenu(board).map((m) => ({ label: m.label, icon: <Megaphone size={14} />, onClick: m.run })),
     { separator: true },
     {
       label: tr("Ask AI…"),

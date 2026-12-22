@@ -7,7 +7,7 @@ import { archiveBoard, deleteBoard as deleteBoardAction } from "../actions";
 import { isServer, leaveBoard, myLevel, ownsBoard } from "../server";
 import { openSaveTemplate } from "./SaveTemplateDialog";
 import { openPeopleAccess } from "./PeopleAccess";
-import { Archive, BarChart3, Bookmark, CalendarDays, Copy, Filter as FilterIcon, GitFork, GanttChart, Kanban, MoreHorizontal, AppWindow, Bot, ClipboardCopy, LayoutTemplate, Palette, Plus, Rows3, Search, Star, Tag, Trash2, Users, LogOut, ArrowRightLeft, CircleDot, Flag, Sun, X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock, MessagesSquare, ClipboardList } from "lucide-react";
+import { Archive, BarChart3, Bookmark, CalendarDays, Copy, Filter as FilterIcon, GitFork, GanttChart, Kanban, MoreHorizontal, AppWindow, Bot, ClipboardCopy, LayoutTemplate, Palette, Plus, Rows3, Search, Star, Tag, Trash2, Users, LogOut, ArrowRightLeft, CircleDot, Flag, Sun, X, FileDown, ClipboardPaste, Zap, ZapOff, SlidersHorizontal, AlertTriangle, CalendarClock, ListChecks, Lock, MessagesSquare, ClipboardList, Megaphone } from "lucide-react";
 import type { Board, Card, DueFilter, FieldDef, FieldValue, Filter, GroupBy, ID, Settings, ViewMode } from "../types";
 import { useBoardUi, useStore } from "../store";
 import { addDays, nextMonday, parseISO } from "date-fns";
@@ -21,6 +21,7 @@ import { featureOn, useFeature, viewShown } from "../features";
 import { activeSprint } from "../sprints";
 import { isMine, useSocial } from "../social";
 import { SprintBar } from "./SprintBar";
+import { BoardNotice, noticeMenu } from "./BoardNotice";
 import { ListView } from "./views/ListView";
 import { TimelineView } from "./views/TimelineView";
 import { copyText } from "../clipboard";
@@ -137,6 +138,7 @@ export function BoardPage({ boardId }: { boardId: ID }) {
       <BoardHeader board={board} view={view} />
       <Toolbar board={board} ui={shownUi} people={people} count={cards.length} />
       {(featureOn({ features }, "sprints") || activeSprint(board)) && <SprintBar board={board} />}
+      <BoardNotice board={board} />
       <div className="board-split">
       <div className="board-stage">
       {board.background.type !== "none" && (
@@ -259,6 +261,11 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
             >
               {tr("Customize board…")}
             </MenuItem>
+            {noticeMenu(board).map((m) => (
+              <MenuItem key={m.label} icon={<Megaphone size={14} />} onClick={() => (close(), m.run())}>
+                {m.label}
+              </MenuItem>
+            ))}
             {isServer && (
               <MenuItem
                 icon={<Users size={14} />}

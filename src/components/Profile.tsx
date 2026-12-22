@@ -7,6 +7,7 @@ import { usePeople } from "../people";
 import { useStore } from "../store";
 import { colorFor } from "../utils";
 import { Avatar, ColorPicker, Modal } from "./ui";
+import { openAccount } from "../social";
 import { tr } from "../i18n";
 
 const toast = (text: string) => useStore.getState().toast(text);
@@ -256,8 +257,7 @@ export function ProfileHost() {
           className="btn sm"
           onClick={() => {
             useCard.setState({ at: null });
-            useStore.getState().navigate({ page: "settings" });
-            setTimeout(() => document.getElementById("set-account")?.scrollIntoView({ block: "start" }), 50);
+            openAccount();
           }}
         >
           <UserPen size={14} />{" "}{tr("Edit your profile")}
