@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.13
+
+**Zomello can update itself on computers, and List and Calendar fit phones.**
+
+- **Updates from inside the app** (the Windows installer, the AppImage and the Mac download): when a new version is out, press Update now, then Restart to update. It works from the version after this one; the .deb, .rpm, portable zip and store copies keep the link.
+- **List and Calendar on phones:** List shows each card as a row with the sort above it, and Month shows a dot for each card with the day you tap underneath.
+- **A shorter press-and-hold menu** on phones: the main actions first, and the rest under More.
+- **Easier to read and tap:** white text sits on a darker blue, the complete circle has a bigger tap area, and at 200% zoom the board's top bars wrap instead of running off the edge.
+- **Zomello Server with Docker:** the `latest` image now changes only when a version is released. `edge` follows the newest code.
+- Fixed: Go to bucket shows only when the buckets don't fit, the side menu's More button no longer covers a heading, Settings starts with Language, and the two orange swatches have different names.
+
 ## 0.7.12
 
 **An easier card on phones, clearer text, and better support for screen readers and keyboards, from a usability review.**

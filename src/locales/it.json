@@ -2857,8 +2857,6 @@
     "Settings and more": "Impostazioni e altro",
     "Settings, Archive and Help": "Impostazioni, Archivio e Aiuto",
     "Status bar": "Barra di stato",
-    "An easier card on phones": "Una scheda più comoda sui telefoni",
-    "Bucket, Priority and the dates now sit right under the card's title, so setting a due date no longer means scrolling past the description.": "Colonna, Priorità e le date ora sono subito sotto il titolo della scheda, così per impostare una scadenza non devi più scorrere oltre la descrizione.",
     "Top bar (phones)": "Barra in alto (telefoni)",
     "While it's hidden, swipe down from the top to see it.": "Quando è nascosta, scorri verso il basso dall'alto per vederla.",
     "Your account, Settings, Archive and Help": "Il tuo account, Impostazioni, Archivio e Aiuto",
@@ -2894,8 +2892,6 @@
     "{name} is over {place}.": "{name} è sopra {place}.",
     "Adds start dates, repeating tasks, linked tasks, List, Timeline and Charts, and board backgrounds": "Aggiunge date di inizio, attività ricorrenti, attività collegate, Elenco, Sequenza temporale e Grafici, e gli sfondi delle bacheche",
     "Downloading… {percent}%": "Download… {percent}%",
-    "Easier to read": "Più facile da leggere",
-    "Helper text is a darker grey, and buttons in dark mode have dark text.": "I testi di aiuto sono di un grigio più scuro, e i pulsanti nel tema scuro hanno il testo scuro.",
     "Nothing on this day.": "Niente in questo giorno.",
     "Open GitHub": "Apri GitHub",
     "Restart to update": "Riavvia per aggiornare",
@@ -2905,6 +2901,10 @@
     "ZomBeatz orange": "Arancione ZomBeatz",
     "Zomello couldn't download the update. You can get it from GitHub instead.": "Zomello non è riuscito a scaricare l'aggiornamento. Puoi scaricarlo da GitHub.",
     "Zomello couldn't install the update. You can get it from GitHub instead.": "Zomello non è riuscito a installare l'aggiornamento. Puoi scaricarlo da GitHub.",
-    "Zomello {version} is ready.": "Zomello {version} è pronto."
+    "Zomello {version} is ready.": "Zomello {version} è pronto.",
+    "Updates from inside the app": "Aggiornamenti dall'app",
+    "From the next version on, Zomello updates itself: press Update now when it says there's a new version, then Restart to update.": "Dalla prossima versione Zomello si aggiorna da solo: quando ti avvisa di una nuova versione, premi Aggiorna ora e poi Riavvia per aggiornare.",
+    "List and Calendar on phones": "Elenco e Calendario sul telefono",
+    "List shows each card as a row, and Month shows a dot for each card with the day you tap underneath. Press and hold a card for a shorter menu.": "Elenco mostra ogni scheda su una riga, e Mese mostra un punto per ogni scheda, con sotto il giorno che tocchi. Tieni premuta una scheda per un menu più breve."
   }
 }

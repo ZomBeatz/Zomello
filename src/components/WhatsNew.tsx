@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { BellRing, Eye, Smartphone, Sparkles } from "lucide-react";
-import { canCheckUpdates, isNewer } from "../updates";
+import { BellRing, Download, Smartphone, Sparkles } from "lucide-react";
+import { canCheckUpdates, isNewer, useUpdates } from "../updates";
 import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
 import { logLine } from "../logs";
@@ -22,14 +22,16 @@ export const WHATS_NEW: {
   version: WHATS_NEW_VERSION,
   items: [
     {
-      icon: <Smartphone size={18} />,
-      title: tr("An easier card on phones"),
-      text: tr("Bucket, Priority and the dates now sit right under the card's title, so setting a due date no longer means scrolling past the description."),
+      icon: <Download size={18} />,
+      title: tr("Updates from inside the app"),
+      text: tr("From the next version on, Zomello updates itself: press Update now when it says there's a new version, then Restart to update."),
+      // Only copies that can replace themselves (the Windows installer, the AppImage and the Mac download).
+      show: () => useUpdates.getState().canInstall,
     },
     {
-      icon: <Eye size={18} />,
-      title: tr("Easier to read"),
-      text: tr("Helper text is a darker grey, and buttons in dark mode have dark text."),
+      icon: <Smartphone size={18} />,
+      title: tr("List and Calendar on phones"),
+      text: tr("List shows each card as a row, and Month shows a dot for each card with the day you tap underneath. Press and hold a card for a shorter menu."),
     },
     {
       icon: <BellRing size={18} />,

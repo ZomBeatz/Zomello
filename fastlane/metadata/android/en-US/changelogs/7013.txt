@@ -1,0 +1,1 @@
+List and Calendar fit phones: each card is a row in List, and Month shows dots with the day you tap underneath. A shorter press-and-hold menu, a bigger tap area for the complete circle, and a darker blue behind white text.
