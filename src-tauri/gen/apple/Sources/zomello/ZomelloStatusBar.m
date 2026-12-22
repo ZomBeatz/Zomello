@@ -6,7 +6,6 @@
 // The app's window belongs to Tauri, so its main view controller is given a subclass of its own here (the way
 // key-value observing does it) that answers "is the status bar hidden?" from the setting. Nothing else changes.
 
-#import <Network/Network.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
@@ -71,38 +70,7 @@ static void ZomelloTakeOver(UIViewController *vc) {
 @interface ZomelloStatusBar : NSObject
 @end
 
-// "wifi", "cellular", "other" or "none"; empty until iOS has answered the first time.
-static NSString *ZomelloNetwork = @"";
-
-static void ZomelloWatchNetwork(void) {
-  static nw_path_monitor_t monitor;
-  if (monitor) return;
-  monitor = nw_path_monitor_create();
-  nw_path_monitor_set_queue(monitor, dispatch_get_main_queue());
-  nw_path_monitor_set_update_handler(monitor, ^(nw_path_t path) {
-    if (nw_path_get_status(path) != nw_path_status_satisfied) ZomelloNetwork = @"none";
-    else if (nw_path_uses_interface_type(path, nw_interface_type_wifi)) ZomelloNetwork = @"wifi";
-    else if (nw_path_uses_interface_type(path, nw_interface_type_cellular)) ZomelloNetwork = @"cellular";
-    else ZomelloNetwork = @"other";
-  });
-  nw_path_monitor_start(monitor);
-}
-
 @implementation ZomelloStatusBar
-
-/// What the page shows where iOS never shows a status bar (the iPhone Duo's outside screen held sideways):
-/// {"battery":0-100, or -1 when unknown (the Simulator),"charging":bool,"network":"wifi"}. How strong the signal is
-/// isn't something iOS tells apps.
-+ (NSString *)info {
-  ZomelloWatchNetwork();
-  UIDevice *device = UIDevice.currentDevice;
-  device.batteryMonitoringEnabled = YES;
-  float level = device.batteryLevel;
-  int percent = level < 0 ? -1 : (int)(level * 100 + 0.5f);
-  BOOL charging = device.batteryState == UIDeviceBatteryStateCharging || device.batteryState == UIDeviceBatteryStateFull;
-  return [NSString stringWithFormat:@"{\"battery\":%d,\"charging\":%@,\"network\":\"%@\"}", percent,
-                                    charging ? @"true" : @"false", ZomelloNetwork];
-}
 
 /// Set the choice, or apply it again after the phone turned (the page calls this when its size changes).
 + (void)setMode:(NSString *)mode {

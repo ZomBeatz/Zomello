@@ -76,7 +76,6 @@ fn main() {
                 "backup_pending",
                 "set_app_icon",
                 "set_status_bar",
-                "status_info",
                 "can_update",
                 "download_update",
                 "apply_update",

@@ -3131,14 +3131,9 @@ html[data-duo="upright"] body:has(.confirm, .linked-sheet, .whats-new, .welcome,
 html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); }
 html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 54px) / 2); }
 html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
-/* Zomello's own clock on the outside screen held sideways (DuoClock.tsx): the top right corner. */
-.duo-clock { position: fixed; z-index: 90; top: 14px; right: 0; width: var(--safe-right); display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
-.duo-clock b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.duo-clock > span { display: flex; align-items: center; gap: 5px; }
-.duo-battery { display: inline-flex; align-items: center; gap: 1px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 13px; }
-.duo-battery.low { color: var(--danger); }
+/* The time on the outside screen held sideways, where iOS shows no status bar (DuoClock.tsx): the top right corner. */
+.duo-clock { position: fixed; z-index: 90; top: 16px; right: 0; width: var(--safe-right); text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* The camera is on the left: no free column on the right, so it goes at the end of the top bar. */
-html[data-camera="left"] .duo-clock { position: static; width: auto; padding: 0 8px 0 4px; gap: 1px; flex: none; }
-html[data-camera="left"] .duo-clock b { font-size: 14px; line-height: 16px; }
+html[data-camera="left"] .duo-clock { position: static; width: auto; padding: 0 8px 0 4px; flex: none; }
 /* The side menu can't open over a window. */
 body:has(.modal-backdrop) .thumb-menu { visibility: hidden; }

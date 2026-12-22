@@ -679,7 +679,6 @@ pub fn run() {
         push::push_set_key,
         push::push_take_link,
         status_bar::set_status_bar,
-        status_bar::status_info,
         logs::log_write,
         logs::log_read,
         logs::log_clear
