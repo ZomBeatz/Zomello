@@ -473,6 +473,8 @@ export interface Settings {
    * (or "Settings and more"): "on", "off", or unset for phones and short screens only (see layout.ts).
    */
   footMenu?: "on" | "off";
+  /** The side menu's spacing: "compact" (less room between rows), "icons" (also its pages as one row of icons), or unset. */
+  sideSpacing?: "compact" | "icons";
   /** Phones: buttons turned off in the top bar. Unset: Quick add follows the side menu's Quick add. */
   topHidden?: TopButton[];
   /** Phones: the top bar's buttons in one ⋯ menu. */

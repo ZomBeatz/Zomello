@@ -377,6 +377,17 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="field-row">
+          <label>{tr("Side menu spacing")}</label>
+          <select
+            value={settings.sideSpacing ?? "normal"}
+            onChange={(e) => updateSettings({ sideSpacing: e.target.value === "normal" ? undefined : (e.target.value as "compact" | "icons") })}
+          >
+            <option value="normal">{tr("Normal")}</option>
+            <option value="compact">{tr("Compact: less space between rows and sections")}</option>
+            <option value="icons">{tr("Smallest: also Home, My Day and the rest as a row of icons")}</option>
+          </select>
+        </div>
+        <div className="field-row">
           <label>{tr("Archive, Settings and Help")}</label>
           <select
             value={settings.footMenu ?? "auto"}

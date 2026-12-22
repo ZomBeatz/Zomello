@@ -12,7 +12,7 @@ import { tr } from "./i18n";
 // The side menu and top bar (and the status bar) are the phone's too: room is tight there and not on a computer.
 export const LOOK_KEYS = [
   "theme", "style", "accent", "density", "a11y", "unlockedStyles", "catSings",
-  "sideHidden", "footMenu", "topHidden", "topMenu", "statusBar",
+  "sideHidden", "footMenu", "sideSpacing", "topHidden", "topMenu", "statusBar",
 ] as const;
 type Look = Partial<Pick<Settings, (typeof LOOK_KEYS)[number]>>;
 

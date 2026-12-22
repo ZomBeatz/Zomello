@@ -92,7 +92,9 @@ export function Sidebar() {
   // Archive, Settings and Help in one menu at the bottom (phones and short screens, unless set otherwise).
   const footMenu = useFootMenu();
   // Held sideways, the places share one row of icons so the boards get the height.
-  const iconRow = useShortScreen() && !collapsed;
+  const spacing = useStore((s) => s.data.settings.sideSpacing);
+  const short = useShortScreen();
+  const iconRow = (short || spacing === "icons") && !collapsed;
   const focusRunning = useStore((s) => !!s.focus);
   const homeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const burst = useRef<{ from: Route | null; last: number }>({ from: null, last: 0 });
@@ -109,7 +111,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${iconRow ? "short" : ""} ${iconRow && footMenu ? "foot-row" : ""}`}>
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${iconRow ? "short" : ""} ${iconRow && footMenu ? "foot-row" : ""} ${spacing && !collapsed ? "tight" : ""}`}>
       <div className="brand">
         <button
           className="logo-btn"

@@ -3056,6 +3056,19 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 @media (max-width: 680px) { .board-notice { padding: 8px 12px; } }
 @media (hover: none) { .board-notice .icon-btn { min-width: 40px; min-height: 40px; } }
 
+/* ---------- side menu spacing (Settings > Appearance) ---------- */
+.app .sidebar.tight .brand { padding: 2px 8px 6px; }
+.app .sidebar.tight .nav-item { padding-top: 4px; padding-bottom: 4px; }
+.app .sidebar.tight :is(.sidebar-scroll, .sidebar-foot, .nav-category) { gap: 0; }
+.app .sidebar.tight .nav-heading { padding: 8px 10px 2px; }
+.app .sidebar.tight .nav-category-head { padding-top: 5px; padding-bottom: 2px; }
+.app .sidebar.tight .place-sections { gap: 0; margin-top: 2px; }
+.app .sidebar.tight .place-head { padding: 4px 10px; min-height: 32px; font-size: 16px; }
+.app .sidebar.tight .place-tree { padding-bottom: 0; }
+.app .sidebar.tight .place-actions { padding-top: 0; }
+/* A finger still needs something to hit. */
+@media (pointer: coarse) { .app .sidebar.tight .nav-item { min-height: 32px; } }
+
 /* ---------- iPhone Duo (duo.ts) ---------- */
 /* Unfolded upright: the clock is only in the right corner, so the top bar and the side menu move up beside it. */
 html[data-duo="upright"] .phone-bar { height: var(--safe-top); box-sizing: border-box; padding: 6px 134px 0 14px; }
@@ -3094,7 +3107,14 @@ html[data-duo] .place-actions { padding-top: 0; }
   -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
 }
 .thumb-buttons button:active { transform: scale(.94); }
+/* Upright they float over the page: room at its end to scroll clear of them, and gone where a sheet, the chat or a file
+   has its own buttons down there. */
 html[data-duo="upright"] .thumb-buttons { right: 24px; bottom: max(36px, var(--safe-bottom)); }
+html[data-duo="upright"] .page, html[data-duo="upright"] .modal:not(.confirm, .linked-sheet, .whats-new, .welcome) { padding-bottom: 180px; }
+html[data-duo="upright"] .board-content > .list-view, html[data-duo="upright"] .board-content > .calendar-wrap { padding-bottom: 180px; }
+html[data-duo="upright"] .column-body:has(> :nth-child(7)) { padding-bottom: 84px; }
+html[data-duo="upright"] .selection-bar { right: 96px; }
+html[data-duo="upright"] body:has(.confirm, .linked-sheet, .whats-new, .welcome, .chat-panel, .fv-bar) .thumb-buttons { display: none; }
 /* The outside screen held sideways: halfway up, clear of the camera in the corner, on the camera's side. */
 html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); }
 html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 54px) / 2); }
