@@ -883,6 +883,10 @@
     "e.g. 192.168.1.20 or mypc.lan": "es. 192.168.1.20 o miopc.lan",
     "Use": "Usa",
     "Automatic": "Automatico",
+    "Made to fit the iPhone Duo": "Su misura per iPhone Duo",
+    "Folded or open, held either way, Zomello fits around the camera and the clock. The round buttons go back and open the menu.": "Chiuso o aperto, in verticale o in orizzontale, Zomello si adatta alla fotocamera e all'orologio. I pulsanti rotondi tornano indietro e aprono il menu.",
+    "A smaller side menu": "Un menu laterale più piccolo",
+    "Settings > Appearance > Side menu spacing takes out space between rows, or turns Home, My Day and the rest into a row of icons, so more boards fit.": "Impostazioni > Aspetto > Spaziatura del menu laterale riduce lo spazio tra le righe, o trasforma Home, Il mio giorno e il resto in una riga di icone, così ci stanno più bacheche.",
     "Side menu spacing": "Spaziatura del menu laterale",
     "Compact: less space between rows and sections": "Compatta: meno spazio tra righe e sezioni",
     "Smallest: also Home, My Day and the rest as a row of icons": "Minima: anche Home, Il mio giorno e il resto come una riga di icone",
@@ -2930,10 +2934,6 @@
     "Something everyone on a board should know? Add a board message from its ⋯ menu, and it shows at the top of the board.": "C'è qualcosa che tutti su una bacheca dovrebbero sapere? Aggiungi un messaggio dal suo menu ⋯ e apparirà in cima alla bacheca.",
     "Your boards and cards": "Bacheche e schede",
     "“{name}” is a feature that's switched off right now. What it's for: {what}.": "“{name}” è una funzione ora disattivata. A cosa serve: {what}.",
-    "A message for everyone on a board": "Un messaggio per tutti su una bacheca",
-    "Put a few lines at the top of a board, like “Office closed on Friday”. It's in the board's ⋯ menu: Add a board message.": "Scrivi qualche riga in cima a una bacheca, ad esempio “Ufficio chiuso venerdì”. È nel menu ⋯ della bacheca: Aggiungi un messaggio alla bacheca.",
-    "Search finds features": "La ricerca trova le funzioni",
-    "Type “sprint” or “timer” in Search to find a feature, even one that's switched off.": "Scrivi “sprint” o “timer” nella ricerca per trovare una funzione, anche se è disattivata.",
     "This server was updated. Refresh to get the new version.": "Questo server è stato aggiornato. Ricarica per avere la nuova versione."
   }
 }

@@ -1,0 +1,4 @@
+- A smaller side menu: Settings > Appearance > Side menu spacing takes out space between rows, or turns Home, My Day and the rest into a row of icons.
+- The narrow menu on tablets names each place and lists its boards on a tap.
+- Pages from a Zomello Server refresh by themselves after the server is updated.
+- Fixed: finished cards in a long bucket are no longer squashed, and a board's top buttons are no longer cut off.

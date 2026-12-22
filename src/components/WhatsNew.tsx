@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { BellRing, Megaphone, Search, Sparkles } from "lucide-react";
+import { BellRing, PanelLeft, Smartphone, Sparkles } from "lucide-react";
+import { isDuo } from "../duo";
 import { canCheckUpdates, isNewer } from "../updates";
 import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
@@ -22,14 +23,15 @@ export const WHATS_NEW: {
   version: WHATS_NEW_VERSION,
   items: [
     {
-      icon: <Megaphone size={18} />,
-      title: tr("A message for everyone on a board"),
-      text: tr("Put a few lines at the top of a board, like “Office closed on Friday”. It's in the board's ⋯ menu: Add a board message."),
+      icon: <Smartphone size={18} />,
+      title: tr("Made to fit the iPhone Duo"),
+      text: tr("Folded or open, held either way, Zomello fits around the camera and the clock. The round buttons go back and open the menu."),
+      show: isDuo,
     },
     {
-      icon: <Search size={18} />,
-      title: tr("Search finds features"),
-      text: tr("Type “sprint” or “timer” in Search to find a feature, even one that's switched off."),
+      icon: <PanelLeft size={18} />,
+      title: tr("A smaller side menu"),
+      text: tr("Settings > Appearance > Side menu spacing takes out space between rows, or turns Home, My Day and the rest into a row of icons, so more boards fit."),
     },
     {
       icon: <BellRing size={18} />,

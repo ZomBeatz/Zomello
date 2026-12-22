@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.16
+
+**Zomello fits the iPhone Duo in every position, and the side menu can be smaller.**
+
+- **iPhone Duo:** the page fits around the camera and clock, folded or open and held either way, with Back and Menu buttons within reach of your thumb. (#3)
+- **A smaller side menu:** Settings > Appearance > Side menu spacing can take out space between rows, or turn Home, My Day and the rest into one row of icons.
+- **A clearer narrow menu on phones and tablets:** each place keeps its name under its icon, a tap lists its boards, and boards show their initials.
+- **Open pages follow a server update:** after a Zomello Server is updated, open pages and app windows refresh to the new version by themselves, never while you're typing. It works from the update after this one.
+- Fixed: finished cards in a long bucket are no longer squashed.
+- Fixed: the buttons at the top of a board, like Customize, are no longer cut off in smaller windows.
+
 ## 0.7.15
 
 **Boards can have a message for everyone at the top, and features are easier to find.**
