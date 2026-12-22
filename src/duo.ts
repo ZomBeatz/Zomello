@@ -30,7 +30,7 @@ const UNFOLDED = 600;
 export function duoScreen(s: { width: number; height: number; top: number; right: number; left: number }): DuoScreen | null {
   const unfolded = Math.min(s.width, s.height) >= UNFOLDED;
   // Held sideways, other iPhones are about twice as wide as tall; the Duo's outside screen isn't.
-  if (!unfolded && s.width > s.height && s.width / s.height < 1.7 && Math.max(s.left, s.right) >= 60) return "cover-turned";
+  if (!unfolded && s.width > s.height && duoShaped(s.width, s.height) && Math.max(s.left, s.right) >= 60) return "cover-turned";
   if (s.right >= 60 && s.left < 20) return unfolded && s.width > s.height ? "sideways" : "cover";
   if (s.top < 60 || !unfolded) return null;
   return s.width > s.height ? "sideways" : "upright";
@@ -38,8 +38,13 @@ export function duoScreen(s: { width: number; height: number; top: number; right
 
 const isIPhone = () => typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent);
 
-/** An iPhone unfolded to a big screen: there's room for the clock, so it doesn't have to hide (statusBar.ts). */
-export const isUnfoldedIPhone = () => isIPhone() && Math.min(window.innerWidth, window.innerHeight) >= UNFOLDED;
+/** Any of the Duo's screens, however it's held, by its shape alone: other iPhones are longer. */
+export function duoShaped(width: number, height: number): boolean {
+  return Math.max(width, height) / Math.min(width, height) < 1.7;
+}
+
+/** The Duo has room beside the page for the clock, battery and signal, so they don't have to hide (statusBar.ts). */
+export const hasRoomForClock = () => isIPhone() && duoShaped(window.innerWidth, window.innerHeight);
 
 let current: DuoScreen | null = null;
 let keptClear = "";

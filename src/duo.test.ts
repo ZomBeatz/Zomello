@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cameraSide, duoScreen } from "./duo";
+import { cameraSide, duoScreen, duoShaped } from "./duo";
 
 const none = { top: 0, right: 0, left: 0 };
 
@@ -18,6 +18,10 @@ describe("the iPhone Duo's screens", () => {
     expect(cameraSide({ right: 84, left: 84, orientation: -90 })).toBe("right");
     expect(cameraSide({ right: 84, left: 84, orientation: 90 })).toBe("left");
     expect(cameraSide({ right: 0, left: 84, orientation: -90 })).toBe("left");
+  });
+  it("keeps the clock on every Duo screen, and leaves other iPhones as they were", () => {
+    for (const [w, h] of [[466, 678], [678, 466], [669, 951], [951, 669]]) expect(duoShaped(w, h)).toBe(true);
+    for (const [w, h] of [[874, 402], [956, 440], [667, 375]]) expect(duoShaped(w, h)).toBe(false);
   });
   it("leaves it alone when the clock is hidden", () => {
     expect(duoScreen({ width: 951, height: 669, ...none })).toBeNull();
