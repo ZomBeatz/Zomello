@@ -150,6 +150,11 @@ docker compose up -d
 
 Then open `http://<your-server>:7311` and create the admin account.
 
+**On Railway** (a paid host, if you don't have a computer to run it on): the button sets it up for you. See the
+[Railway guide](https://docs.zombeatzmedia.com/zomello/railway).
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/zomello)
+
 **Without Docker** (Windows, Linux or macOS): download the `zomello-server` file for your system from the
 [latest release](https://github.com/ZomBeatz/Zomello/releases/latest) and open it. Your browser opens to set up the admin account. To start it with the computer,
 run it once with `install` (for example `zomello-server-windows-x64.exe install` from an administrator Command Prompt).

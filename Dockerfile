@@ -30,6 +30,11 @@ RUN touch src/main.rs && cargo build --release --locked
 RUN mkdir -p /out/data && cp target/release/zomello-server /out/
 
 # 3. A tiny runtime: no shell, no package manager, runs as a non-root user.
+#
+# The Railway template (https://railway.com/deploy/zomello) runs this image, `latest`, as it is. It counts on port 7311,
+# data in /data, GET /api/session answering 200 signed out (its health check), working as root too (Railway's volumes
+# belong to root), ZOMELLO_PUBLIC_URL, ZOMELLO_MAX_UPLOAD_MB and the "First run" line in the log. If one of these
+# changes, the template and its guide page have to change with it.
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=server /out/zomello-server /usr/local/bin/zomello-server
 COPY --from=server --chown=nonroot:nonroot /out/data /data
