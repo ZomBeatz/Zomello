@@ -3027,3 +3027,11 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 /* Settings > About: what the new version brings, from its release notes. */
 .update-notes { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; color: var(--text-2, var(--muted)); }
 .update-notes ul { margin: 0; padding-left: 18px; }
+
+/* A card's date and time in the narrow side column (computers): the time gets its own line, with the clear button
+   beside it, so its AM/PM is never cut off. Below 1000px the row has the full width and stays on one line. */
+@media (min-width: 1001px) {
+  .date-input { flex-wrap: wrap; }
+  .date-input input[type="date"] { flex: 1 1 140px; min-width: 0; }
+  .date-input input[type="time"] { flex: 1 1 130px; min-width: 130px; width: auto; }
+}
