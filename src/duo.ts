@@ -5,23 +5,34 @@ import { useEffect, useState } from "react";
  * so keeping clear of a whole bar wastes a lot of the screen. <html> gets `data-duo`, and styles.css ("iPhone Duo")
  * uses the room around them:
  *  - "cover": the outside screen. The camera and clock take a column on the right, and iOS keeps it clear.
+ *  - "cover-turned": the outside screen held sideways. The camera is in a corner on the left or right; iOS keeps
+ *    both sides clear, Zomello only the camera's.
  *  - "upright": unfolded, taller than wide. The clock is in the top right corner; the top bar moves up beside it.
  *  - "sideways": unfolded, wider than tall. The clock is a short column in the top right corner. Zomello keeps that
- *    column clear instead of a bar across the top.
+ *    column clear instead of a bar across the top. (Built with Xcode 27.2, iOS asks for that column itself; built with
+ *    older ones it asks for the bar.)
  * Told by the shape of the screen and the room iOS asks to keep clear. Every other device: nothing changes.
  */
-export type DuoScreen = "cover" | "upright" | "sideways";
+export type DuoScreen = "cover" | "cover-turned" | "upright" | "sideways";
 
 /** The clock's column when sideways, as wide as on the outside screen. */
 const COLUMN = 84;
+
+/** Outside screen held sideways: which side the camera is on. */
+export function cameraSide(s: { left: number; right: number; orientation?: number }): "left" | "right" {
+  if (s.left >= 60 && s.right >= 60) return s.orientation === 90 ? "left" : "right";
+  return s.left >= 60 ? "left" : "right";
+}
 
 /** An unfolded Duo is at least this wide and tall; no other iPhone's short side is. */
 const UNFOLDED = 600;
 
 export function duoScreen(s: { width: number; height: number; top: number; right: number; left: number }): DuoScreen | null {
-  // Other iPhones held sideways keep both sides clear, not just the right one.
-  if (s.right >= 60 && s.left < 20) return "cover";
-  if (s.top < 60 || Math.min(s.width, s.height) < UNFOLDED) return null;
+  const unfolded = Math.min(s.width, s.height) >= UNFOLDED;
+  // Held sideways, other iPhones are about twice as wide as tall; the Duo's outside screen isn't.
+  if (!unfolded && s.width > s.height && s.width / s.height < 1.7 && Math.max(s.left, s.right) >= 60) return "cover-turned";
+  if (s.right >= 60 && s.left < 20) return unfolded && s.width > s.height ? "sideways" : "cover";
+  if (s.top < 60 || !unfolded) return null;
   return s.width > s.height ? "sideways" : "upright";
 }
 
@@ -31,6 +42,7 @@ const isIPhone = () => typeof navigator !== "undefined" && /iPhone/.test(navigat
 export const isUnfoldedIPhone = () => isIPhone() && Math.min(window.innerWidth, window.innerHeight) >= UNFOLDED;
 
 let current: DuoScreen | null = null;
+let keptClear = "";
 
 /** Follow folding, unfolding and turning for as long as the app is open. */
 export function installDuo(): () => void {
@@ -45,28 +57,39 @@ export function installDuo(): () => void {
   const apply = () => {
     const cs = getComputedStyle(probe);
     const px = (v: string) => parseFloat(v) || 0;
-    const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, top: px(cs.height), right: px(cs.width), left: px(cs.paddingLeft) });
-    if (next === current) return;
+    const room = { top: px(cs.height), right: px(cs.width), left: px(cs.paddingLeft) };
+    const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, ...room });
+    // What to keep clear where that differs from what iOS asks for.
+    let clear: Record<string, number> = {};
+    // Sideways with a bar across the top asked for: the clock's column instead.
+    if (next === "sideways" && room.right < 60) clear = { top: 0, right: COLUMN };
+    const camera = next === "cover-turned" ? cameraSide({ ...room, orientation: window.orientation }) : null;
+    if (camera) clear = { left: 0, right: 0, [camera]: Math.max(room.left, room.right) };
+    const key = JSON.stringify([next, clear]);
+    if (key === keptClear) return;
+    keptClear = key;
     current = next;
     const root = document.documentElement;
     if (next) root.dataset.duo = next;
     else delete root.dataset.duo;
-    if (next === "sideways") {
-      root.style.setProperty("--safe-top", "0px");
-      root.style.setProperty("--safe-right", `${COLUMN}px`);
-    } else {
-      root.style.removeProperty("--safe-top");
-      root.style.removeProperty("--safe-right");
+    if (camera) root.dataset.camera = camera;
+    else delete root.dataset.camera;
+    for (const side of ["top", "right", "left"]) {
+      if (side in clear) root.style.setProperty(`--safe-${side}`, `${clear[side]}px`);
+      else root.style.removeProperty(`--safe-${side}`);
     }
     window.dispatchEvent(new Event("zomello-duo"));
   };
   const watch = new ResizeObserver(apply);
   watch.observe(probe, { box: "border-box" });
   window.addEventListener("resize", apply);
+  // Turned from one side to the other: the size stays the same.
+  window.addEventListener("orientationchange", apply);
   apply();
   return () => {
     watch.disconnect();
     window.removeEventListener("resize", apply);
+    window.removeEventListener("orientationchange", apply);
     probe.remove();
   };
 }

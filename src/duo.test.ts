@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duoScreen } from "./duo";
+import { cameraSide, duoScreen } from "./duo";
 
 const none = { top: 0, right: 0, left: 0 };
 
@@ -8,6 +8,16 @@ describe("the iPhone Duo's screens", () => {
     expect(duoScreen({ width: 466, height: 678, ...none, right: 84 })).toBe("cover");
     expect(duoScreen({ width: 669, height: 951, ...none, top: 82 })).toBe("upright");
     expect(duoScreen({ width: 951, height: 669, ...none, top: 82 })).toBe("sideways");
+  });
+  it("knows sideways too when iOS asks for the clock's column itself", () => {
+    expect(duoScreen({ width: 951, height: 669, ...none, right: 84 })).toBe("sideways");
+  });
+  it("knows the outside screen held sideways, and which side the camera is on", () => {
+    expect(duoScreen({ width: 678, height: 466, top: 0, right: 84, left: 84 })).toBe("cover-turned");
+    expect(duoScreen({ width: 678, height: 466, top: 0, right: 84, left: 0 })).toBe("cover-turned");
+    expect(cameraSide({ right: 84, left: 84, orientation: -90 })).toBe("right");
+    expect(cameraSide({ right: 84, left: 84, orientation: 90 })).toBe("left");
+    expect(cameraSide({ right: 0, left: 84, orientation: -90 })).toBe("left");
   });
   it("leaves it alone when the clock is hidden", () => {
     expect(duoScreen({ width: 951, height: 669, ...none })).toBeNull();

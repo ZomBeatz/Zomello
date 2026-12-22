@@ -3062,13 +3062,22 @@ html[data-duo="upright"] .phone-bar { height: var(--safe-top); box-sizing: borde
 html[data-duo="upright"] .app.phone .sidebar { padding-top: 18px; }
 html[data-duo="upright"] .selecting-head { min-height: var(--safe-top); box-sizing: border-box; padding: 6px 134px 0 14px; }
 /* The outside screen, and unfolded sideways: windows keep clear of the camera and clock on the right. */
-html[data-duo="cover"] .modal-backdrop { padding-right: var(--safe-right); }
+html[data-duo^="cover"] .modal-backdrop { padding-right: var(--safe-right); padding-left: var(--safe-left); }
 html[data-duo="sideways"] .modal-backdrop { padding-right: max(20px, var(--safe-right)); }
-html[data-duo="cover"] .modal-backdrop:has(> .modal:not(.confirm, .linked-sheet, .whats-new)) { background: var(--surface); }
-html[data-duo="cover"] .modal { box-shadow: none; }
-html[data-duo="cover"] .column { width: calc(100vw - 44px - var(--safe-right)); }
-html[data-duo="cover"] .selecting-head { padding-right: var(--safe-right); }
-html[data-duo="cover"] .toasts, html[data-duo="cover"] .selection-bar { right: calc(var(--safe-right) + 12px); }
+html[data-duo^="cover"] .modal-backdrop:has(> .modal:not(.confirm, .linked-sheet, .whats-new)) { background: var(--surface); }
+html[data-duo^="cover"] .modal { box-shadow: none; }
+html[data-duo^="cover"] .column { width: calc(100vw - 44px - var(--safe-right) - var(--safe-left)); }
+html[data-duo^="cover"] .selecting-head { padding-right: var(--safe-right); padding-left: max(10px, var(--safe-left)); }
+html[data-duo^="cover"] .toasts, html[data-duo^="cover"] .selection-bar { right: calc(var(--safe-right) + 12px); left: calc(var(--safe-left) + 12px); }
+/* Sideways: the board's top row shortens to fit one line before anything goes to a second one. */
+html[data-duo="sideways"] .board-header { flex-wrap: nowrap; gap: 6px; padding: 10px 14px; }
+html[data-duo="sideways"] .board-header[data-tight~="buttons"] { gap: 3px; }
+html[data-duo="sideways"] .board-header[data-tight~="buttons"] .tab-label { display: none; }
+html[data-duo="sideways"] .board-header[data-tight~="buttons"] .view-tabs { margin-left: 2px; gap: 0; }
+html[data-duo="sideways"] .board-header[data-tight~="buttons"] .view-tabs button { padding: 6px 5px; }
+html[data-duo="sideways"] .board-header[data-tight~="buttons"] .btn.sm { padding: 5px 5px; }
+/* iOS enlarges the text in wide blocks on phones; unfolded, that made card titles bigger than everything else. */
+html[data-duo] { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* The side menu: less room around This phone, Computer and the other places. */
 html[data-duo] .place-sections { gap: 0; margin-top: 2px; }
 html[data-duo] .place-head { padding: 6px 10px; min-height: 38px; }
@@ -3085,5 +3094,10 @@ html[data-duo] .place-actions { padding-top: 0; }
   -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
 }
 .thumb-buttons button:active { transform: scale(.94); }
+html[data-duo="upright"] .thumb-buttons { right: 24px; bottom: max(36px, var(--safe-bottom)); }
+/* The outside screen held sideways: halfway up, clear of the camera in the corner, on the camera's side. */
+html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); }
+html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 54px) / 2); }
+html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
 /* The side menu can't open over a window. */
 body:has(.modal-backdrop) .thumb-menu { visibility: hidden; }

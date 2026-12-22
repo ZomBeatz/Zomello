@@ -384,6 +384,7 @@ export default function App() {
       <Sidebar />
       {navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} />}
       <ThumbButtons
+        menuOpen={phone ? navOpen : !settings.sidebarCollapsed}
         onMenu={() => (phone ? setNavOpen(!navOpen) : useStore.getState().updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed }))}
       />
       <main className="main">
