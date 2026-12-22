@@ -1,0 +1,4 @@
+- Board message: a few lines at the top of a board that everyone on it sees. Add one from the board's menu.
+- Search finds features too, even ones that are switched off.
+- Settings > Features is sorted under three headings, and tips on Home mention features your preset leaves off.
+- Fixed: links to a section of Settings go straight there the first time too.

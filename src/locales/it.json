@@ -2910,10 +2910,6 @@
     "Restart now": "Riavvia ora",
     "Zomello is still running": "Zomello è ancora attivo",
     "Zomello {version} is downloaded. It's installed when you quit Zomello.": "Zomello {version} è scaricato. Verrà installato quando chiudi Zomello.",
-    "Updates go in when you quit": "Gli aggiornamenti si installano quando esci",
-    "New versions now download by themselves and are installed when you quit Zomello. Rather press Update now yourself? Untick it in Settings > About.": "Le nuove versioni ora si scaricano da sole e vengono installate quando chiudi Zomello. Preferisci premere tu Aggiorna ora? Togli la spunta in Impostazioni > Informazioni.",
-    "Swipe on phones": "Scorri sul telefono",
-    "In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one.": "In Elenco, scorri una scheda verso destra per completarla, o verso sinistra per il suo menu. In Calendario, scorri il mese per passare al successivo.",
     "A message for everyone on this board, for example: Office closed on Friday.": "Un messaggio per tutti su questa bacheca, ad esempio: Ufficio chiuso venerdì.",
     "Add a board message…": "Aggiungi un messaggio alla bacheca…",
     "Board message": "Messaggio della bacheca",
@@ -2929,6 +2925,10 @@
     "Show the board message": "Mostra il messaggio della bacheca",
     "Something everyone on a board should know? Add a board message from its ⋯ menu, and it shows at the top of the board.": "C'è qualcosa che tutti su una bacheca dovrebbero sapere? Aggiungi un messaggio dal suo menu ⋯ e apparirà in cima alla bacheca.",
     "Your boards and cards": "Bacheche e schede",
-    "“{name}” is a feature that's switched off right now. What it's for: {what}.": "“{name}” è una funzione ora disattivata. A cosa serve: {what}."
+    "“{name}” is a feature that's switched off right now. What it's for: {what}.": "“{name}” è una funzione ora disattivata. A cosa serve: {what}.",
+    "A message for everyone on a board": "Un messaggio per tutti su una bacheca",
+    "Put a few lines at the top of a board, like “Office closed on Friday”. It's in the board's ⋯ menu: Add a board message.": "Scrivi qualche riga in cima a una bacheca, ad esempio “Ufficio chiuso venerdì”. È nel menu ⋯ della bacheca: Aggiungi un messaggio alla bacheca.",
+    "Search finds features": "La ricerca trova le funzioni",
+    "Type “sprint” or “timer” in Search to find a feature, even one that's switched off.": "Scrivi “sprint” o “timer” nella ricerca per trovare una funzione, anche se è disattivata."
   }
 }

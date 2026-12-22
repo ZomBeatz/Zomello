@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import { BellRing, Download, Smartphone, Sparkles } from "lucide-react";
-import { canCheckUpdates, isNewer, useUpdates } from "../updates";
+import { BellRing, Megaphone, Search, Sparkles } from "lucide-react";
+import { canCheckUpdates, isNewer } from "../updates";
 import { WHATS_NEW_VERSION, whatsNewDue } from "../whatsNewVersion";
 import { useStore } from "../store";
 import { logLine } from "../logs";
@@ -22,16 +22,14 @@ export const WHATS_NEW: {
   version: WHATS_NEW_VERSION,
   items: [
     {
-      icon: <Download size={18} />,
-      title: tr("Updates go in when you quit"),
-      text: tr("New versions now download by themselves and are installed when you quit Zomello. Rather press Update now yourself? Untick it in Settings > About."),
-      // Only copies that can replace themselves (the Windows installer, the AppImage and the Mac download).
-      show: () => useUpdates.getState().canInstall,
+      icon: <Megaphone size={18} />,
+      title: tr("A message for everyone on a board"),
+      text: tr("Put a few lines at the top of a board, like “Office closed on Friday”. It's in the board's ⋯ menu: Add a board message."),
     },
     {
-      icon: <Smartphone size={18} />,
-      title: tr("Swipe on phones"),
-      text: tr("In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one."),
+      icon: <Search size={18} />,
+      title: tr("Search finds features"),
+      text: tr("Type “sprint” or “timer” in Search to find a feature, even one that's switched off."),
     },
     {
       icon: <BellRing size={18} />,

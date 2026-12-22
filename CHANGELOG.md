@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.15
+
+**Boards can have a message for everyone at the top, and features are easier to find.**
+
+- **Board message:** put a few lines at the top of a board that everyone on it sees, like "Office closed on Friday". Anyone who can edit the board writes it from the ⋯ menu, and each person can hide it on their own device.
+- **Search finds features:** type "sprint" or "timer" to go straight to that feature in Settings, even when it's switched off.
+- **Tips about switched-off features:** if you use a preset, "Did you know?" on Home now and then mentions a feature it leaves off, with a button to turn it on.
+- **A tidier feature list:** Settings > Features is sorted under three headings.
+- Fixed: on computers, a card's due time fits its column, so AM/PM and the clear button are no longer cut off.
+- Fixed: links to a section of Settings, like Notifications or Your account, go straight there the first time too.
+
 ## 0.7.14
 
 **Updates download by themselves and go in when you quit, and you can swipe on phones.**
