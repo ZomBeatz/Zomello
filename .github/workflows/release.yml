@@ -14,7 +14,7 @@ on:
 env:
   # THE SWITCH. "true": the release goes public by itself once everything passed.
   #             "false": it waits as a finished draft until you press Publish.
-  AUTO_PUBLISH: "false"
+  AUTO_PUBLISH: "true"
 
 jobs:
   check:
