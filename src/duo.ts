@@ -47,17 +47,19 @@ let keptClear = "";
 /** Follow folding, unfolding and turning for as long as the app is open. */
 export function installDuo(): () => void {
   if (!isIPhone()) return () => {};
-  // As big as the room iOS asks for, so it reports every change (iOS updates that a moment after the screen turns).
-  // Reads env() itself: --safe-* are changed below.
-  const probe = document.createElement("div");
-  probe.style.cssText =
-    "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;box-sizing:content-box;" +
-    "width:env(safe-area-inset-right,0px);height:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px)";
-  document.body.append(probe);
+  // As big as the room iOS asks for, so they report every change (iOS updates that a moment after the screen turns).
+  // One for each side: turned from one side to the other, the room moves across but its size stays the same.
+  // They read env() itself: --safe-* are changed below.
+  const probe = (side: string) => {
+    const el = document.createElement("div");
+    el.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;height:1px;width:env(safe-area-inset-${side},0px)`;
+    document.body.append(el);
+    return el;
+  };
+  const probes = { top: probe("top"), right: probe("right"), left: probe("left") };
   const apply = () => {
-    const cs = getComputedStyle(probe);
-    const px = (v: string) => parseFloat(v) || 0;
-    const room = { top: px(cs.height), right: px(cs.width), left: px(cs.paddingLeft) };
+    const px = (el: HTMLElement) => el.getBoundingClientRect().width;
+    const room = { top: px(probes.top), right: px(probes.right), left: px(probes.left) };
     const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, ...room });
     // What to keep clear where that differs from what iOS asks for.
     let clear: Record<string, number> = {};
@@ -81,7 +83,7 @@ export function installDuo(): () => void {
     window.dispatchEvent(new Event("zomello-duo"));
   };
   const watch = new ResizeObserver(apply);
-  watch.observe(probe, { box: "border-box" });
+  Object.values(probes).forEach((el) => watch.observe(el));
   window.addEventListener("resize", apply);
   // Turned from one side to the other: the size stays the same.
   window.addEventListener("orientationchange", apply);
@@ -90,7 +92,7 @@ export function installDuo(): () => void {
     watch.disconnect();
     window.removeEventListener("resize", apply);
     window.removeEventListener("orientationchange", apply);
-    probe.remove();
+    Object.values(probes).forEach((el) => el.remove());
   };
 }
 
