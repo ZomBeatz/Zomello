@@ -102,6 +102,10 @@
     "allow-set-status-bar",
     "allow-can-update",
     "allow-download-update",
-    "allow-apply-update"
+    "allow-apply-update",
+    "allow-install-on-quit",
+    "allow-install-kind",
+    "allow-program-replaced",
+    "allow-restart-app"
   ]
 }

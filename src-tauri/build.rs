@@ -79,6 +79,10 @@ fn main() {
                 "can_update",
                 "download_update",
                 "apply_update",
+                "install_on_quit",
+                "install_kind",
+                "program_replaced",
+                "restart_app",
     ])))
     .expect("failed to run tauri-build");
 }

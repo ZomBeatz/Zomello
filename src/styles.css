@@ -397,7 +397,12 @@ kbd { font: 11px ui-monospace, monospace; background: var(--surface-2); border: 
 .phone-sort { display: flex; gap: 8px; margin-bottom: 8px; }
 .phone-sort select { flex: 1; min-width: 0; }
 .phone-rows { list-style: none; margin: 0; padding: 0 12px; background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); }
-.phone-rows li { display: flex; align-items: center; gap: 14px; min-height: 52px; border-bottom: 1px solid var(--border); }
+.phone-rows li { position: relative; overflow: hidden; min-height: 52px; border-bottom: 1px solid var(--border); touch-action: pan-y; }
+.phone-row-inner { display: flex; align-items: center; gap: 14px; min-height: 52px; background: var(--surface); transition: transform 0.15s ease-out; }
+/* A swipe far enough to count: the side it uncovers shows what letting go does. */
+.phone-rows li.swipe-done { background: var(--ok); }
+.phone-rows li.swipe-menu { background: var(--accent-fill); }
+@media (prefers-reduced-motion: reduce) { .phone-row-inner { transition: none; } }
 .phone-rows li:last-child { border-bottom: none; }
 .phone-row { flex: 1; min-width: 0; text-align: left; padding: 9px 0; display: flex; flex-direction: column; gap: 3px; }
 .phone-row .title { overflow-wrap: anywhere; }
@@ -3018,3 +3023,7 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .sidebar.foot-row .sidebar-foot > :has(> .focus-idle) { flex: none; }
 .sidebar.foot-row .sidebar-foot > :last-child { flex: 1 1 0; }
 .sidebar.foot-row .focus-idle .label { display: none; }
+
+/* Settings > About: what the new version brings, from its release notes. */
+.update-notes { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; color: var(--text-2, var(--muted)); }
+.update-notes ul { margin: 0; padding-left: 18px; }

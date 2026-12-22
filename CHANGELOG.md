@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.14
+
+**Updates download by themselves and go in when you quit, and you can swipe on phones.**
+
+- **Updates go in when you quit** (the Windows installer, the AppImage and the Mac download): a new version downloads quietly and is installed when you quit Zomello, or right away with Restart now. Settings > About turns it off.
+- **See what's new before updating:** the note and Settings > About show the new version's summary and its main changes.
+- **Swipe on phones:** in List, swipe a card right to mark it complete or left for its menu, and swipe the month in Calendar for the next one.
+- **The right file for other copies:** the .deb, .rpm and portable zip get a link straight to their own new file instead of the whole release.
+- **Zomello says when it's still running:** the first time closing the window keeps it in the tray, a note says so. If a newer Zomello is installed while it runs, it offers Restart.
+- **Safer releases:** before a release goes out, it checks that every update file is signed and names its version, the same check the app makes before installing.
+
 ## 0.7.13
 
 **Zomello can update itself on computers, and List and Calendar fit phones.**

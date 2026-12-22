@@ -460,6 +460,8 @@ export interface Settings {
   checkUpdates?: boolean;
   /** A new version you said to skip: it isn't mentioned again, but the next one is. */
   skippedVersion?: string;
+  /** Copies that can update themselves: download a new version quietly and install it when Zomello quits. On unless false. */
+  installOnQuit?: boolean;
   /** When the welcome guide was finished (ms), so Home can offer more features after a while. */
   onboardedAt?: number;
   /** Side menu items turned off in Settings > Appearance, to make room. Archive is still in Settings > Data. */

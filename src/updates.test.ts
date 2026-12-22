@@ -26,3 +26,27 @@ describe("update check", () => {
     expect(U.canCheckUpdates()).toBe(false);
   });
 });
+
+describe("release notes summary", () => {
+  const notes = `**Which file do I need?** The table in the README says which one fits your device.
+
+**Zomello can update itself on computers.**
+
+- **Updates from inside the app** (Windows): press Update now.
+- **List and Calendar on phones:** rows and dots.
+- **A shorter press-and-hold menu** on phones.
+- **Easier to read:** a darker blue.
+- Fixed: something small.`;
+
+  it("takes the bold first line, not the download hint", () => {
+    expect(U.summarize(notes).headline).toBe("Zomello can update itself on computers.");
+  });
+
+  it("takes the labels of the first three changes", () => {
+    expect(U.summarize(notes).highlights).toEqual(["Updates from inside the app", "List and Calendar on phones", "A shorter press-and-hold menu"]);
+  });
+
+  it("copes with notes without either", () => {
+    expect(U.summarize("See CHANGELOG.md.")).toEqual({ headline: undefined, highlights: [] });
+  });
+});

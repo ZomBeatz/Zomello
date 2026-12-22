@@ -23,15 +23,15 @@ export const WHATS_NEW: {
   items: [
     {
       icon: <Download size={18} />,
-      title: tr("Updates from inside the app"),
-      text: tr("From the next version on, Zomello updates itself: press Update now when it says there's a new version, then Restart to update."),
+      title: tr("Updates go in when you quit"),
+      text: tr("New versions now download by themselves and are installed when you quit Zomello. Rather press Update now yourself? Untick it in Settings > About."),
       // Only copies that can replace themselves (the Windows installer, the AppImage and the Mac download).
       show: () => useUpdates.getState().canInstall,
     },
     {
       icon: <Smartphone size={18} />,
-      title: tr("List and Calendar on phones"),
-      text: tr("List shows each card as a row, and Month shows a dot for each card with the day you tap underneath. Press and hold a card for a shorter menu."),
+      title: tr("Swipe on phones"),
+      text: tr("In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one."),
     },
     {
       icon: <BellRing size={18} />,

@@ -2,7 +2,7 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 mod app_icon;
 mod backup;
@@ -557,6 +557,8 @@ pub fn run() {
                 if window.label() == "main" && desktop::in_background_mode() {
                     api.prevent_close();
                     let _ = window.hide();
+                    // The page says once that Zomello is still running (src/updates.ts, trayNote).
+                    let _ = window.emit("hid-to-tray", ());
                 }
             }
         })
@@ -625,6 +627,10 @@ pub fn run() {
         update::can_update,
         update::download_update,
         update::apply_update,
+        update::install_on_quit,
+        update::install_kind,
+        update::program_replaced,
+        update::restart_app,
         backup::device_backups,
         backup::device_backup_read,
         backup::device_backup_delete,
@@ -726,6 +732,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while running Zomello")
         .run(|_app, _event| {
+            // Quitting: put a downloaded update in place if the person chose that (src-tauri/src/update.rs).
+            #[cfg(desktop)]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                update::on_exit(_app);
+            }
             // macOS hands over double-clicked files as an event instead of arguments.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = _event {

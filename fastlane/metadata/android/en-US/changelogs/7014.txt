@@ -1,0 +1,1 @@
+Swipe on phones: in List, swipe a card right to mark it complete or left for its menu, and swipe the month in Calendar for the next one.

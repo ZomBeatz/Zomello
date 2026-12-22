@@ -122,6 +122,32 @@ jobs:
             fi
           fi
           exit $bad
+      # What the app itself checks before it installs an update: the file at each address in latest.json is signed
+      # with the key whose public half is built into the app, and the signature names this version. Run here, so a
+      # broken update never reaches anyone.
+      - name: Updates would install
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || grep -q "PASTE" src-tauri/tauri.updater.conf.json; then echo "No updater in this version."; exit 0; fi
+          sudo apt-get update > /dev/null && sudo apt-get install -y minisign > /dev/null
+          jq -r .plugins.updater.pubkey src-tauri/tauri.updater.conf.json | base64 -d > updater.pub
+          v="${GITHUB_REF_NAME#v}"
+          [ -f latest.json ] || gh release download "$GITHUB_REF_NAME" -p latest.json
+          bad=0
+          [ "$(jq -r .version latest.json)" = "$v" ] || { echo "::error::latest.json says version $(jq -r .version latest.json), not $v"; bad=1; }
+          while read -r url sig; do
+            f="${url##*/}"
+            case "$url" in */download/"$GITHUB_REF_NAME"/*) ;; *) echo "::error::latest.json points $f at another release: $url"; bad=1; continue ;; esac
+            [ -f "$f" ] || gh release download "$GITHUB_REF_NAME" -p "$f"
+            printf '%s' "$sig" | base64 -d > "$f.minisig"
+            if out=$(minisign -V -m "$f" -p updater.pub -x "$f.minisig" 2>&1) && grep -q "version:$v" <<<"$out"; then
+              echo "OK: $f"
+            else
+              echo "::error::The update file $f doesn't check out: $out"; bad=1
+            fi
+          done < <(jq -r '.platforms[] | "\(.url) \(.signature)"' latest.json | sort -u)
+          exit $bad
       - name: Publish
         id: publish
         run: |

@@ -1,6 +1,8 @@
 # Builds Zomello Server (one program with the web app inside) for Windows, macOS and Linux (PCs and
 # Raspberry Pis). Runs from the Actions tab, for version tags (release.yml calls it, and the files are added to
-# the draft release), and whenever the server changes on master/main. The Docker image has its own workflow (docker.yml).
+# the draft release), and whenever the server changes on master/main. The two Mac files are built together on one
+# Mac, and only for releases and from the Actions tab: GitHub's Macs are often busy, and a job that waits too
+# long for one is cancelled. The Docker image has its own workflow (docker.yml).
 name: Server downloads
 
 on:
@@ -42,12 +44,6 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             file: zomello-server-windows-x64.exe
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            file: zomello-server-macos-apple-silicon
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            file: zomello-server-macos-intel
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -94,10 +90,54 @@ jobs:
           [ -f "$src.exe" ] && src="$src.exe"
           cp "$src" "out/${{ matrix.file }}"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: out/${{ matrix.file }}
+
+      - name: Add to the draft release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber
+
+  # Both Mac files on one Mac (Apple silicon builds the Intel one too).
+  server-mac:
+    needs: web
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./server -> target"
+          key: mac
+
+      - name: Build
+        working-directory: server
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+
+      - name: Name the files
+        run: |
+          mkdir -p out
+          cp server/target/aarch64-apple-darwin/release/zomello-server out/zomello-server-macos-apple-silicon
+          cp server/target/x86_64-apple-darwin/release/zomello-server out/zomello-server-macos-intel
+
       # Mac: sign and notarize with Apple secrets (APPLE_CERTIFICATE, APPLE_ID, …) if they are set, so macOS opens
       # the download without complaint. Skipped until those secrets exist.
       - name: Sign and notarize (Mac)
-        if: runner.os == 'macOS'
         shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -118,22 +158,23 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
           security set-key-partition-list -S apple-tool:,apple: -k "$KCPASS" "$KC" > /dev/null
-          codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "out/${{ matrix.file }}"
-          codesign --verify --verbose "out/${{ matrix.file }}"
-          if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
-            ditto -c -k "out/${{ matrix.file }}" "$RUNNER_TEMP/notarize.zip"
-            xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
-          fi
+          for f in out/*; do
+            codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$f"
+            codesign --verify --verbose "$f"
+            if [ -n "$APPLE_ID" ] && [ -n "$APPLE_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+              ditto -c -k "$f" "$RUNNER_TEMP/notarize.zip"
+              xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            fi
+          done
           rm -f "$RUNNER_TEMP/cert.p12"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.file }}
-          path: out/${{ matrix.file }}
+          name: zomello-server-macos
+          path: out/*
 
       - name: Add to the draft release
         if: github.ref_type == 'tag'
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" "out/${{ matrix.file }}" --clobber
+        run: gh release upload "${{ github.ref_name }}" out/* --clobber

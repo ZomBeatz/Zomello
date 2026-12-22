@@ -6,7 +6,10 @@
 //! copies keep the note with a link. Off altogether in builds without the updater's settings
 //! (tauri.updater.conf.json, added by the release workflow once the signing key exists).
 
-use std::sync::Mutex;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -18,9 +21,26 @@ fn configured(app: &AppHandle) -> bool {
     app.config().plugins.0.contains_key("updater")
 }
 
+/// Install the downloaded update when Zomello quits, instead of right away.
+static ON_QUIT: AtomicBool = AtomicBool::new(false);
+
+/// This copy's program file as it was at start, to notice when something else replaces it (a newer download
+/// copied over it, or a package update). The AppImage's own file, not the mounted copy it runs from.
+static PROGRAM: OnceLock<Option<(PathBuf, SystemTime, u64)>> = OnceLock::new();
+
+fn program_path() -> Option<PathBuf> {
+    std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok())
+}
+
+fn stamp(path: &std::path::Path) -> Option<(SystemTime, u64)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((m.modified().ok()?, m.len()))
+}
+
 /// Turns the updater on when this build has its settings.
 pub fn init(app: &AppHandle) -> tauri::Result<()> {
     app.manage(Ready::default());
+    PROGRAM.get_or_init(|| program_path().and_then(|p| stamp(&p).map(|(t, n)| (p, t, n))));
     if configured(app) {
         app.plugin(tauri_plugin_updater::Builder::new().build())?;
     }
@@ -97,4 +117,60 @@ pub fn apply_update(app: AppHandle) -> Result<(), String> {
     }
     app.request_restart();
     Ok(())
+}
+
+/// After the download: put it in place when Zomello quits (true), or wait for "Restart to update" (false).
+#[tauri::command]
+pub fn install_on_quit(on: bool) {
+    ON_QUIT.store(on, Ordering::Relaxed);
+}
+
+/// Zomello is quitting: put a waiting update in place, without opening Zomello again.
+pub fn on_exit(app: &AppHandle) {
+    if !ON_QUIT.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(ready) = app.try_state::<Ready>() else { return };
+    let Some((update, bytes)) = ready.0.lock().unwrap().take() else { return };
+    if let Err(e) = update.restart_after_install(false).install(&bytes) {
+        crate::logs::write("warn", &format!("Update: couldn't install it while quitting: {e}"));
+    }
+}
+
+/// How this copy was installed, so the note can link to the right file: "appimage", "deb", "rpm", "nsis",
+/// "msi", "mac", "portable" or "other" (a program file copied by hand). With the processor: "x86_64", "aarch64".
+#[tauri::command]
+pub fn install_kind() -> (String, String) {
+    use tauri::utils::config::BundleType;
+    let kind = if crate::desktop::store_package() {
+        "store"
+    } else if cfg!(windows) && crate::portable::dir().is_some() {
+        "portable"
+    } else {
+        match tauri::utils::platform::bundle_type() {
+            Some(BundleType::AppImage) => "appimage",
+            Some(BundleType::Deb) => "deb",
+            Some(BundleType::Rpm) => "rpm",
+            Some(BundleType::Nsis) => "nsis",
+            Some(BundleType::Msi) => "msi",
+            Some(BundleType::App) | Some(BundleType::Dmg) => "mac",
+            _ => "other",
+        }
+    };
+    (kind.into(), std::env::consts::ARCH.into())
+}
+
+/// Something replaced this copy's program file since it started: it's still running the old version.
+#[tauri::command]
+pub fn program_replaced() -> bool {
+    match PROGRAM.get() {
+        Some(Some((path, t, n))) => stamp(path).is_some_and(|(t2, n2)| t2 != *t || n2 != *n),
+        _ => false,
+    }
+}
+
+/// Opens Zomello again, as the version now on disk.
+#[tauri::command]
+pub fn restart_app(app: AppHandle) {
+    app.request_restart();
 }

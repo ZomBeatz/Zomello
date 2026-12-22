@@ -14,6 +14,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from "date-fns";
+import { useSwipe } from "../../swipe";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, RefreshCw } from "lucide-react";
 import { eventDays, useFeedEvents, type FeedEvent } from "../../calendarFeeds";
 import { DndContext, DragOverlay, pointerWithin, rectIntersection, useDraggable, useDroppable, type CollisionDetection } from "@dnd-kit/core";
@@ -466,9 +467,11 @@ function PhoneMonth({ days, month, multi, byDay, eventsByDay, colorOf, chip, onP
   const iso = toISO(month);
   const events = eventsByDay[iso] ?? [];
   const cards = cardsOn(startOfDay(month));
+  // Swipe the month sideways for the next or previous one (the arrows above do the same).
+  const swipe = useSwipe({ onLeft: () => onPick(addMonths(startOfMonth(month), 1)), onRight: () => onPick(addMonths(startOfMonth(month), -1)) });
   return (
     <div className="cal-phone">
-      <div className="cal-dots">
+      <div className="cal-dots" {...swipe}>
       <div className="cal-grid head">
         {days.slice(0, 7).map((d) => (
           <div key={toISO(d)}>{format(d, "EEEEE")}</div>

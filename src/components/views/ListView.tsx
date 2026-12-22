@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import type { Board, Card, List, Priority } from "../../types";
 import { useStore } from "../../store";
@@ -9,6 +9,7 @@ import { useWhen, withWhen } from "../WhenChip";
 import { setProgress, toggleDone } from "../../blocked";
 import { useIsPhone } from "../../mobile";
 import { tr } from "../../i18n";
+import { useSwipe } from "../../swipe";
 
 type SortKey = "title" | "bucket" | "progress" | "priority" | "start" | "due" | "updated";
 const PROG_RANK = { notStarted: 0, inProgress: 1, waiting: 2, onHold: 3, completed: 4 };
@@ -87,7 +88,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
               const cl = checklistStats(c);
               const pri = priorityList(board).find((p) => p.id === c.priority);
               return (
-                <li key={c.id} className={c.progress === "completed" ? "done" : ""} onContextMenu={(e) => openCardMenu(e, c.id)}>
+                <PhoneRow key={c.id} done={c.progress === "completed"} onDone={() => toggleDone(c)} onMenu={(e) => openCardMenu(e, c.id)}>
                   <button
                     className="progress-toggle"
                     aria-label={`${c.progress === "completed" ? tr("Mark not complete") : tr("Mark complete")}: ${c.title}`}
@@ -114,7 +115,7 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
                       <Avatar key={a} name={a} size={22} />
                     ))}
                   </span>
-                </li>
+                </PhoneRow>
               );
             })}
           </ul>
@@ -217,5 +218,31 @@ export function ListView({ board, lists, cards }: { board: Board; lists: List[];
       </table>}
       {rows.length === 0 && <p className="muted center pad">{tr("No tasks match.")}</p>}
     </div>
+  );
+}
+
+/**
+ * A card's row in the phone list. Swipe right to mark it complete (or not), left for its menu; press and hold
+ * works too. The row follows the finger and shows what letting go will do.
+ */
+function PhoneRow({ done, onDone, onMenu, children }: { done: boolean; onDone: () => void; onMenu: (e: React.MouseEvent) => void; children: React.ReactNode }) {
+  const [dx, setDx] = useState(0);
+  const ref = useRef<HTMLLIElement>(null);
+  const swipe = useSwipe({
+    onMove: setDx,
+    onRight: onDone,
+    onLeft: () => {
+      const r = ref.current?.getBoundingClientRect();
+      const at = { clientX: (r?.right ?? 0) - 24, clientY: (r?.top ?? 0) + 24, preventDefault() {}, stopPropagation() {} };
+      onMenu(at as unknown as React.MouseEvent);
+    },
+  });
+  const shown = Math.max(-96, Math.min(96, dx));
+  return (
+    <li ref={ref} className={`${done ? "done" : ""} ${shown >= 60 ? "swipe-done" : shown <= -60 ? "swipe-menu" : ""}`} onContextMenu={onMenu} {...swipe}>
+      <div className="phone-row-inner" style={shown ? { transform: `translateX(${shown}px)` } : undefined}>
+        {children}
+      </div>
+    </li>
   );
 }

@@ -1,6 +1,6 @@
 import { colorName } from "../colorName";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { applyUpdate, canCheckUpdates, checkForUpdate, downloadUpdate, openRelease, updateAvailable, useUpdates } from "../updates";
+import { applyUpdate, canCheckUpdates, checkForUpdate, downloadAction, downloadUpdate, fileFor, openRelease, updateAvailable, useUpdates } from "../updates";
 import { openWhatsNew } from "./WhatsNew";
 
 import { Accessibility, Archive, Blocks, CalendarPlus, Download, FileUp, Minus, Plus, Eraser, LayoutTemplate, Repeat, RotateCcw, Trash2, Upload, UserPlus, X } from "lucide-react";
@@ -732,7 +732,9 @@ function LogRow() {
 function UpdateRow() {
   const on = useStore((s) => s.data.settings.checkUpdates !== false);
   const skipped = useStore((s) => s.data.settings.skippedVersion);
+  const later = useStore((s) => s.data.settings.installOnQuit !== false);
   const { latest, checking, failed, canInstall, progress, ready } = useUpdates();
+  useUpdates((u) => u.kind); // the right download link once it's known
   if (!canCheckUpdates()) return null;
   const { updateSettings } = useStore.getState();
   const newer = updateAvailable(latest) ? latest : null;
@@ -745,14 +747,34 @@ function UpdateRow() {
       <small className="muted">
         {tr("Zomello asks GitHub once a day. Nothing about you or your boards is sent; GitHub sees your internet address, like any website.")}
       </small>
+      {on && canInstall && (
+        <label className="check-row small">
+          <input type="checkbox" checked={later} onChange={(e) => updateSettings({ installOnQuit: e.target.checked })} />
+          {tr("Download new versions by themselves and install them when I quit Zomello")}
+        </label>
+      )}
+      {on && newer && (newer.headline || !!newer.highlights?.length) && (
+        <div className="update-notes small">
+          {newer.headline && <span>{newer.headline}</span>}
+          {!!newer.highlights?.length && (
+            <ul>
+              {newer.highlights.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {on && (
         <div className="row gap-sm wrap small">
           {newer ? (
             <>
-              <b className="update-new">{tr("Zomello {version} is out.", { version: newer.version })}</b>
+              <b className="update-new">
+                {ready && later ? tr("Zomello {version} is downloaded. It's installed when you quit Zomello.", { version: newer.version }) : tr("Zomello {version} is out.", { version: newer.version })}
+              </b>
               {ready ? (
                 <button className="btn sm primary" onClick={() => void applyUpdate()}>
-                  {tr("Restart to update")}
+                  {later ? tr("Restart now") : tr("Restart to update")}
                 </button>
               ) : canInstall ? (
                 <>
@@ -763,10 +785,21 @@ function UpdateRow() {
                     {tr("See what's new")}
                   </button>
                 </>
-              ) : (
+              ) : isServer ? (
                 <button className="btn sm primary" onClick={() => openRelease(newer.url)}>
-                  {isServer ? tr("How to update") : tr("Download")}
+                  {tr("How to update")}
                 </button>
+              ) : (
+                <>
+                  <button className="btn sm primary" onClick={downloadAction(newer).run}>
+                    {fileFor(newer) ? downloadAction(newer).label : tr("Download")}
+                  </button>
+                  {fileFor(newer) && (
+                    <button className="btn ghost sm" onClick={() => openRelease(newer.url)}>
+                      {tr("See what's new")}
+                    </button>
+                  )}
+                </>
               )}
               {skipped !== newer.version && (
                 <button className="btn ghost sm" onClick={() => updateSettings({ skippedVersion: newer.version })}>

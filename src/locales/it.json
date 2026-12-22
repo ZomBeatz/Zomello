@@ -2902,9 +2902,17 @@
     "Zomello couldn't download the update. You can get it from GitHub instead.": "Zomello non è riuscito a scaricare l'aggiornamento. Puoi scaricarlo da GitHub.",
     "Zomello couldn't install the update. You can get it from GitHub instead.": "Zomello non è riuscito a installare l'aggiornamento. Puoi scaricarlo da GitHub.",
     "Zomello {version} is ready.": "Zomello {version} è pronto.",
-    "Updates from inside the app": "Aggiornamenti dall'app",
-    "From the next version on, Zomello updates itself: press Update now when it says there's a new version, then Restart to update.": "Dalla prossima versione Zomello si aggiorna da solo: quando ti avvisa di una nuova versione, premi Aggiorna ora e poi Riavvia per aggiornare.",
-    "List and Calendar on phones": "Elenco e Calendario sul telefono",
-    "List shows each card as a row, and Month shows a dot for each card with the day you tap underneath. Press and hold a card for a shorter menu.": "Elenco mostra ogni scheda su una riga, e Mese mostra un punto per ogni scheda, con sotto il giorno che tocchi. Tieni premuta una scheda per un menu più breve."
+    "A newer Zomello was installed. Restart to use it.": "È stata installata una versione più recente di Zomello. Riavvia per usarla.",
+    "Download new versions by themselves and install them when I quit Zomello": "Scarica da solo le nuove versioni e installale quando chiudo Zomello",
+    "Download the {file}": "Scarica il file {file}",
+    "It's in the tray, so reminders keep coming. To quit, use Quit Zomello in the tray menu. Settings > Desktop app turns this off.": "È nell'area di notifica, così i promemoria continuano ad arrivare. Per uscire, usa Quit Zomello nel menu dell'icona. Impostazioni > App per computer lo disattiva.",
+    "Restart": "Riavvia",
+    "Restart now": "Riavvia ora",
+    "Zomello is still running": "Zomello è ancora attivo",
+    "Zomello {version} is downloaded. It's installed when you quit Zomello.": "Zomello {version} è scaricato. Verrà installato quando chiudi Zomello.",
+    "Updates go in when you quit": "Gli aggiornamenti si installano quando esci",
+    "New versions now download by themselves and are installed when you quit Zomello. Rather press Update now yourself? Untick it in Settings > About.": "Le nuove versioni ora si scaricano da sole e vengono installate quando chiudi Zomello. Preferisci premere tu Aggiorna ora? Togli la spunta in Impostazioni > Informazioni.",
+    "Swipe on phones": "Scorri sul telefono",
+    "In List, swipe a card right to mark it complete, or left for its menu. In Calendar, swipe the month for the next one.": "In Elenco, scorri una scheda verso destra per completarla, o verso sinistra per il suo menu. In Calendario, scorri il mese per passare al successivo."
   }
 }

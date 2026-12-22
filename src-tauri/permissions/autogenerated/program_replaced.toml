@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-program-replaced"
+description = "Enables the program_replaced command without any pre-configured scope."
+commands.allow = ["program_replaced"]
+
+[[permission]]
+identifier = "deny-program-replaced"
+description = "Denies the program_replaced command without any pre-configured scope."
+commands.deny = ["program_replaced"]
