@@ -44,6 +44,11 @@ interface CloseWatcherLike {
 }
 type CloseWatcherCtor = new () => CloseWatcherLike;
 
+let stepBack = () => window.history.back();
+
+/** One step back, like Android's Back button (the iPhone Duo's own Back button, ThumbButtons.tsx). */
+export const goBack = () => stepBack();
+
 /**
  * Installed apps: Android's Back button exits instead of using the page's history, but it does tell
  * a "close watcher" first. While there's something to go back from (a window, a card, a page other than
@@ -93,6 +98,7 @@ function installBackButton(): () => void {
       backing = false;
     }
   };
+  stepBack = back;
   // The Android app: every Back press comes here; nothing left to close means leave the app.
   let tauriBack: { unregister: () => Promise<void> } | null = null;
   let stopped = false;

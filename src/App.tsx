@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tipsFor } from "./tips";
 import { installServerUpdates } from "./serverUpdate";
 import { installScreens } from "./screens";
+import { installDuo } from "./duo";
+import { ThumbButtons } from "./components/ThumbButtons";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
 import { PasteCardsDialog } from "./components/PasteCardsDialog";
@@ -277,6 +279,7 @@ export default function App() {
   useEffect(() => void document.documentElement.classList.toggle("apple-touch", isApplePhoneOrTablet), []);
   // Two screens (dual-screen phones, foldables): the board on one, windows and the chat on the other.
   useEffect(() => installScreens(), []);
+  useEffect(() => installDuo(), []);
 
   const phone = useIsPhone();
   const [navOpen, setNavOpen] = useState(false);
@@ -380,6 +383,9 @@ export default function App() {
     <div className={`app ${phone ? "phone" : ""} ${navOpen ? "nav-open" : ""}`}>
       <Sidebar />
       {navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} />}
+      <ThumbButtons
+        onMenu={() => (phone ? setNavOpen(!navOpen) : useStore.getState().updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed }))}
+      />
       <main className="main">
         {phone && <PhoneBar onMenu={() => setNavOpen(true)} />}
         <ConnectionBanner />

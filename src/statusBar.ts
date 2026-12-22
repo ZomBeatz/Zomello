@@ -1,13 +1,15 @@
 import type { Settings } from "./types";
 import { isApplePhoneOrTablet, isMobileApp, waitForAppBridge } from "./storage";
 import { inZomelloApp } from "./places";
+import { isUnfoldedIPhone } from "./duo";
 
 /**
  * The phone app: show or hide the phone's status bar (Settings > Appearance > Status bar). Zomello keeps room
  * for it at the top, and on some phones, like the iPhone Duo, it is tall and mostly empty, which costs a lot of
  * the screen when the phone is held sideways. Hidden, a swipe down from the top shows it for a moment.
  * Android: MainActivity.setStatusBar. iPhone and iPad: the set_status_bar command (ZomelloStatusBar.m).
- * "auto" hides it when sideways on phones (and foldables), not on tablets.
+ * "auto" hides it when sideways on phones (and foldables), not on tablets, and not on an unfolded iPhone Duo,
+ * where the page uses the room around the clock instead (duo.ts).
  */
 type Mode = NonNullable<Settings["statusBar"]>;
 
@@ -26,7 +28,7 @@ async function tellApple(mode: Mode): Promise<void> {
   if (!(await waitForAppBridge())) return;
   const { invoke } = await import("@tauri-apps/api/core");
   // An older app without the command: nothing to do.
-  await invoke("set_status_bar", { mode }).catch(() => {});
+  await invoke("set_status_bar", { mode: mode === "auto" && isUnfoldedIPhone() ? "show" : mode }).catch(() => {});
 }
 
 export function applyStatusBar(mode: Mode = "auto"): void {

@@ -1,0 +1,84 @@
+import { useEffect, useState } from "react";
+
+/**
+ * The iPhone Duo's screens. Its clock, battery and signal don't sit in a bar across the top like on other iPhones,
+ * so keeping clear of a whole bar wastes a lot of the screen. <html> gets `data-duo`, and styles.css ("iPhone Duo")
+ * uses the room around them:
+ *  - "cover": the outside screen. The camera and clock take a column on the right, and iOS keeps it clear.
+ *  - "upright": unfolded, taller than wide. The clock is in the top right corner; the top bar moves up beside it.
+ *  - "sideways": unfolded, wider than tall. The clock is a short column in the top right corner. Zomello keeps that
+ *    column clear instead of a bar across the top.
+ * Told by the shape of the screen and the room iOS asks to keep clear. Every other device: nothing changes.
+ */
+export type DuoScreen = "cover" | "upright" | "sideways";
+
+/** The clock's column when sideways, as wide as on the outside screen. */
+const COLUMN = 84;
+
+/** An unfolded Duo is at least this wide and tall; no other iPhone's short side is. */
+const UNFOLDED = 600;
+
+export function duoScreen(s: { width: number; height: number; top: number; right: number; left: number }): DuoScreen | null {
+  // Other iPhones held sideways keep both sides clear, not just the right one.
+  if (s.right >= 60 && s.left < 20) return "cover";
+  if (s.top < 60 || Math.min(s.width, s.height) < UNFOLDED) return null;
+  return s.width > s.height ? "sideways" : "upright";
+}
+
+const isIPhone = () => typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent);
+
+/** An iPhone unfolded to a big screen: there's room for the clock, so it doesn't have to hide (statusBar.ts). */
+export const isUnfoldedIPhone = () => isIPhone() && Math.min(window.innerWidth, window.innerHeight) >= UNFOLDED;
+
+let current: DuoScreen | null = null;
+
+/** Follow folding, unfolding and turning for as long as the app is open. */
+export function installDuo(): () => void {
+  if (!isIPhone()) return () => {};
+  // As big as the room iOS asks for, so it reports every change (iOS updates that a moment after the screen turns).
+  // Reads env() itself: --safe-* are changed below.
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;box-sizing:content-box;" +
+    "width:env(safe-area-inset-right,0px);height:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px)";
+  document.body.append(probe);
+  const apply = () => {
+    const cs = getComputedStyle(probe);
+    const px = (v: string) => parseFloat(v) || 0;
+    const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, top: px(cs.height), right: px(cs.width), left: px(cs.paddingLeft) });
+    if (next === current) return;
+    current = next;
+    const root = document.documentElement;
+    if (next) root.dataset.duo = next;
+    else delete root.dataset.duo;
+    if (next === "sideways") {
+      root.style.setProperty("--safe-top", "0px");
+      root.style.setProperty("--safe-right", `${COLUMN}px`);
+    } else {
+      root.style.removeProperty("--safe-top");
+      root.style.removeProperty("--safe-right");
+    }
+    window.dispatchEvent(new Event("zomello-duo"));
+  };
+  const watch = new ResizeObserver(apply);
+  watch.observe(probe, { box: "border-box" });
+  window.addEventListener("resize", apply);
+  apply();
+  return () => {
+    watch.disconnect();
+    window.removeEventListener("resize", apply);
+    probe.remove();
+  };
+}
+
+/** Which of the Duo's screens this is, kept up to date (null on every other device). */
+export function useDuo(): DuoScreen | null {
+  const [duo, setDuo] = useState(current);
+  useEffect(() => {
+    const h = () => setDuo(current);
+    h();
+    window.addEventListener("zomello-duo", h);
+    return () => window.removeEventListener("zomello-duo", h);
+  }, []);
+  return duo;
+}

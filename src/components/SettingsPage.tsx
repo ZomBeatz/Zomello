@@ -35,6 +35,7 @@ import { tr, trx, format } from "../i18n";
 import { LanguageLabel, LanguageRow } from "./LanguageRow";
 import { sideShown, toggled, topHidden } from "../layout";
 import { canSetStatusBar } from "../statusBar";
+import { isUnfoldedIPhone } from "../duo";
 import { placesMode } from "../placeLists";
 
 const A11Y_OPTIONS: { key: keyof A11ySettings; name: string; hint: string }[] = [
@@ -419,7 +420,7 @@ export function SettingsPage() {
               value={settings.statusBar ?? "auto"}
               onChange={(e) => updateSettings({ statusBar: e.target.value === "auto" ? undefined : (e.target.value as "show" | "landscape" | "hide") })}
             >
-              <option value="auto">{tr("Hide when sideways on phones and foldables")}</option>
+              <option value="auto">{isUnfoldedIPhone() ? tr("Automatic") : tr("Hide when sideways on phones and foldables")}</option>
               <option value="landscape">{tr("Hide when sideways")}</option>
               <option value="hide">{tr("Always hide")}</option>
               <option value="show">{tr("Always show")}</option>

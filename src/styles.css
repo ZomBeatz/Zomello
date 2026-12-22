@@ -3055,3 +3055,35 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 .board-notice .icon-btn { flex: none; }
 @media (max-width: 680px) { .board-notice { padding: 8px 12px; } }
 @media (hover: none) { .board-notice .icon-btn { min-width: 40px; min-height: 40px; } }
+
+/* ---------- iPhone Duo (duo.ts) ---------- */
+/* Unfolded upright: the clock is only in the right corner, so the top bar and the side menu move up beside it. */
+html[data-duo="upright"] .phone-bar { height: var(--safe-top); box-sizing: border-box; padding: 6px 134px 0 14px; }
+html[data-duo="upright"] .app.phone .sidebar { padding-top: 18px; }
+html[data-duo="upright"] .selecting-head { min-height: var(--safe-top); box-sizing: border-box; padding: 6px 134px 0 14px; }
+/* The outside screen, and unfolded sideways: windows keep clear of the camera and clock on the right. */
+html[data-duo="cover"] .modal-backdrop { padding-right: var(--safe-right); }
+html[data-duo="sideways"] .modal-backdrop { padding-right: max(20px, var(--safe-right)); }
+html[data-duo="cover"] .modal-backdrop:has(> .modal:not(.confirm, .linked-sheet, .whats-new)) { background: var(--surface); }
+html[data-duo="cover"] .modal { box-shadow: none; }
+html[data-duo="cover"] .column { width: calc(100vw - 44px - var(--safe-right)); }
+html[data-duo="cover"] .selecting-head { padding-right: var(--safe-right); }
+html[data-duo="cover"] .toasts, html[data-duo="cover"] .selection-bar { right: calc(var(--safe-right) + 12px); }
+/* The side menu: less room around This phone, Computer and the other places. */
+html[data-duo] .place-sections { gap: 0; margin-top: 2px; }
+html[data-duo] .place-head { padding: 6px 10px; min-height: 38px; }
+html[data-duo] .place-tree { padding-bottom: 0; }
+html[data-duo] .place-actions { padding-top: 0; }
+/* Back and the side menu, in the empty column under the clock. */
+.thumb-buttons {
+  position: fixed; z-index: 90; right: calc((var(--safe-right) - 54px) / 2); bottom: max(28px, var(--safe-bottom));
+  display: flex; flex-direction: column; gap: 14px;
+}
+.thumb-buttons button {
+  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--text);
+  background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+}
+.thumb-buttons button:active { transform: scale(.94); }
+/* The side menu can't open over a window. */
+body:has(.modal-backdrop) .thumb-menu { visibility: hidden; }
