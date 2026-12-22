@@ -4,7 +4,7 @@
 
 #[cfg(target_os = "ios")]
 mod apple {
-    use objc2::{msg_send, runtime::AnyClass};
+    use objc2::{msg_send, rc::Retained, runtime::AnyClass};
     use objc2_foundation::NSString;
 
     pub fn set(mode: &str) {
@@ -12,6 +12,12 @@ mod apple {
             let mode = NSString::from_str(mode);
             let _: () = unsafe { msg_send![c, setMode: &*mode] };
         }
+    }
+
+    pub fn info() -> Option<String> {
+        let c = AnyClass::get(c"ZomelloStatusBar")?;
+        let s: Option<Retained<NSString>> = unsafe { msg_send![c, info] };
+        s.map(|s| s.to_string())
     }
 }
 
@@ -23,4 +29,14 @@ pub fn set_status_bar(mode: String) {
     apple::set(&mode);
     #[cfg(not(target_os = "ios"))]
     let _ = mode;
+}
+
+/// iPhone and iPad: battery and connection as JSON (ZomelloStatusBar.m), for the page's own clock where iOS never
+/// shows a status bar (DuoClock.tsx). Nothing elsewhere.
+#[tauri::command]
+pub fn status_info() -> Option<String> {
+    #[cfg(target_os = "ios")]
+    return apple::info();
+    #[cfg(not(target_os = "ios"))]
+    None
 }

@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tipsFor } from "./tips";
 import { installServerUpdates } from "./serverUpdate";
 import { installScreens } from "./screens";
+import { textOn } from "./utils";
 import { installDuo } from "./duo";
 import { ThumbButtons } from "./components/ThumbButtons";
+import { DuoClock } from "./components/DuoClock";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
 import { PasteCardsDialog } from "./components/PasteCardsDialog";
@@ -521,6 +523,7 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
           </button>
         ))
       )}
+      <DuoClock />
     </header>
   );
 }
@@ -730,14 +733,4 @@ function HelpTips() {
       )}
     </>
   );
-}
-
-/** White or near-black, whichever has more contrast on `hex` (WCAG relative luminance). */
-function textOn(hex: string): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#fff";
-  const n = parseInt(m[1], 16);
-  const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0601 ? "#fff" : "#0a0c10";
 }

@@ -43,8 +43,10 @@ export function duoShaped(width: number, height: number): boolean {
   return Math.max(width, height) / Math.min(width, height) < 1.7;
 }
 
-/** The Duo has room beside the page for the clock, battery and signal, so they don't have to hide (statusBar.ts). */
-export const hasRoomForClock = () => isIPhone() && duoShaped(window.innerWidth, window.innerHeight);
+/** The Duo has room beside the page for the clock, battery and signal, so they don't have to hide (statusBar.ts). The
+ * outside screen held sideways is the exception: iOS never shows them there, whatever an app asks (DuoClock.tsx). */
+export const hasRoomForClock = () =>
+  isIPhone() && duoShaped(window.innerWidth, window.innerHeight) && !(window.innerWidth > window.innerHeight && window.innerHeight < UNFOLDED);
 
 let current: DuoScreen | null = null;
 let keptClear = "";

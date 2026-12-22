@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-status-info"
+description = "Enables the status_info command without any pre-configured scope."
+commands.allow = ["status_info"]
+
+[[permission]]
+identifier = "deny-status-info"
+description = "Denies the status_info command without any pre-configured scope."
+commands.deny = ["status_info"]

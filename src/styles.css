@@ -3056,6 +3056,18 @@ body.dragging-card [data-chat-drop] .chat-composer { outline: 2px dashed var(--a
 @media (max-width: 680px) { .board-notice { padding: 8px 12px; } }
 @media (hover: none) { .board-notice .icon-btn { min-width: 40px; min-height: 40px; } }
 
+/* ---------- the narrow side menu on phones and tablets (PlaceSections.tsx) ---------- */
+.sidebar.collapsed:has(.place-sections.narrow) { width: 74px; }
+.place-sections.narrow { gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.place-sections.narrow .popover-anchor { display: block; }
+.place-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 6px 0; border-radius: 8px; color: var(--text-2); }
+.place-tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; }
+.place-tile:active { background: var(--surface-2); }
+.place-section.here .place-tile { color: var(--accent); }
+.place-sections.narrow .place-tree { padding: 0; margin: 0; border: none; }
+.sidebar.collapsed .place-sections.narrow .nav-item { padding: 5px 0; min-height: 38px; align-items: center; }
+.nav-tile { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
 /* ---------- side menu spacing (Settings > Appearance) ---------- */
 .app .sidebar.tight .brand { padding: 2px 8px 6px; }
 .app .sidebar.tight .nav-item { padding-top: 4px; padding-bottom: 4px; }
@@ -3119,5 +3131,14 @@ html[data-duo="upright"] body:has(.confirm, .linked-sheet, .whats-new, .welcome,
 html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); }
 html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 54px) / 2); }
 html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
+/* Zomello's own clock on the outside screen held sideways (DuoClock.tsx): the top right corner. */
+.duo-clock { position: fixed; z-index: 90; top: 14px; right: 0; width: var(--safe-right); display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.duo-clock b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.duo-clock > span { display: flex; align-items: center; gap: 5px; }
+.duo-battery { display: inline-flex; align-items: center; gap: 1px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 13px; }
+.duo-battery.low { color: var(--danger); }
+/* The camera is on the left: no free column on the right, so it goes at the end of the top bar. */
+html[data-camera="left"] .duo-clock { position: static; width: auto; padding: 0 8px 0 4px; gap: 1px; flex: none; }
+html[data-camera="left"] .duo-clock b { font-size: 14px; line-height: 16px; }
 /* The side menu can't open over a window. */
 body:has(.modal-backdrop) .thumb-menu { visibility: hidden; }

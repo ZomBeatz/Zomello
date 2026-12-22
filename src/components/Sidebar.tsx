@@ -17,7 +17,7 @@ import { openContextMenu } from "./ContextMenu";
 import { boardMenu, categoryMenu } from "./boardMenu";
 import { isBoardWindow, isDeviceWindow, isExtraWindow, openBoardWindow, windowDeviceId } from "../windows";
 import { DeviceBanner, PhoneNav } from "./PhoneNav";
-import { boardCategories, byOrder, formatDuration, parseDuration } from "../utils";
+import { boardCategories, byOrder, formatDuration, initials, parseDuration, textOn } from "../utils";
 import { ask, askChoice, Popover } from "./ui";
 import { LogoMark, Wordmark } from "./Logo";
 import { useNow } from "./useNow";
@@ -325,7 +325,7 @@ export function Sidebar() {
             </div>
           );
           // Phones and tablets: inside a heading per place (This phone, Computer…).
-          if (placesMode && !isDeviceWindow) return <PlaceSections here={tree} others={show("places")} />;
+          if (placesMode && !isDeviceWindow) return <PlaceSections here={tree} others={show("places")} narrow={collapsed} />;
           return (
             <>
               <div className="nav-heading">
@@ -583,7 +583,14 @@ function BoardLink({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: board.id, disabled: renaming });
   const st = useStore.getState();
   const style = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1 };
-  const icon = board.icon ? <span className="nav-emoji">{board.icon}</span> : <span className="board-dot" style={{ background: board.color }} />;
+  const icon = board.icon ? (
+    <span className="nav-emoji">{board.icon}</span>
+  ) : collapsed && placesMode ? (
+    // The narrow menu has no names, and no hover to tell them on a touch screen: the board's initials.
+    <span className="nav-tile" style={{ background: board.color, color: textOn(board.color) }}>{initials(board.title)}</span>
+  ) : (
+    <span className="board-dot" style={{ background: board.color }} />
+  );
 
   if (renaming)
     return (

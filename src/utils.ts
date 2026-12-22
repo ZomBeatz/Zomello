@@ -612,3 +612,13 @@ export function safeArea(): { top: number; bottom: number; left: number; right: 
   probe.remove();
   return r;
 }
+
+/** White or near-black, whichever has more contrast on `hex` (WCAG relative luminance). */
+export function textOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const l = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0601 ? "#fff" : "#0a0c10";
+}

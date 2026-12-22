@@ -32,6 +32,7 @@
     "allow-push-set-key",
     "allow-push-take-link",
     "allow-set-status-bar",
+    "allow-status-info",
     "opener:allow-open-url",
     "opener:allow-default-urls"
   ]

@@ -12,6 +12,9 @@ import { useStore } from "../store";
 import { deviceWord, isMobileApp } from "../storage";
 import { tr } from "../i18n";
 
+/** Short enough for under an icon: "Phone", "iPad", "Tablet". */
+const deviceName = deviceWord[0].toUpperCase() + deviceWord.slice(1);
+
 /**
  * Phones and tablets: the menu's boards, organized like OneNote. Each place is a big heading that
  * folds; inside it are its sections (categories) with their boards, then boards in no section, then
@@ -22,7 +25,8 @@ import { tr } from "../i18n";
  *           Board 1
  *   ▸ Computer              (another place: its boards as last seen; tap one to go there)
  */
-export function PlaceSections({ here, others = true }: { here: ReactNode; others?: boolean }) {
+export function PlaceSections({ here, others = true, narrow = false }: { here: ReactNode; others?: boolean; narrow?: boolean }) {
+  const own = useStore((s) => s.data.boards);
   const places = usePlaces();
   const [folded, setFolded] = useState<string[]>(() => {
     try {
@@ -81,6 +85,55 @@ export function PlaceSections({ here, others = true }: { here: ReactNode; others
     document.querySelectorAll(".place-section.drop-into").forEach((n) => n !== el && n.classList.remove("drop-into"));
     el?.classList.add("drop-into");
   };
+
+  // The narrow menu: each place is its icon with its name under it, and tapping it lists that place's boards by name.
+  if (narrow) {
+    const mine = Object.values(own).filter((b) => !b.archived).sort((a, b) => a.order - b.order);
+    return (
+      <div className="place-sections narrow">
+        {all.filter((p) => others || p.key === me).map((p) => {
+          const isHere = p.key === me;
+          const boards: { id: string; title: string; color: string }[] = isHere ? mine : places?.boards[p.key]?.boards ?? [];
+          return (
+            <section key={p.key} className={`place-section ${isHere ? "here" : ""}`}>
+              <Popover
+                trigger={(open, toggle) => (
+                  <button className="place-tile" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={p.name}>
+                    {p.icon}
+                    <span>{p.key === "phone" ? deviceName : p.name}</span>
+                  </button>
+                )}
+              >
+                {(close) => (
+                  <div className="menu" role="menu">
+                    <div className="place-subhead">{p.name}</div>
+                    {boards.map((b) => (
+                      <button
+                        key={b.id}
+                        className="menu-item"
+                        onClick={() => (close(), isHere ? useStore.getState().navigate({ page: "board", boardId: b.id }) : go(p.key, `#/board/${b.id}`))}
+                      >
+                        <span className="board-dot" style={{ background: b.color }} />
+                        <span className="ellipsis">{b.title}</span>
+                      </button>
+                    ))}
+                    {!boards.length && <p className="muted small place-empty">{isHere || places?.boards[p.key] ? tr("No boards yet") : tr("Open it once to see its boards here.")}</p>}
+                    {!isHere && (
+                      <button className="menu-item" onClick={() => (close(), go(p.key))}>
+                        <ExternalLink size={14} />
+                        <span>{tr("Open")}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </Popover>
+              {isHere && here}
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
 
   // Other places turned off (Settings > Appearance > Side menu): just the boards of the place you're on, and
   // one row that lists the others, so there's room for the boards on a small screen.
