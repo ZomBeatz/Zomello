@@ -289,6 +289,18 @@ struct Web;
 /// Notes from other people can't bring in scripts even if one slipped through the cleaner.
 const WEB_CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+/// Which build of the app this server has: its page names every file by its contents, so it changes with any update.
+/// It's in the page and in the live connection's first message, so an open page knows when it's out of date.
+pub fn web_build() -> &'static str {
+    static BUILD: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    BUILD.get_or_init(|| {
+        let mut h = Sha256::new();
+        h.update(env!("CARGO_PKG_VERSION"));
+        h.update(Web::get("index.html").map(|f| f.data.into_owned()).unwrap_or_default());
+        h.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect()
+    })
+}
+
 pub async fn web(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/');
     // Marks the page as running on a server (a file, so the page needs no inline script).
@@ -309,7 +321,11 @@ pub async fn web(uri: Uri) -> Response {
     }
     match Web::get("index.html") {
         Some(f) => {
-            let html = String::from_utf8_lossy(&f.data).replacen("<head>", "<head><script src=\"/zomello-flag.js\"></script>", 1);
+            let html = String::from_utf8_lossy(&f.data).replacen(
+                "<head>",
+                &format!("<head><script src=\"/zomello-flag.js\"></script><meta name=\"zomello-build\" content=\"{}\">", web_build()),
+                1,
+            );
             (
                 [
                     (header::CONTENT_TYPE, "text/html; charset=utf-8"),

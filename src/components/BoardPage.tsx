@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 import { boardPeople } from "../assign";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { exportBoard } from "../boardFile";
 import { isMobileApp } from "../storage";
 import { archiveBoard, deleteBoard as deleteBoardAction } from "../actions";
@@ -189,12 +189,47 @@ function ChatTab({ boardId }: { boardId: ID }) {
   );
 }
 
+/**
+ * Keeps the board's top row on the screen: when everything with its name doesn't fit (many people on the board, more
+ * tabs, a language with longer words), the other views go down to their icons, then the buttons too, and last it takes a second row. Measured, because how much there is
+ * differs per board; the stylesheet does the same below a fixed width.
+ */
+function useFittingHeader() {
+  const ref = useRef<HTMLElement>(null);
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    delete el.dataset.tight;
+    const wrap = el.querySelector<HTMLElement>(".board-title-wrap");
+    const title = wrap?.querySelector<HTMLElement>(".board-title");
+    // The board's name counts too: shorten the buttons before it's down to a few letters.
+    const squeezed = () => !!wrap && !!title && wrap.clientWidth > 0 && wrap.clientWidth < 180 && title.scrollWidth > title.clientWidth + 1;
+    const over = () => el.scrollWidth > el.clientWidth + 1;
+    if (squeezed() || over()) el.dataset.tight = "views";
+    if (squeezed() || over()) el.dataset.tight = "views buttons";
+    if (over()) el.dataset.tight = "views buttons wrap";
+  };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    // The unread count on Chat, and the font arriving, change its width without a new render here.
+    const tabs = el.querySelector(".view-tabs");
+    if (tabs) ro.observe(tabs);
+    return () => ro.disconnect();
+  }, []);
+  return ref;
+}
+
 function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
+  const header = useFittingHeader();
   const features = useStore((s) => s.data.settings.features);
   const ai = featureOn({ features }, "ai");
   const { updateBoard, duplicateBoard, navigate, setBoardUi } = useStore.getState();
   return (
-    <header className="board-header">
+    <header className="board-header" ref={header}>
       {board.icon ? <span className="board-icon">{board.icon}</span> : <span className="board-swatch" style={{ background: board.color }} />}
       <span className="board-title-wrap" title={board.title}>
         <InlineEdit className="board-title" value={board.title} onSave={(title) => updateBoard(board.id, { title })} />

@@ -765,6 +765,8 @@ html[data-dual="stacked"] .modal-backdrop { top: var(--seg2-top); padding: 12px;
 .completed-toggle:hover { background: var(--surface-3); color: var(--text); }
 .completed-toggle .count { margin-left: auto; }
 .completed-cards { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; overflow-y: auto; min-height: 0; padding-bottom: 2px; }
+/* Full height, however many there are: the list scrolls instead of squashing them. */
+.completed-cards > .card-tile { flex: none; }
 .completed-cards .card-tile { opacity: .75; }
 .completed-cards .card-tile:hover { opacity: 1; }
 
@@ -1390,6 +1392,11 @@ body[data-filedrag="card"] .drop-hint { display: flex; }
   .board-header .btn.sm { padding: 5px 8px; }
   .board-title-wrap { max-width: 220px; }
 }
+/* The same when this board's row doesn't fit at a larger width (BoardPage.tsx, useFittingHeader). */
+.board-header[data-tight] .view-tabs button:not(.active) .tab-label, .board-header[data-tight~="buttons"] .btn-label { display: none; }
+.board-header[data-tight] .view-tabs button:not(.active) { padding: 6px 8px; }
+.board-header[data-tight~="buttons"] .btn.sm { padding: 5px 8px; }
+.board-header.board-header[data-tight~="wrap"] { flex-wrap: wrap; row-gap: 6px; }
 /* Very narrow (e.g. zoomed way in): icons only, and wrap rather than push anything off-screen. */
 @container board-header (max-width: 520px) {
   .view-tabs .tab-label { display: none; }

@@ -416,7 +416,7 @@ pub async fn events(State(app): State<App>, headers: HeaderMap, Query(q): Query<
         Err(r) => return r.into_response(),
     };
     let rx = app.tx.subscribe();
-    let hello = stream::once(async { Ok::<_, Infallible>(sse::Event::default().event("hello").data("{}")) });
+    let hello = stream::once(async { Ok::<_, Infallible>(sse::Event::default().event("hello").data(json!({ "build": crate::files::web_build() }).to_string())) });
     let me = user.id.clone();
     // Which session this is, so signing out other devices leaves this one connected.
     let session = auth::session_hash(&headers).unwrap_or_default();

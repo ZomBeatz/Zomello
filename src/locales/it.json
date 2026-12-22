@@ -2929,6 +2929,7 @@
     "A message for everyone on a board": "Un messaggio per tutti su una bacheca",
     "Put a few lines at the top of a board, like “Office closed on Friday”. It's in the board's ⋯ menu: Add a board message.": "Scrivi qualche riga in cima a una bacheca, ad esempio “Ufficio chiuso venerdì”. È nel menu ⋯ della bacheca: Aggiungi un messaggio alla bacheca.",
     "Search finds features": "La ricerca trova le funzioni",
-    "Type “sprint” or “timer” in Search to find a feature, even one that's switched off.": "Scrivi “sprint” o “timer” nella ricerca per trovare una funzione, anche se è disattivata."
+    "Type “sprint” or “timer” in Search to find a feature, even one that's switched off.": "Scrivi “sprint” o “timer” nella ricerca per trovare una funzione, anche se è disattivata.",
+    "This server was updated. Refresh to get the new version.": "Questo server è stato aggiornato. Ricarica per avere la nuova versione."
   }
 }

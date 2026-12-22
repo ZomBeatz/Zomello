@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { tipsFor } from "./tips";
+import { installServerUpdates } from "./serverUpdate";
 import { installScreens } from "./screens";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
@@ -194,6 +195,9 @@ export default function App() {
       window.removeEventListener(RELOAD_EVENT, rejected);
     };
   }, [loaded]);
+
+  // Zomello Server: the server was updated, so this page gets the new version too.
+  useEffect(() => (loaded && isServer ? installServerUpdates() : undefined), [loaded]);
 
   // Zomello Server: notifications while Zomello is closed (push.ts), and opening what a tapped one is about.
   useEffect(() => {

@@ -488,6 +488,9 @@ export function rebaseSnapshot(snap: AppData, ops: Ops): AppData {
 
 // ---- Live updates ----
 
+/** Connected (again): which build of the app the server has now (see serverUpdate.ts). */
+export const SERVER_BUILD_EVENT = "zomello-server-build";
+
 type Listener = (online: boolean) => void;
 const listeners = new Set<Listener>();
 let online = true;
@@ -520,8 +523,9 @@ export function subscribe(handlers: {
     es.onmessage = () => void (heard = Date.now());
     for (const kind of ["hello", "ping", "inbox", "chat", "ops", "user", "reload", "invites", "teams", "people", "openBoards"])
       es.addEventListener(kind, () => void (heard = Date.now()));
-    es.addEventListener("hello", () => {
+    es.addEventListener("hello", (e) => {
       setOnline(true);
+      window.dispatchEvent(new CustomEvent(SERVER_BUILD_EVENT, { detail: (JSON.parse((e as MessageEvent).data) as { build?: string }).build }));
       // Reconnected after a gap: catch up on anything missed.
       if (!first) handlers.reload();
       first = false;
@@ -581,8 +585,21 @@ let serverShrinks = true;
 export const setServerShrinks = (on: boolean) => void (serverShrinks = on);
 export const serverShrinksPhotos = () => serverShrinks;
 
+let sending = 0;
+/** Files are on their way to the server. */
+export const uploading = () => sending > 0;
+
 /** Send a file to the server (a big photo made smaller first, unless `asIs`: it already was). Returns its path. */
 export async function upload(file: File, opts?: { asIs?: boolean }): Promise<string> {
+  sending++;
+  try {
+    return await sendFile(file, opts);
+  } finally {
+    sending--;
+  }
+}
+
+async function sendFile(file: File, opts?: { asIs?: boolean }): Promise<string> {
   if (serverShrinks && !opts?.asIs) file = await shrinkPhoto(file);
   const res = await fetch("/api/attachment", {
     method: "POST",

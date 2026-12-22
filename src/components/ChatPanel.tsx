@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Ban, Flag, MessageSquarePlus, MessagesSquare, MoreHorizontal, Paperclip, Pencil, Reply, SendHorizontal, SmilePlus, SquarePlus, Trash2, X } from "lucide-react";
-import { chatApi, isMine, newComment, toggleBlock, tryIt, useSocial, type Message } from "../social";
+import { chatApi, chatDrafts, isMine, newComment, toggleBlock, tryIt, useSocial, type Message } from "../social";
 import { upload } from "../server";
 import { addPick, decodeRefs, encodeRefs, namesMe, refCards, refText, type Picks } from "../refs";
 import { useStore } from "../store";
@@ -333,12 +333,9 @@ function EditBox({ m, board, done }: { m: Message; board: Board; done: () => voi
   );
 }
 
-/** Unsent text per board, kept while the page is open. */
-const drafts = new Map<ID, { text: string; picks: Picks }>();
-
 function Composer({ board, replyTo, clearReply, onSent }: { board: Board; replyTo: Message | null; clearReply: () => void; onSent: () => void }) {
-  const picks = useRef<Picks>(drafts.get(board.id)?.picks ?? new Map());
-  const [text, setText] = useState(drafts.get(board.id)?.text ?? "");
+  const picks = useRef<Picks>(chatDrafts.get(board.id)?.picks ?? new Map());
+  const [text, setText] = useState(chatDrafts.get(board.id)?.text ?? "");
   const [files, setFiles] = useState<{ url: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -346,7 +343,7 @@ function Composer({ board, replyTo, clearReply, onSent }: { board: Board; replyT
   const insert = useSocial((s) => s.insert);
   const refs = useRefPicker(box, text, setText, picks.current, board.id);
 
-  useEffect(() => void drafts.set(board.id, { text, picks: picks.current }), [text]);
+  useEffect(() => void chatDrafts.set(board.id, { text, picks: picks.current }), [text]);
   useEffect(() => void (replyTo && box.current?.focus()), [replyTo]);
   useEffect(() => {
     if (!insert) return;
@@ -386,7 +383,7 @@ function Composer({ board, replyTo, clearReply, onSent }: { board: Board; replyT
         </div>
       )}
       {files.length > 0 && (
-        <div className="row wrap gap-sm">
+        <div className="row wrap gap-sm chat-files">
           {files.map((f) => (
             <span key={f.url} className="chip small">
               <Paperclip size={11} /> {f.name}

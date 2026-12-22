@@ -418,6 +418,20 @@ async fn live_changes_only_reach_people_who_can_see_them() {
 }
 
 #[tokio::test]
+async fn the_page_and_the_live_connection_name_the_same_build() {
+    let t = T::new();
+    let (pat, _, _) = t.people().await;
+    let page = t.req("GET", "/", None, None, None).await.text;
+    let res = t.router.clone().oneshot(axum::http::Request::builder().uri("/api/events").header("cookie", &pat).body(Body::empty()).unwrap()).await.unwrap();
+    let f = tokio::time::timeout(std::time::Duration::from_secs(5), res.into_body().frame()).await.expect("a hello").unwrap().unwrap();
+    let hello = String::from_utf8_lossy(f.data_ref().unwrap()).to_string();
+    let build = crate::files::web_build();
+    assert_eq!(build.len(), 16);
+    assert!(hello.contains("event: hello") && hello.contains(build), "{hello}");
+    assert!(page.contains(&format!("<meta name=\"zomello-build\" content=\"{build}\">")), "{page}");
+}
+
+#[tokio::test]
 async fn notification_choices_keep_kinds_out_of_the_inbox() {
     let t = T::new();
     let (pat, sam, _) = t.people().await;

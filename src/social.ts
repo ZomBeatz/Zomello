@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { api, isServer, me } from "./server";
 import { useStore } from "./store";
-import { refText } from "./refs";
+import { refText, type Picks } from "./refs";
 import type { Comment, ID, List } from "./types";
 import { uid } from "./utils";
 import { tr } from "./i18n";
@@ -277,6 +277,9 @@ export function openAccount() {
 export function openTeams() {
   openSettingsAt("teams");
 }
+
+/** Unsent chat text per board, kept while the page is open. */
+export const chatDrafts = new Map<ID, { text: string; picks: Picks }>();
 
 /** Open a board's chat with a card ready to talk about. */
 export function discuss(cardId: ID) {
