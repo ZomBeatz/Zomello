@@ -26,6 +26,21 @@ describe("the iPhone Duo's screens", () => {
   it("leaves it alone when the clock is hidden", () => {
     expect(duoScreen({ width: 951, height: 669, ...none })).toBeNull();
   });
+  it("knows them as a web app from the Home Screen, where iOS takes height off the page", () => {
+    // Turned back after being held upright: a bar's height is still missing (eajoya's iPhone Duo).
+    expect(duoScreen({ width: 951, height: 587, ...none, right: 84, webApp: true })).toBe("sideways");
+    expect(duoScreen({ width: 466, height: 596, ...none, right: 84, webApp: true })).toBe("cover");
+    expect(duoScreen({ width: 678, height: 384, top: 0, right: 84, left: 84, webApp: true })).toBe("cover-turned");
+    expect(duoScreen({ width: 669, height: 869, ...none, webApp: true })).toBe("upright");
+  });
+  it("adds nothing in a Safari tab, which keeps the page clear of the clock itself", () => {
+    for (const [width, height] of [[382, 580], [594, 368], [669, 867], [951, 585], [385, 571]]) expect(duoScreen({ width, height, ...none })).toBeNull();
+  });
+  it("leaves other iPhones alone as web apps too", () => {
+    expect(duoScreen({ width: 402, height: 812, ...none, webApp: true })).toBeNull();
+    expect(duoScreen({ width: 956, height: 440, top: 0, right: 62, left: 62, webApp: true })).toBeNull();
+    expect(duoScreen({ width: 693, height: 320, top: 0, right: 62, left: 62, webApp: true })).toBeNull();
+  });
   it("leaves other phones and tablets alone", () => {
     expect(duoScreen({ width: 402, height: 874, ...none, top: 62 })).toBeNull();
     expect(duoScreen({ width: 874, height: 402, top: 0, right: 62, left: 62 })).toBeNull();

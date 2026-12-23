@@ -27,14 +27,24 @@ export function cameraSide(s: { left: number; right: number; orientation?: numbe
 /** An unfolded Duo is at least this wide and tall; no other iPhone's short side is. */
 const UNFOLDED = 600;
 
-export function duoScreen(s: { width: number; height: number; top: number; right: number; left: number }): DuoScreen | null {
-  const unfolded = Math.min(s.width, s.height) >= UNFOLDED;
-  // Held sideways, other iPhones are about twice as wide as tall; the Duo's outside screen isn't.
-  if (!unfolded && s.width > s.height && duoShaped(s.width, s.height) && Math.max(s.left, s.right) >= 60) return "cover-turned";
-  if (s.right >= 60 && s.left < 20) return unfolded && s.width > s.height ? "sideways" : "cover";
-  if (s.top < 60 || !unfolded) return null;
-  return s.width > s.height ? "sideways" : "upright";
+/**
+ * Told apart by the width: as a web app on the Home Screen, iOS takes a bar's height off the page for the clock, and
+ * after turning the phone it often leaves it off (951 x 587 instead of 951 x 669), so the height says little.
+ * `webApp`: opened from the Home Screen icon of a Zomello Server. Unfolded upright, its page starts below the clock.
+ */
+export function duoScreen(s: { width: number; height: number; top: number; right: number; left: number; webApp?: boolean }): DuoScreen | null {
+  if (s.width > s.height) {
+    const side = Math.max(s.left, s.right);
+    // Other iPhones held sideways are at most 440 high, and about twice as wide as high.
+    if (s.width >= 900) return s.height >= 500 && ((s.right >= 60 && s.left < 20) || s.top >= 60) ? "sideways" : null;
+    return side >= 60 && s.width / s.height < 1.85 ? "cover-turned" : null;
+  }
+  if (s.width >= UNFOLDED) return s.top >= 60 || (s.webApp && s.width < 700) ? "upright" : null;
+  return s.right >= 60 && s.left < 20 ? "cover" : null;
 }
+
+/** Opened from its icon on the Home Screen, without Safari's bars. */
+const isWebApp = () => (navigator as { standalone?: boolean }).standalone === true;
 
 const isIPhone = () => typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent);
 
@@ -70,20 +80,23 @@ export function installDuo(): () => void {
   const apply = () => {
     const px = (el: HTMLElement) => el.getBoundingClientRect().width;
     const room = { top: px(probes.top), right: px(probes.right), left: px(probes.left) };
-    const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, ...room });
+    const next = duoScreen({ width: window.innerWidth, height: window.innerHeight, ...room, webApp: isWebApp() });
     // What to keep clear where that differs from what iOS asks for.
     let clear: Record<string, number> = {};
     // Sideways with a bar across the top asked for: the clock's column instead.
     if (next === "sideways" && room.right < 60) clear = { top: 0, right: COLUMN };
     const camera = next === "cover-turned" ? cameraSide({ ...room, orientation: window.orientation }) : null;
     if (camera) clear = { left: 0, right: 0, [camera]: Math.max(room.left, room.right) };
-    const key = JSON.stringify([next, clear]);
+    // The page starts below the clock (a web app): nothing to move up beside it.
+    const below = next === "upright" && room.top < 60;
+    const key = JSON.stringify([next, clear, below]);
     if (key === keptClear) return;
     keptClear = key;
     current = next;
     const root = document.documentElement;
     if (next) root.dataset.duo = next;
     else delete root.dataset.duo;
+    root.toggleAttribute("data-below-clock", below);
     if (camera) root.dataset.camera = camera;
     else delete root.dataset.camera;
     for (const side of ["top", "right", "left"]) {
