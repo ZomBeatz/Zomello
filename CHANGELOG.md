@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.17
+
+**A Zomello Server added to an iPhone Duo's Home Screen gets the right layout.**
+
+- Fixed: with a Zomello Server on the Home Screen of an iPhone Duo, turning the phone no longer mixes up the folded and unfolded layouts.
+- Fixed: Back and Menu buttons show there too when the phone is unfolded and held upright.
+
 ## 0.7.16
 
 **Zomello fits the iPhone Duo in every position, and the side menu can be smaller.**
