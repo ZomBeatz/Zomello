@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tipsFor } from "./tips";
 import { installServerUpdates } from "./serverUpdate";
 import { installScreens } from "./screens";
 import { textOn } from "./utils";
-import { installDuo } from "./duo";
+import { installDuo, useDuo } from "./duo";
 import { ThumbButtons } from "./components/ThumbButtons";
+import { UnreadBadge, useTopButtons } from "./components/topButtons";
 import { DuoClock } from "./components/DuoClock";
 import { DemoBanner } from "./components/DemoBanner";
 import { useViewer } from "./components/fileViewerState";
@@ -14,7 +15,7 @@ import { installOpenedFiles } from "./boardFile";
 import { goToPlace, missedPlace } from "./places";
 import { installPlaceLists } from "./placeLists";
 import { installTransfers } from "./transfer";
-import { Menu, MoreHorizontal, Plus, Search, Smartphone, X } from "lucide-react";
+import { Menu, MoreHorizontal, Smartphone, X } from "lucide-react";
 import { DiscordCard } from "./components/DiscordCard";
 import { useStore } from "./store";
 import { Sidebar } from "./components/Sidebar";
@@ -30,8 +31,6 @@ import { SearchPalette } from "./components/SearchPalette";
 import { QuickAdd } from "./components/QuickAdd";
 import { BoardCustomize } from "./components/BoardCustomize";
 import { ConfirmHost, InlineEdit, Modal, Popover } from "./components/ui";
-import { topHidden } from "./layout";
-import type { TopButton } from "./types";
 import { applyStatusBar } from "./statusBar";
 import { LinkedSheetHost } from "./components/LinkedSheet";
 import { ContextMenuHost } from "./components/ContextMenu";
@@ -52,7 +51,6 @@ import { useInvites } from "./invites";
 import { PEOPLE_EVENT, usePeople } from "./people";
 import { keepPhotosHere } from "./photos";
 import { ProfileHost } from "./components/Profile";
-import { Inbox } from "lucide-react";
 import { useSocial } from "./social";
 import { startPush } from "./push";
 import { SocialHost } from "./components/Social";
@@ -451,33 +449,19 @@ export default function App() {
  * Appearance > Top bar can turn any of those buttons off, or put them in one ⋯ menu.
  */
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
-  const { setSearchOpen, setOverlay } = useStore.getState();
-  const unseen = useSocial((s) => s.inbox.filter((i) => !i.seen).length);
-  // Select the saved lists themselves: topHidden() can make a new list on each call, which as a store
-  // selector would re-render forever.
-  const sideHidden = useStore((s) => s.data.settings.sideHidden);
-  const topHiddenSaved = useStore((s) => s.data.settings.topHidden);
-  const hidden = topHidden({ sideHidden, topHidden: topHiddenSaved });
   const inOneMenu = useStore((s) => !!s.data.settings.topMenu);
   const board = useStore((s) => (s.route.page === "board" ? s.data.boards[s.route.boardId] : undefined));
-  type Button = { key: TopButton; label: string; icon: ReactNode; count: number; onClick: () => void };
-  const buttons = ([
-    isServer && !hidden.includes("inbox") && {
-      key: "inbox",
-      label: tr("Inbox"),
-      icon: <Inbox size={19} />,
-      count: unseen,
-      onClick: () => useSocial.setState({ inboxOpen: true }),
-    },
-    !hidden.includes("search") && { key: "search", label: tr("Search"), icon: <Search size={19} />, count: 0, onClick: () => setSearchOpen(true) },
-    !hidden.includes("quickadd") && { key: "quickadd", label: tr("Quick add"), icon: <Plus size={20} />, count: 0, onClick: () => setOverlay({ quickAddOpen: true }) },
-  ] as (Button | false)[]).filter((b): b is Button => !!b);
-  const badge = (n: number) => n > 0 && <span className="unread">{n > 99 ? "99+" : n}</span>;
+  // iPhone Duo, unfolded upright: they're all in the bar at the bottom there (ThumbButtons.tsx).
+  const below = useDuo() === "upright";
+  const topButtons = useTopButtons();
+  const buttons = below ? [] : topButtons;
   return (
     <header className="phone-bar">
-      <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
-        <Menu size={20} />
-      </button>
+      {!below && (
+        <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
+          <Menu size={20} />
+        </button>
+      )}
       {board ? (
         // On a board, its name goes here, where there is room for it; tap it to rename. The logo still goes Home.
         <div className="phone-bar-home grow">
@@ -499,7 +483,7 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
           trigger={(_, toggle) => (
             <button className="icon-btn phone-inbox" onClick={toggle} aria-label={tr("More")}>
               <MoreHorizontal size={20} />
-              {badge(buttons.reduce((n, b) => n + b.count, 0))}
+              <UnreadBadge n={buttons.reduce((n, b) => n + b.count, 0)} />
             </button>
           )}
         >
@@ -509,7 +493,7 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
                 <button key={b.key} className="menu-item" onClick={() => (close(), b.onClick())}>
                   {b.icon}
                   <span className="grow">{b.label}</span>
-                  {badge(b.count)}
+                  <UnreadBadge n={b.count} />
                 </button>
               ))}
             </div>
@@ -519,7 +503,7 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
         buttons.map((b) => (
           <button key={b.key} className={`icon-btn ${b.key === "inbox" ? "phone-inbox" : ""}`} onClick={b.onClick} aria-label={b.label}>
             {b.icon}
-            {badge(b.count)}
+            <UnreadBadge n={b.count} />
           </button>
         ))
       )}

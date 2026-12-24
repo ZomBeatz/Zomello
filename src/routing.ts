@@ -61,7 +61,7 @@ function installBackButton(): () => void {
   // The phone app's own page, or a computer's/server's page it's showing: Back comes from the app.
   // (A computer's page inside the app gets the bridge a little late; see waitForAppBridge.)
   const appBack = isMobileApp || inZomelloApp();
-  if (!Ctor && !appBack) return () => {};
+  // Safari has no close watcher and iPhones no Back button, but the iPhone Duo's own Back (goBack) needs these steps too.
   const trail: Route[] = [];
   let watcher: CloseWatcherLike | null = null;
   let backing = false;
