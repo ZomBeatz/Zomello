@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.18
+
+**On an unfolded iPhone Duo, everything is in one bar near your thumbs.**
+
+- **iPhone Duo, unfolded and upright:** Inbox, Search, Quick add, Back and Menu are in one see-through bar at the bottom, so they no longer cover the right side of the page.
+- **More see-through buttons:** the round Back and Menu buttons in the Duo's other positions show more of what's behind them.
+- Fixed: the Duo's Back button works in a Zomello Server added to the Home Screen from Safari.
+
 ## 0.7.17
 
 **A Zomello Server added to an iPhone Duo's Home Screen gets the right layout.**
