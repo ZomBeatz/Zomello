@@ -16,6 +16,7 @@ import { ask, Avatar, ColorPicker, InlineEdit, MenuItem, Popover } from "./ui";
 import { KanbanView } from "./views/KanbanView";
 import { cardsOnScreen } from "./CardTile";
 import { useIsPhone } from "../mobile";
+import { useDuo } from "../duo";
 import { BucketPicker, LabelPicker } from "./pickers";
 import { featureOn, useFeature, viewShown } from "../features";
 import { activeSprint } from "../sprints";
@@ -128,6 +129,9 @@ export function BoardPage({ boardId }: { boardId: ID }) {
   const picking = selecting || selectedCount > 0;
   // A view whose feature group is off (Settings > Features) falls back to the board.
   const view = viewShown({ features }, ui.view) ? ui.view : "board";
+  // iPhone Duo: what's in this row is beside the board's name (BoardTopButtons), the views in its bar (ThumbButtons).
+  const duo = useDuo();
+  const merged = useIsPhone() && !!duo;
   const shownUi = view === ui.view ? ui : { ...ui, view };
 
   return (
@@ -135,7 +139,7 @@ export function BoardPage({ boardId }: { boardId: ID }) {
       className={`board-page ${board.background.type !== "none" ? "has-bg" : ""} cols-${board.display.columnWidth} ${picking ? "picking" : ""}`}
       style={{ "--board": board.color, "--board-bg": boardBackground(board) } as React.CSSProperties}
     >
-      <BoardHeader board={board} view={view} />
+      {!merged && <BoardHeader board={board} view={view} tabs={duo !== "sideways"} />}
       <Toolbar board={board} ui={shownUi} people={people} count={cards.length} />
       {(featureOn({ features }, "sprints") || activeSprint(board)) && <SprintBar board={board} />}
       <BoardNotice board={board} />
@@ -177,11 +181,11 @@ export function BoardPage({ boardId }: { boardId: ID }) {
   );
 }
 
-function ChatTab({ boardId }: { boardId: ID }) {
+function ChatTab({ boardId, className = "" }: { boardId: ID; className?: string }) {
   const open = useSocial((s) => s.chatOpen);
   const unread = useSocial((s) => s.unread[boardId] ?? 0);
   return (
-    <button className={open ? "active" : ""} aria-pressed={open} aria-label={tr("Chat")} title={tr("Chat")} onClick={() => useSocial.setState({ chatOpen: !open })}>
+    <button className={`${className} ${open ? "active" : ""}`} aria-pressed={open} aria-label={tr("Chat")} title={tr("Chat")} onClick={() => useSocial.setState({ chatOpen: !open })}>
       <MessagesSquare size={15} />
       <span className="tab-label">{tr("Chat")}</span>
       {unread > 0 && !open && <span className="unread">{unread > 99 ? "99+" : unread}</span>}
@@ -223,11 +227,11 @@ function useFittingHeader() {
   return ref;
 }
 
-function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
+function BoardHeader({ board, view, tabs }: { board: Board; view: ViewMode; tabs: boolean }) {
   const header = useFittingHeader();
   const features = useStore((s) => s.data.settings.features);
   const ai = featureOn({ features }, "ai");
-  const { updateBoard, duplicateBoard, navigate, setBoardUi } = useStore.getState();
+  const { updateBoard } = useStore.getState();
   return (
     <header className="board-header" ref={header}>
       {board.icon ? <span className="board-icon">{board.icon}</span> : <span className="board-swatch" style={{ background: board.color }} />}
@@ -236,213 +240,287 @@ function BoardHeader({ board, view }: { board: Board; view: ViewMode }) {
       </span>
       <AccessChip board={board} />
       <BoardPeople board={board} />
-      <button
-        className={`icon-btn ${board.starred ? "starred" : ""}`}
-        title={board.starred ? tr("Unstar") : tr("Star")}
-        onClick={() => updateBoard(board.id, { starred: !board.starred })}
-      >
-        <Star size={17} fill={board.starred ? "currentColor" : "none"} />
-      </button>
-      <nav className="view-tabs" aria-label={tr("Board views")}>
-        {VIEWS.map((v, i) => viewShown({ features }, v.id) && (
-          <button
-            key={v.id}
-            className={view === v.id ? "active" : ""}
-            onClick={() => setBoardUi(board.id, { view: v.id })}
-            title={`${v.name} (${i + 1})`}
-            aria-label={v.name}
-            aria-pressed={view === v.id}
-          >
-            {v.icon}
-            <span className="tab-label">{v.name}</span>
-          </button>
-        ))}
-        {hasChat(board, features) && <ChatTab boardId={board.id} />}
-      </nav>
+      <StarButton board={board} />
+      {tabs && <ViewTabs board={board} view={view} />}
       <div className="grow" />
-      <LabelManager board={board} />
-      {ai && (
-        <button
-          className="btn ghost sm"
-          title={tr("Ask AI to add cards, tidy up or plan")}
-          aria-label={tr("Ask AI")}
-          onClick={() => {
-            const sel = useStore.getState().selected.filter((id) => useStore.getState().data.cards[id]?.boardId === board.id);
-            useStore.getState().setOverlay({ aiDialog: sel.length ? { task: "tidy", boardId: board.id, cardIds: sel } : { task: "add", boardId: board.id } });
-          }}
-        >
-          <Bot size={14} /> <span className="btn-label">{tr("Ask AI")}</span>
-        </button>
-      )}
-      <button className="btn ghost sm" title={tr("Customize (B)")} aria-label={tr("Customize")} onClick={() => useStore.getState().setOverlay({ customizeBoardId: board.id })}>
-        <Palette size={14} /> <span className="btn-label">{tr("Customize")}</span>
-      </button>
-      <Popover
-        align="right"
-        trigger={(_, toggle) => (
-          <button className="icon-btn" onClick={toggle} title={tr("Board menu")}>
-            <MoreHorizontal size={18} />
+      {/* iPhone Duo (no tabs here): labels, AI and colors are in the ⋯ menu. */}
+      {tabs && (
+        <>
+          <LabelManager board={board} />
+          {ai && (
+            <button
+              className="btn ghost sm"
+              title={tr("Ask AI to add cards, tidy up or plan")}
+              aria-label={tr("Ask AI")}
+              onClick={() => {
+                const sel = useStore.getState().selected.filter((id) => useStore.getState().data.cards[id]?.boardId === board.id);
+                useStore.getState().setOverlay({ aiDialog: sel.length ? { task: "tidy", boardId: board.id, cardIds: sel } : { task: "add", boardId: board.id } });
+              }}
+            >
+              <Bot size={14} /> <span className="btn-label">{tr("Ask AI")}</span>
+            </button>
+          )}
+          <button className="btn ghost sm" title={tr("Customize (B)")} aria-label={tr("Customize")} onClick={() => useStore.getState().setOverlay({ customizeBoardId: board.id })}>
+            <Palette size={14} /> <span className="btn-label">{tr("Customize")}</span>
           </button>
-        )}
-      >
-        {(close) => (
-          <div className="menu" style={{ width: 250 }}>
-            <MenuItem
-              icon={<Palette size={14} />}
-              onClick={() => {
-                close();
-                useStore.getState().setOverlay({ customizeBoardId: board.id });
-              }}
-            >
-              {tr("Customize board…")}
-            </MenuItem>
-            {noticeMenu(board).map((m) => (
-              <MenuItem key={m.label} icon={<Megaphone size={14} />} onClick={() => (close(), m.run())}>
-                {m.label}
-              </MenuItem>
-            ))}
-            {isServer && (
-              <MenuItem
-                icon={<Users size={14} />}
-                onClick={() => {
-                  close();
-                  useStore.getState().setOverlay({ shareBoardId: board.id });
-                }}
-              >
-                {ownsBoard(board) ? tr("Share…") : tr("People on this board…")}
-              </MenuItem>
-            )}
-            {isServer && ownsBoard(board) && (
-              <MenuItem
-                icon={<ClipboardList size={14} />}
-                onClick={() => {
-                  close();
-                  openRequestForm(board.id);
-                }}
-              >
-                {tr("Request form…")}
-              </MenuItem>
-            )}
-            <MenuItem icon={<Copy size={14} />} onClick={() => (close(), navigate({ page: "board", boardId: duplicateBoard(board.id) }))}>
-              {tr("Duplicate board")}
-            </MenuItem>
-            {!isBoardWindow && !isMobileApp && (
-              <MenuItem
-                icon={<AppWindow size={14} />}
-                onClick={() => {
-                  close();
-                  void openBoardWindow(board.id, board.title);
-                }}
-              >
-                {tr("Open in new window")}
-              </MenuItem>
-            )}
-            {ai && (
-              <>
-                <MenuItem
-                  icon={<Bot size={14} />}
-                  onClick={() => {
-                    close();
-                    useStore.getState().setOverlay({ aiDialog: { task: "add", boardId: board.id } });
-                  }}
-                >
-                  {tr("Ask AI…")}
-                </MenuItem>
-                <MenuItem
-                  icon={<ClipboardCopy size={14} />}
-                  onClick={() => {
-                    close();
-                    const all = Object.values(useStore.getState().data.cards).filter((c) => c.boardId === board.id);
-                    copyText(workOrder(board.id, all, tr("{title}: open items", { title: board.title })));
-                  }}
-                >
-                  {tr("Copy work order (all open cards)")}
-                </MenuItem>
-              </>
-            )}
-            <MenuItem
-              icon={<ClipboardPaste size={14} />}
-              onClick={() => {
-                close();
-                useStore.getState().setOverlay({ pasteCards: { boardId: board.id } });
-              }}
-            >
-              {tr("Paste cards…")}
-            </MenuItem>
-            <MenuItem
-              icon={<LayoutTemplate size={14} />}
-              onClick={() => {
-                close();
-                navigate({
-                  page: "board",
-                  boardId: duplicateBoard(board.id, { title: tr("New {title}", { title: board.title }), withCards: false }),
-                });
-              }}
-            >
-              {tr("New board with this layout")}
-            </MenuItem>
-            <MenuItem
-              icon={<LayoutTemplate size={14} />}
-              onClick={() => {
-                close();
-                openSaveTemplate(board.id);
-              }}
-            >
-              {tr("Save as template…")}
-            </MenuItem>
-            <MenuItem
-              icon={<FileDown size={14} />}
-              onClick={() => {
-                close();
-                void exportBoard(board.id);
-              }}
-            >
-              {tr("Save as board file…")}
-            </MenuItem>
-            {ownsBoard(board) ? (
-              <>
-                <MenuItem
-                  icon={<Archive size={14} />}
-                  onClick={() => {
-                    close();
-                    archiveBoard(board);
-                  }}
-                >
-                  {tr("Archive board")}
-                </MenuItem>
-                <MenuItem
-                  danger
-                  icon={<Trash2 size={14} />}
-                  onClick={() => {
-                    close();
-                    void deleteBoardAction(board);
-                  }}
-                >
-                  {tr("Delete board")}
-                </MenuItem>
-              </>
-            ) : (
-              <MenuItem
-                danger
-                icon={<LogOut size={14} />}
-                onClick={() => {
-                  close();
-                  void leaveBoard(board.id).then(() => useStore.getState().toast(tr("You left “{title}”", { title: board.title })));
-                }}
-              >
-                {tr("Leave board")}
-              </MenuItem>
-            )}
-          </div>
-        )}
-      </Popover>
+        </>
+      )}
+      <BoardMenu board={board} withLabels={!tabs} />
     </header>
   );
 }
 
+/** The board's views and its chat, as tabs. */
+function ViewTabs({ board, view }: { board: Board; view: ViewMode }) {
+  const features = useStore((s) => s.data.settings.features);
+  const { setBoardUi } = useStore.getState();
+  return (
+    <nav className="view-tabs" aria-label={tr("Board views")}>
+      {VIEWS.map((v, i) => viewShown({ features }, v.id) && (
+        <button
+          key={v.id}
+          className={view === v.id ? "active" : ""}
+          onClick={() => setBoardUi(board.id, { view: v.id })}
+          title={`${v.name} (${i + 1})`}
+          aria-label={v.name}
+          aria-pressed={view === v.id}
+        >
+          {v.icon}
+          <span className="tab-label">{v.name}</span>
+        </button>
+      ))}
+      {hasChat(board, features) && <ChatTab boardId={board.id} />}
+    </nav>
+  );
+}
+
+/** iPhone Duo: the same views in the bar beside or below the page (ThumbButtons.tsx). */
+export function BoardViewButtons({ board }: { board: Board }) {
+  const features = useStore((s) => s.data.settings.features);
+  const ui = useBoardUi(board.id);
+  const view = viewShown({ features }, ui.view) ? ui.view : "board";
+  return (
+    <>
+      {VIEWS.map((v) => viewShown({ features }, v.id) && (
+        <button
+          key={v.id}
+          className={`thumb-view ${view === v.id ? "active" : ""}`}
+          onClick={() => useStore.getState().setBoardUi(board.id, { view: v.id })}
+          aria-label={v.name}
+          aria-pressed={view === v.id}
+        >
+          {v.icon}
+        </button>
+      ))}
+      {hasChat(board, features) && <ChatTab boardId={board.id} className="thumb-view" />}
+      <span className="thumb-line" />
+    </>
+  );
+}
+
+/** iPhone Duo: everything else from the board's top row, beside its name in the top bar. */
+export function BoardTopButtons({ board, tabs }: { board: Board; tabs: boolean }) {
+  const features = useStore((s) => s.data.settings.features);
+  const ui = useBoardUi(board.id);
+  return (
+    <div className="board-top-buttons">
+      <AccessChip board={board} />
+      <BoardPeople board={board} />
+      <StarButton board={board} />
+      {tabs && <ViewTabs board={board} view={viewShown({ features }, ui.view) ? ui.view : "board"} />}
+      <BoardMenu board={board} withLabels />
+    </div>
+  );
+}
+
+function StarButton({ board }: { board: Board }) {
+  const { updateBoard } = useStore.getState();
+  return (
+    <button
+      className={`icon-btn ${board.starred ? "starred" : ""}`}
+      title={board.starred ? tr("Unstar") : tr("Star")}
+      onClick={() => updateBoard(board.id, { starred: !board.starred })}
+    >
+      <Star size={17} fill={board.starred ? "currentColor" : "none"} />
+    </button>
+  );
+}
+
+/** The board's ⋯ menu. `withLabels`: the board's labels are in it too, where there's no Labels button beside it. */
+function BoardMenu({ board, withLabels }: { board: Board; withLabels?: boolean }) {
+  const features = useStore((s) => s.data.settings.features);
+  const ai = featureOn({ features }, "ai");
+  const [labels, setLabels] = useState(false);
+  const { duplicateBoard, navigate } = useStore.getState();
+  return (
+    <Popover
+      align="right"
+      trigger={(_, toggle) => (
+        <button className="icon-btn" onClick={() => (setLabels(false), toggle())} title={tr("Board menu")} aria-label={tr("Board menu")}>
+          <MoreHorizontal size={18} />
+        </button>
+      )}
+    >
+      {(close) => labels ? <LabelEditor board={board} /> : (
+        <div className="menu" style={{ width: 250 }}>
+          {withLabels && (
+            <MenuItem icon={<Tag size={14} />} onClick={() => setLabels(true)}>
+              {tr("Labels")}
+            </MenuItem>
+          )}
+          <MenuItem
+            icon={<Palette size={14} />}
+            onClick={() => {
+              close();
+              useStore.getState().setOverlay({ customizeBoardId: board.id });
+            }}
+          >
+            {tr("Customize board…")}
+          </MenuItem>
+          {noticeMenu(board).map((m) => (
+            <MenuItem key={m.label} icon={<Megaphone size={14} />} onClick={() => (close(), m.run())}>
+              {m.label}
+            </MenuItem>
+          ))}
+          {isServer && (
+            <MenuItem
+              icon={<Users size={14} />}
+              onClick={() => {
+                close();
+                useStore.getState().setOverlay({ shareBoardId: board.id });
+              }}
+            >
+              {ownsBoard(board) ? tr("Share…") : tr("People on this board…")}
+            </MenuItem>
+          )}
+          {isServer && ownsBoard(board) && (
+            <MenuItem
+              icon={<ClipboardList size={14} />}
+              onClick={() => {
+                close();
+                openRequestForm(board.id);
+              }}
+            >
+              {tr("Request form…")}
+            </MenuItem>
+          )}
+          <MenuItem icon={<Copy size={14} />} onClick={() => (close(), navigate({ page: "board", boardId: duplicateBoard(board.id) }))}>
+            {tr("Duplicate board")}
+          </MenuItem>
+          {!isBoardWindow && !isMobileApp && (
+            <MenuItem
+              icon={<AppWindow size={14} />}
+              onClick={() => {
+                close();
+                void openBoardWindow(board.id, board.title);
+              }}
+            >
+              {tr("Open in new window")}
+            </MenuItem>
+          )}
+          {ai && (
+            <>
+              <MenuItem
+                icon={<Bot size={14} />}
+                onClick={() => {
+                  close();
+                  useStore.getState().setOverlay({ aiDialog: { task: "add", boardId: board.id } });
+                }}
+              >
+                {tr("Ask AI…")}
+              </MenuItem>
+              <MenuItem
+                icon={<ClipboardCopy size={14} />}
+                onClick={() => {
+                  close();
+                  const all = Object.values(useStore.getState().data.cards).filter((c) => c.boardId === board.id);
+                  copyText(workOrder(board.id, all, tr("{title}: open items", { title: board.title })));
+                }}
+              >
+                {tr("Copy work order (all open cards)")}
+              </MenuItem>
+            </>
+          )}
+          <MenuItem
+            icon={<ClipboardPaste size={14} />}
+            onClick={() => {
+              close();
+              useStore.getState().setOverlay({ pasteCards: { boardId: board.id } });
+            }}
+          >
+            {tr("Paste cards…")}
+          </MenuItem>
+          <MenuItem
+            icon={<LayoutTemplate size={14} />}
+            onClick={() => {
+              close();
+              navigate({
+                page: "board",
+                boardId: duplicateBoard(board.id, { title: tr("New {title}", { title: board.title }), withCards: false }),
+              });
+            }}
+          >
+            {tr("New board with this layout")}
+          </MenuItem>
+          <MenuItem
+            icon={<LayoutTemplate size={14} />}
+            onClick={() => {
+              close();
+              openSaveTemplate(board.id);
+            }}
+          >
+            {tr("Save as template…")}
+          </MenuItem>
+          <MenuItem
+            icon={<FileDown size={14} />}
+            onClick={() => {
+              close();
+              void exportBoard(board.id);
+            }}
+          >
+            {tr("Save as board file…")}
+          </MenuItem>
+          {ownsBoard(board) ? (
+            <>
+              <MenuItem
+                icon={<Archive size={14} />}
+                onClick={() => {
+                  close();
+                  archiveBoard(board);
+                }}
+              >
+                {tr("Archive board")}
+              </MenuItem>
+              <MenuItem
+                danger
+                icon={<Trash2 size={14} />}
+                onClick={() => {
+                  close();
+                  void deleteBoardAction(board);
+                }}
+              >
+                {tr("Delete board")}
+              </MenuItem>
+            </>
+          ) : (
+            <MenuItem
+              danger
+              icon={<LogOut size={14} />}
+              onClick={() => {
+                close();
+                void leaveBoard(board.id).then(() => useStore.getState().toast(tr("You left “{title}”", { title: board.title })));
+              }}
+            >
+              {tr("Leave board")}
+            </MenuItem>
+          )}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
 function LabelManager({ board }: { board: Board }) {
-  const updateBoard = useStore((s) => s.updateBoard);
-  const setLabels = (labels: Board["labels"]) => updateBoard(board.id, { labels });
   return (
     <Popover
       align="right"
@@ -452,57 +530,63 @@ function LabelManager({ board }: { board: Board }) {
         </button>
       )}
     >
-      {() => (
-        <div className="menu label-manager">
-          <span className="menu-heading">{tr("Board labels")}</span>
-          {board.labels.map((l) => (
-            <div key={l.id} className="label-edit-row">
-              <Popover
-                trigger={(_, toggle) => <button className="swatch" style={{ background: l.color }} onClick={toggle} aria-label={tr("Color")} title={tr("Color")} />}
-              >
-                {(close) => (
-                  <div className="menu">
-                    <ColorPicker
-                      value={l.color}
-                      onChange={(color) => {
-                        setLabels(board.labels.map((x) => (x.id === l.id ? { ...x, color: color! } : x)));
-                        close();
-                      }}
-                    />
-                  </div>
-                )}
-              </Popover>
-              <input
-                value={l.name}
-                onChange={(e) => setLabels(board.labels.map((x) => (x.id === l.id ? { ...x, name: e.target.value } : x)))}
-              />
-              <button
-                className="icon-btn tiny"
-                title={tr("Delete label")}
-                onClick={() => {
-                  setLabels(board.labels.filter((x) => x.id !== l.id));
-                  // Strip it from cards too.
-                  const { data, updateCard } = useStore.getState();
-                  Object.values(data.cards)
-                    .filter((c) => c.boardId === board.id && c.labelIds.includes(l.id))
-                    .forEach((c) => updateCard(c.id, { labelIds: c.labelIds.filter((x) => x !== l.id) }));
-                }}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          ))}
-          <button
-            className="menu-item"
-            onClick={() =>
-              setLabels([...board.labels, { id: uid(), name: "", color: PALETTE[board.labels.length % PALETTE.length] }])
-            }
+      {() => <LabelEditor board={board} />}
+    </Popover>
+  );
+}
+
+function LabelEditor({ board }: { board: Board }) {
+  const updateBoard = useStore((s) => s.updateBoard);
+  const setLabels = (labels: Board["labels"]) => updateBoard(board.id, { labels });
+  return (
+    <div className="menu label-manager">
+      <span className="menu-heading">{tr("Board labels")}</span>
+      {board.labels.map((l) => (
+        <div key={l.id} className="label-edit-row">
+          <Popover
+            trigger={(_, toggle) => <button className="swatch" style={{ background: l.color }} onClick={toggle} aria-label={tr("Color")} title={tr("Color")} />}
           >
-            <Plus size={14} /> <span>{tr("Add label")}</span>
+            {(close) => (
+              <div className="menu">
+                <ColorPicker
+                  value={l.color}
+                  onChange={(color) => {
+                    setLabels(board.labels.map((x) => (x.id === l.id ? { ...x, color: color! } : x)));
+                    close();
+                  }}
+                />
+              </div>
+            )}
+          </Popover>
+          <input
+            value={l.name}
+            onChange={(e) => setLabels(board.labels.map((x) => (x.id === l.id ? { ...x, name: e.target.value } : x)))}
+          />
+          <button
+            className="icon-btn tiny"
+            title={tr("Delete label")}
+            onClick={() => {
+              setLabels(board.labels.filter((x) => x.id !== l.id));
+              // Strip it from cards too.
+              const { data, updateCard } = useStore.getState();
+              Object.values(data.cards)
+                .filter((c) => c.boardId === board.id && c.labelIds.includes(l.id))
+                .forEach((c) => updateCard(c.id, { labelIds: c.labelIds.filter((x) => x !== l.id) }));
+            }}
+          >
+            <X size={13} />
           </button>
         </div>
-      )}
-    </Popover>
+      ))}
+      <button
+        className="menu-item"
+        onClick={() =>
+          setLabels([...board.labels, { id: uid(), name: "", color: PALETTE[board.labels.length % PALETTE.length] }])
+        }
+      >
+        <Plus size={14} /> <span>{tr("Add label")}</span>
+      </button>
+    </div>
   );
 }
 

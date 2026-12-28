@@ -4,6 +4,7 @@ import { installServerUpdates } from "./serverUpdate";
 import { installScreens } from "./screens";
 import { textOn } from "./utils";
 import { installDuo, useDuo } from "./duo";
+import { installTopAway } from "./topAway";
 import { ThumbButtons } from "./components/ThumbButtons";
 import { UnreadBadge, useTopButtons } from "./components/topButtons";
 import { DuoClock } from "./components/DuoClock";
@@ -19,7 +20,7 @@ import { Menu, MoreHorizontal, Smartphone, X } from "lucide-react";
 import { DiscordCard } from "./components/DiscordCard";
 import { useStore } from "./store";
 import { Sidebar } from "./components/Sidebar";
-import { BoardPage } from "./components/BoardPage";
+import { BoardPage, BoardTopButtons } from "./components/BoardPage";
 import { HomePage } from "./components/HomePage";
 import { MyTasksPage } from "./components/MyTasksPage";
 import { MyDayPage } from "./components/MyDayPage";
@@ -280,6 +281,7 @@ export default function App() {
   // Two screens (dual-screen phones, foldables): the board on one, windows and the chat on the other.
   useEffect(() => installScreens(), []);
   useEffect(() => installDuo(), []);
+  useEffect(() => installTopAway(), []);
 
   const phone = useIsPhone();
   const [navOpen, setNavOpen] = useState(false);
@@ -451,13 +453,13 @@ export default function App() {
 function PhoneBar({ onMenu }: { onMenu: () => void }) {
   const inOneMenu = useStore((s) => !!s.data.settings.topMenu);
   const board = useStore((s) => (s.route.page === "board" ? s.data.boards[s.route.boardId] : undefined));
-  // iPhone Duo, unfolded upright: they're all in the bar at the bottom there (ThumbButtons.tsx).
-  const below = useDuo() === "upright";
+  // iPhone Duo: they're all in its bar beside or below the page (ThumbButtons.tsx).
+  const duo = useDuo();
   const topButtons = useTopButtons();
-  const buttons = below ? [] : topButtons;
+  const buttons = duo ? [] : topButtons;
   return (
     <header className="phone-bar">
-      {!below && (
+      {!duo && (
         <button className="icon-btn" onClick={onMenu} aria-label={tr("Menu")}>
           <Menu size={20} />
         </button>
@@ -507,6 +509,7 @@ function PhoneBar({ onMenu }: { onMenu: () => void }) {
           </button>
         ))
       )}
+      {duo && board && <BoardTopButtons board={board} tabs={duo === "cover-turned"} />}
       <DuoClock />
     </header>
   );

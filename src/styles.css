@@ -3108,45 +3108,57 @@ html[data-duo] .place-sections { gap: 0; margin-top: 2px; }
 html[data-duo] .place-head { padding: 6px 10px; min-height: 38px; }
 html[data-duo] .place-tree { padding-bottom: 0; }
 html[data-duo] .place-actions { padding-top: 0; }
-/* Back and the side menu, in the empty column under the clock. */
+/* What was in a board's top row, beside its name. */
+.board-top-buttons { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.board-top-buttons .view-tabs { margin: 0 2px; gap: 0; }
+.board-top-buttons .tab-label, .board-top-buttons .btn-label { display: none; }
+.board-top-buttons .view-tabs button, .board-top-buttons .view-tabs button.active { padding: 6px 6px; }
+.phone-bar .board-top-buttons .icon-btn { width: 34px; }
+html[data-duo] .phone-bar .board-people .btn.sm { padding: 6px; }
+/* The rows at the top slide away while scrolling down (topAway.ts). */
+html[data-duo] .phone-bar, html[data-duo] .board-page > :is(.board-header, .toolbar, .sprint-bar) { transition: margin-top .18s; }
+html[data-duo] [data-away] { visibility: hidden; }
+html[data-reducemotion] .phone-bar, html[data-reducemotion] .board-page > :is(.board-header, .toolbar, .sprint-bar) { transition: none; }
+/* The bar: views, inbox, search, quick add, the side menu and Back, in the empty column under the clock. On a short
+   screen its buttons get lower rather than reaching up to the clock. */
 .thumb-buttons {
-  position: fixed; z-index: 90; right: calc((var(--safe-right) - 54px) / 2); bottom: max(28px, var(--safe-bottom));
-  display: flex; flex-direction: column; gap: 14px;
-}
-.thumb-buttons button {
-  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--text);
-  background: color-mix(in srgb, var(--surface) 45%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent); box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
-}
-.thumb-buttons button:active { transform: scale(.94); }
-[data-highcontrast] .thumb-buttons button, [data-highcontrast] .thumb-buttons.bar { background: var(--surface); border-color: var(--border); }
-/* Upright: one see-through bar at the bottom center, with the top bar's buttons in it. Room at the page's end to scroll
-   clear of it, and gone where a sheet, the chat, a file or picking cards has its own buttons down there. */
-.thumb-buttons.bar {
-  right: auto; left: 50%; bottom: max(24px, var(--safe-bottom)); transform: translateX(-50%); flex-direction: row; gap: 6px; padding: 5px;
-  border-radius: 32px; background: color-mix(in srgb, var(--surface) 45%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  position: fixed; z-index: 90; right: calc((var(--safe-right) - 56px) / 2); bottom: max(20px, var(--safe-bottom)); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px; border-radius: 28px; max-height: calc(100% - 184px);
+  background: color-mix(in srgb, var(--surface) 45%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
 }
-.thumb-buttons.bar button { height: 46px; background: none; border: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 26px; }
-.thumb-buttons.bar button:active { background: var(--surface-2); }
-.thumb-buttons.bar .unread { top: 2px; right: 6px; }
-/* Beside the open side menu. */
-.app.phone.nav-open .thumb-buttons.bar { left: calc(50% + 140px); }
+html[data-duo="sideways"] .thumb-buttons { max-height: calc(100% - 144px); }
+.thumb-buttons button {
+  position: relative; width: 46px; height: 46px; flex: 0 1 46px; min-height: 30px; padding: 0; display: grid; place-items: center; border-radius: 23px;
+  color: var(--text); background: none; border: none;
+}
+.thumb-buttons .thumb-view svg { width: 19px; height: 19px; }
+.thumb-buttons .thumb-view.active { background: var(--accent-soft); color: var(--accent); }
+.thumb-buttons .tab-label { display: none; }
+.thumb-buttons button:active { background: var(--surface-2); }
+.thumb-buttons .unread { position: absolute; top: 2px; right: 4px; min-width: 15px; padding: 0 4px; font-size: 10px; line-height: 15px; }
+.thumb-line { flex: none; width: 26px; height: 1px; margin: 3px 0; background: var(--border); }
+[data-highcontrast] .thumb-buttons { background: var(--surface); border-color: var(--border); }
+/* Upright: across the bottom center. Gone where a sheet, the chat, a file or picking cards has its own buttons there. */
+.thumb-buttons.across { right: auto; left: 50%; transform: translateX(-50%); bottom: max(24px, var(--safe-bottom)); flex-direction: row; gap: 2px; padding: 5px; max-height: none; }
+.thumb-buttons.across .thumb-line { width: 1px; height: 26px; margin: 0 4px; }
+/* Beside the open side menu, where the views don't fit. */
+.app.phone.nav-open .thumb-buttons.across { left: calc(50% + 140px); }
+.app.phone.nav-open .thumb-buttons.across :is(.thumb-view, .thumb-line) { display: none; }
 /* Over a window, only Back does something. */
-body:has(.modal-backdrop) .thumb-buttons.bar :is(.thumb-top, .thumb-menu) { display: none; }
+body:has(.modal-backdrop) .thumb-buttons :is(.thumb-view, .thumb-line, .thumb-top, .thumb-menu) { display: none; }
 html[data-duo="upright"] .page, html[data-duo="upright"] .modal:not(.confirm, .linked-sheet, .whats-new, .welcome) { padding-bottom: 110px; }
-html[data-duo="upright"] .board-content > .list-view, html[data-duo="upright"] .board-content > .calendar-wrap { padding-bottom: 110px; }
-html[data-duo="upright"] .column-body:has(> :nth-child(7)) { padding-bottom: 84px; }
+html[data-duo="upright"] .board-content > :is(.list-view, .calendar-wrap, .timeline, .charts) { padding-bottom: 110px; }
+/* Buckets end above the bar, so it never covers their Add card. */
+html[data-duo="upright"] .kanban { padding-bottom: 74px; }
 html[data-duo="upright"] .toasts { bottom: calc(max(24px, var(--safe-bottom)) + 70px); }
 html[data-duo="upright"] body:has(.selection-bar) .thumb-buttons { display: none; }
 html[data-duo="upright"] body:has(.confirm, .linked-sheet, .whats-new, .welcome, .chat-panel, .fv-bar) .thumb-buttons { display: none; }
 /* The outside screen held sideways: halfway up, clear of the camera in the corner, on the camera's side. */
-html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); }
-html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 54px) / 2); }
+html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); max-height: calc(100% - 24px); }
+html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 56px) / 2); }
 html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
 /* The time on the outside screen held sideways, where iOS shows no status bar (DuoClock.tsx): the top right corner. */
 .duo-clock { position: fixed; z-index: 90; top: 16px; right: 0; width: var(--safe-right); text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* The camera is on the left: no free column on the right, so it goes at the end of the top bar. */
 html[data-camera="left"] .duo-clock { position: static; width: auto; padding: 0 8px 0 4px; flex: none; }
-/* The side menu can't open over a window. */
-body:has(.modal-backdrop) .thumb-menu { visibility: hidden; }
