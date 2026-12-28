@@ -1522,6 +1522,66 @@ async fn forms_take_json_from_other_apps() {
     assert_eq!(send(json!({ "what": "One more", "answers": { "kind": 0 } })).await.status, 429);
 }
 
+#[tokio::test]
+async fn forms_take_one_picture_as_json() {
+    let t = T::new();
+    let (pat, sam, _) = t.people().await;
+    t.board(&pat, "p").await;
+    let set = |files: bool| t.post("/api/boards/p/form", &pat, json!({ "listId": "p-l", "title": "Feedback", "name": "optional", "files": files }));
+    let path = set(false).await.json()["path"].as_str().unwrap().to_string();
+    let other = Some("https://games.example");
+    let (json_path, info_path) = (format!("{path}/json"), format!("{path}/info"));
+    let send = |body: Value| t.req("POST", &json_path, None, Some(body), other);
+    let png = |extra: usize| [b"\x89PNG\r\n\x1a\n".to_vec(), vec![7; extra]].concat();
+    let data = |b: &[u8]| format!("data:image/png;base64,{}", crate::net::b64(b));
+
+    // Off: the info says so, words still arrive, and a picture is turned down without making a card.
+    assert_eq!(t.req("GET", &info_path, None, None, other).await.json()["picture"], false);
+    assert!(send(json!({ "what": "Only words" })).await.ok());
+    let r = send(json!({ "what": "Look", "picture": data(&png(9)) })).await;
+    assert_eq!((r.status, r.json()["ok"].as_bool()), (400, Some(false)), "{}", r.text);
+    assert!(r.json()["error"].as_str().unwrap().contains("doesn't take pictures"));
+
+    // On: one picture lands on the card as a file, with our own name for it, and only the board's people can open it.
+    assert_eq!(set(true).await.json()["path"], path.as_str(), "the link stays the same");
+    let i = t.req("GET", &info_path, None, None, other).await.json();
+    assert_eq!((i["picture"].as_bool(), i["pictureMb"].as_u64()), (Some(true), Some(1))); // this server takes files up to 1 MB
+    let shot = png(150_000);
+    let r = send(json!({ "name": "Kim", "what": "The octopus is stuck", "details": "See the picture", "picture": data(&shot) })).await;
+    assert!(r.ok(), "{}", r.text);
+    let card = t.card(&pat, r.json()["card"].as_str().unwrap()).await;
+    let a = card["attachments"].as_array().unwrap();
+    assert_eq!((a.len(), a[0]["name"].as_str(), a[0]["size"].as_u64()), (1, Some("picture.png"), Some(shot.len() as u64)));
+    let file = a[0]["url"].as_str().unwrap();
+    assert!(t.get(&format!("/api/file/{file}"), &pat).await.ok());
+    assert!(!t.get(&format!("/api/file/{file}"), &sam).await.ok(), "not on the board");
+    // Without the data: address, null, and none at all are all fine.
+    let r = send(json!({ "what": "Bare", "picture": crate::net::b64(b"\xff\xd8\xff\xe0 a photo") })).await.json();
+    assert_eq!(t.card(&pat, r["card"].as_str().unwrap()).await["attachments"][0]["name"], "picture.jpg");
+    for body in [json!({ "what": "None" }), json!({ "what": "Null", "picture": null })] {
+        let r = send(body).await.json();
+        assert_eq!(t.card(&pat, r["card"].as_str().unwrap()).await["attachments"], json!([]));
+    }
+
+    // Not a picture (whatever it says it is), not base64, more than one, too big, or too many words: no card.
+    let cards = || async { t.get("/api/data", &pat).await.json()["cards"].as_object().unwrap().len() };
+    let before = cards().await;
+    for (p, status) in [
+        (json!(data(b"<svg onload=alert(1)>")), 400),
+        (json!(data(b"<!doctype html>")), 400),
+        (json!("data:image/png;base64,***"), 400),
+        (json!("data:image/png,plain"), 400),
+        (json!(""), 400),
+        (json!([data(&png(9)), data(&png(9))]), 400),
+        (json!(data(&png(2 * 1024 * 1024))), 413),
+        (json!(data(&png(5 * 1024 * 1024))), 413),
+    ] {
+        assert_eq!(send(json!({ "what": "Bad", "picture": p })).await.status, status, "{}", p.to_string().chars().take(60).collect::<String>());
+    }
+    assert_eq!(send(json!({ "what": "Long", "details": "x".repeat(70_000), "picture": data(&png(9)) })).await.status, 413);
+    assert_eq!(cards().await, before);
+}
+
 impl T {
     /// An /api/v1 request with an access key (and maybe a sign-in cookie or a website, to see they don't help).
     async fn key_req(&self, method: &str, path: &str, key: &str, body: Option<Value>, origin: Option<&str>, cookie: Option<&str>) -> Res {
