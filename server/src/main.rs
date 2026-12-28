@@ -295,7 +295,7 @@ fn router(app: App) -> Router {
                 .route_layer(middleware::from_fn_with_state(app.clone(), api::gate)),
         )
         .route("/form/{token}/info", get(forms::form_info).options(forms::form_preflight))
-        .route("/form/{token}/json", post(forms::send_json).options(forms::form_preflight))
+        .route("/form/{token}/json", post(forms::send_json).options(forms::form_preflight).layer(DefaultBodyLimit::max(forms::JSON_LIMIT)))
         .route("/api/invites", get(sharing::my_invites))
         .route("/api/invites/{id}", delete(sharing::cancel_invite))
         .route("/api/invites/{id}/{answer}", post(sharing::answer_invite))

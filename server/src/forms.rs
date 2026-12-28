@@ -22,6 +22,11 @@ pub const MAX_FILES: usize = 3;
 pub const FILE_MB: u64 = 10;
 /// The most a request may be, files and all.
 pub const BODY_LIMIT: usize = (MAX_FILES as u64 * FILE_MB * 1024 * 1024 + 1024 * 1024) as usize;
+/// The biggest picture another app may send with a request, and the most its JSON may be (a picture grows by a third as text).
+const PICTURE_MB: u64 = 2;
+pub const JSON_LIMIT: usize = 3 * 1024 * 1024;
+/// The most JSON without a picture.
+const JSON_WORDS: usize = 60_000;
 /// Requests a form takes in an hour, and how much its files may add up to.
 const HOURLY_REQUESTS: i64 = 30;
 const HOURLY_BYTES: u64 = 100 * 1024 * 1024;
@@ -603,8 +608,13 @@ pub async fn form_preflight() -> Response {
         .into_response()
 }
 
+/// How big a picture sent as JSON may be, in bytes.
+fn picture_cap(app: &App) -> u64 {
+    (PICTURE_MB * 1024 * 1024).min(app.max_upload)
+}
+
 /// GET /form/{token}/info: what the form asks, for an app that fills it in for someone.
-/// Only what the public page already shows.
+/// Only what the public page already shows. `picture`: whether /json takes one, and `pictureMb` how big.
 pub async fn form_info(State(app): State<App>, Path(token): Path<String>) -> Response {
     let Some((_, f)) = find_form(&app.db.lock().unwrap(), &token) else { return no_form() };
     let questions: Vec<Value> = f["questions"]
@@ -625,9 +635,28 @@ pub async fn form_info(State(app): State<App>, Path(token): Path<String>) -> Res
             "title": f["title"].as_str().unwrap_or(""), "intro": f["intro"].as_str().unwrap_or(""),
             "name": f["name"].as_str().unwrap_or("required"), "details": f["details"] != false,
             "labels": { "name": word(&f, "name", "Your name"), "what": word(&f, "what", "What do you need?"), "details": word(&f, "details", "Details (optional)") },
-            "questions": questions
+            "questions": questions, "picture": f["files"] == true, "pictureMb": (picture_cap(&app) / (1024 * 1024)).max(1)
         }),
     )
+}
+
+/// A picture sent as JSON: base64, or a data: address like a web page's canvas makes. It's what its first
+/// bytes say it is, whatever the address claims, and it gets a plain name of our own.
+fn json_picture(v: &Value, cap: u64) -> Result<(String, Bytes), (StatusCode, String)> {
+    let bad = |msg: &str| Err((StatusCode::BAD_REQUEST, msg.to_string()));
+    let Some(text) = v.as_str() else { return bad("\u{201c}picture\u{201d} needs to be base64 text, or a data: address.") };
+    let text = if text.starts_with("data:") { text.split_once(";base64,").map(|(_, t)| t).unwrap_or("") } else { text };
+    let Some(bytes) = crate::net::unb64(text).filter(|b| !b.is_empty()) else { return bad("That picture didn't arrive whole.") };
+    if bytes.len() as u64 > cap {
+        return Err((StatusCode::PAYLOAD_TOO_LARGE, format!("That picture is too big: {} MB at most.", (cap / (1024 * 1024)).max(1))));
+    }
+    let kind = match bytes.as_slice() {
+        b if b.starts_with(b"\x89PNG\r\n\x1a\n") => "png",
+        b if b.starts_with(b"\xff\xd8\xff") => "jpg",
+        b if b.starts_with(b"RIFF") && b.get(8..12) == Some(b"WEBP") => "webp",
+        _ => return bad("The picture has to be a PNG, JPEG or WebP."),
+    };
+    Ok((format!("picture.{kind}"), Bytes::from(bytes)))
 }
 
 /// One answer sent as JSON, as the fields the page would send: a choice is the option's number.
@@ -661,14 +690,29 @@ fn json_answer(q: &Value, v: &Value, fields: &mut Vec<(String, String)>) -> Resu
 }
 
 /// POST /form/{token}/json: the same as sending the form, from another app.
-/// `{ name, what, details, answers: { questionId: value } }`, answered with `{ ok, card }` or `{ ok: false, error }`.
+/// `{ name, what, details, answers: { questionId: value }, picture }`, answered with `{ ok, card }` or `{ ok: false, error }`.
+/// `picture` (base64) only goes with a form that takes files.
 pub async fn send_json(State(app): State<App>, Path(token): Path<String>, body: Bytes) -> Response {
     let Some((board, form)) = find_form(&app.db.lock().unwrap(), &token) else { return no_form() };
     let refuse = |status: StatusCode, msg: &str| open_json(status, json!({ "ok": false, "error": msg }));
-    if body.len() > 60_000 {
+    if body.len() > if form["files"] == true { JSON_LIMIT } else { JSON_WORDS } {
         return refuse(StatusCode::PAYLOAD_TOO_LARGE, "That's too long.");
     }
-    let Ok(req) = serde_json::from_slice::<Value>(&body) else { return refuse(StatusCode::BAD_REQUEST, "Send JSON, like {\"what\": \"...\"}.") };
+    let Ok(mut req) = serde_json::from_slice::<Value>(&body) else { return refuse(StatusCode::BAD_REQUEST, "Send JSON, like {\"what\": \"...\"}.") };
+    let picture = req.as_object_mut().and_then(|o| o.remove("picture")).filter(|p| !p.is_null());
+    if picture.is_some() && form["files"] != true {
+        return refuse(StatusCode::BAD_REQUEST, "This form doesn't take pictures.");
+    }
+    if body.len() - picture.as_ref().and_then(|p| p.as_str()).map_or(0, str::len).min(body.len()) > JSON_WORDS {
+        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "That's too long.");
+    }
+    let mut sent_files = vec![];
+    if let Some(p) = &picture {
+        match json_picture(p, picture_cap(&app)) {
+            Ok(file) => sent_files.push(file),
+            Err((status, msg)) => return refuse(status, &msg),
+        }
+    }
     let mut fields = vec![];
     for k in ["name", "what", "details", "website"] {
         if let Some(s) = req[k].as_str() {
@@ -682,7 +726,7 @@ pub async fn send_json(State(app): State<App>, Path(token): Path<String>, body: 
             }
         }
     }
-    match take(&app, &board, &form, &Sent { fields, files: vec![] }).await {
+    match take(&app, &board, &form, &Sent { fields, files: sent_files }).await {
         Ok(card) => open_json(StatusCode::OK, json!({ "ok": true, "card": card })),
         Err((status, msg)) => refuse(status, &msg),
     }
