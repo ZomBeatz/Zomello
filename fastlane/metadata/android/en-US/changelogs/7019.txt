@@ -1,0 +1,3 @@
+This update is mostly for the iPhone Duo. On Android the app stays as it was.
+
+For people who run a Zomello Server: another app that sends requests to a form can now add one picture.

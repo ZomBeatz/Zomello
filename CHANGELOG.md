@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.19
+
+**The iPhone Duo gets one bar for everything, and more room for your cards.**
+
+- **iPhone Duo, one bar in every position:** a board's views, Inbox, Search, Quick add, Menu and Back are together under the clock, or at the bottom when the phone is unfolded upright.
+- **iPhone Duo, less at the top of a board:** people, the star and the board's menu sit beside its name. Labels, AI and colors are in that menu.
+- **iPhone Duo, more room while you scroll:** the rows at the top slide away on the way down and come back on the way up.
+- **Request forms take a picture from other apps:** on a Zomello Server, an app that sends requests to a form with Attach files on can add one picture, up to 2 MB.
+
 ## 0.7.18
 
 **On an unfolded iPhone Duo, everything is in one bar near your thumbs.**
