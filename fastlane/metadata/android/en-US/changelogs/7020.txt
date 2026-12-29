@@ -1,0 +1,1 @@
+This update fixes the layout on the iPhone Duo. On Android the app stays as it was.

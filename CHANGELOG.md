@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.20
+
+**On a folded iPhone Duo, the bar no longer runs into the battery and signal.**
+
+- Fixed: on the iPhone Duo's outside screen, the bar of buttons starts below the battery and signal instead of touching them.
+- Fixed: the bar lines up with the clock above it, on the outside screen and when the phone is unfolded sideways.
+
 ## 0.7.19
 
 **The iPhone Duo gets one bar for everything, and more room for your cards.**
