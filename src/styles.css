@@ -3119,15 +3119,17 @@ html[data-duo] .phone-bar .board-people .btn.sm { padding: 6px; }
 html[data-duo] .phone-bar, html[data-duo] .board-page > :is(.board-header, .toolbar, .sprint-bar) { transition: margin-top .18s; }
 html[data-duo] [data-away] { visibility: hidden; }
 html[data-reducemotion] .phone-bar, html[data-reducemotion] .board-page > :is(.board-header, .toolbar, .sprint-bar) { transition: none; }
-/* The bar: views, inbox, search, quick add, the side menu and Back, in the empty column under the clock. On a short
-   screen its buttons get lower rather than reaching up to the clock. */
+/* The bar: views, inbox, search, quick add, the side menu and Back, in the empty column under the clock, on the same
+   center line (48px from the edge). --clock-end: where the battery and signal under the clock end, with the halo iOS
+   draws around them and a small gap. The bar's buttons get lower rather than reaching up to that. */
 .thumb-buttons {
-  position: fixed; z-index: 90; right: calc((var(--safe-right) - 56px) / 2); bottom: max(20px, var(--safe-bottom)); box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px; border-radius: 28px; max-height: calc(100% - 184px);
+  --clock-end: 178px;
+  position: fixed; z-index: 90; right: 20px; bottom: max(20px, var(--safe-bottom)); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px; border-radius: 28px; max-height: calc(100% - var(--clock-end) - max(20px, var(--safe-bottom)));
   background: color-mix(in srgb, var(--surface) 45%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
 }
-html[data-duo="sideways"] .thumb-buttons { max-height: calc(100% - 144px); }
+html[data-duo="sideways"] .thumb-buttons { --clock-end: 126px; }
 .thumb-buttons button {
   position: relative; width: 46px; height: 46px; flex: 0 1 46px; min-height: 30px; padding: 0; display: grid; place-items: center; border-radius: 23px;
   color: var(--text); background: none; border: none;
@@ -3155,7 +3157,7 @@ html[data-duo="upright"] .toasts { bottom: calc(max(24px, var(--safe-bottom)) + 
 html[data-duo="upright"] body:has(.selection-bar) .thumb-buttons { display: none; }
 html[data-duo="upright"] body:has(.confirm, .linked-sheet, .whats-new, .welcome, .chat-panel, .fv-bar) .thumb-buttons { display: none; }
 /* The outside screen held sideways: halfway up, clear of the camera in the corner, on the camera's side. */
-html[data-duo="cover-turned"] .thumb-buttons { bottom: auto; top: 50%; transform: translateY(-50%); max-height: calc(100% - 24px); }
+html[data-duo="cover-turned"] .thumb-buttons { right: calc((var(--safe-right) - 56px) / 2); bottom: auto; top: 50%; transform: translateY(-50%); max-height: calc(100% - 24px); }
 html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-left) - 56px) / 2); }
 html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
 /* The time on the outside screen held sideways, where iOS shows no status bar (DuoClock.tsx): the top right corner. */
