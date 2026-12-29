@@ -1,0 +1,3 @@
+Fixed: a long board or bucket name no longer pushes the Quick add form off the side of the screen. Long names are shortened there.
+
+Fixed: Quick add's buttons fit beside each other, with "Assign to" on a line of its own.

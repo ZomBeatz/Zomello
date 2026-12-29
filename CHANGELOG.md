@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.21
+
+**Quick add fits the screen, even with long board and bucket names.**
+
+- Fixed: on phones, a long board or bucket name no longer pushes the Quick add form off the side of the screen. Long names are shortened there.
+- Fixed: on phones, Quick add's buttons fit beside each other, with "Assign to" on a line of its own.
+- Fixed: on a folded iPhone Duo held sideways, the clock no longer covers a window's close button.
+
 ## 0.7.20
 
 **On a folded iPhone Duo, the bar no longer runs into the battery and signal.**
