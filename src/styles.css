@@ -1042,10 +1042,13 @@ body.panning-board, body.panning-board * { cursor: grabbing !important; user-sel
 .save-template .st-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .quick-title .icon-btn { color: var(--text-2, var(--muted)); }
 .quick-title input { flex: 1; font-size: 18px; border: none; background: transparent; box-shadow: none; padding: 4px 0; }
-.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* minmax(0, …): a long board or bucket name shortens instead of making its column wider than the window. */
+.quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quick-grid :is(select, input) { width: 100%; min-width: 0; box-sizing: border-box; text-overflow: ellipsis; }
 .quick-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .quick-grid .span2 { grid-column: span 2; }
 .quick-foot { align-items: center; }
+.quick-title input { min-width: 0; }
 
 /* my tasks */
 .my-tasks h1 { display: flex; align-items: center; gap: 10px; }
@@ -1591,6 +1594,10 @@ button.badge.rel:hover { filter: brightness(1.15); text-decoration: underline; }
   .app.phone .main { padding-bottom: var(--safe-bottom); }
   .app.phone .sidebar { padding-bottom: max(14px, var(--safe-bottom)); }
   .modal { padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); box-sizing: border-box; }
+  /* Quick add: "Assign to" gets its own line, so the buttons fit beside each other. */
+  .quick-foot { flex-wrap: wrap; justify-content: flex-end; }
+  .quick-foot .check-row { flex: 1 0 100%; }
+  .quick-foot .grow { display: none; }
   /* The welcome guide fills the screen: its Back/Next buttons sit at the bottom. */
   .modal.welcome { display: flex; flex-direction: column; }
   .modal.welcome .welcome-body { flex: 1; }
@@ -3162,5 +3169,6 @@ html[data-camera="left"] .thumb-buttons { right: auto; left: calc((var(--safe-le
 html[data-camera="left"] .app.phone .sidebar { width: calc(280px + var(--safe-left)); padding-left: var(--safe-left); }
 /* The time on the outside screen held sideways, where iOS shows no status bar (DuoClock.tsx): the top right corner. */
 .duo-clock { position: fixed; z-index: 90; top: 16px; right: 0; width: var(--safe-right); text-align: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
-/* The camera is on the left: no free column on the right, so it goes at the end of the top bar. */
-html[data-camera="left"] .duo-clock { position: static; width: auto; padding: 0 8px 0 4px; flex: none; }
+/* The camera is on the left: no free column on the right, so it goes at the end of the top bar
+   (z-index: under open windows, whose close button is in that corner). */
+html[data-camera="left"] .duo-clock { position: static; z-index: auto; width: auto; padding: 0 8px 0 4px; flex: none; }
